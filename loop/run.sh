@@ -29,6 +29,9 @@ COMMON=(--rm --add-host=host.docker.internal:host-gateway
   -e GIT_COMMITTER_NAME=sambandh-loop -e GIT_COMMITTER_EMAIL=loop@localhost
   -v "$VOL":/home/node/.claude -v "$PWD":/work)
 
+# Named volumes can be created root-owned; make sure the container user can write to it.
+docker run --rm -u root -v "$VOL":/v sambandh-loop chown -R node:node /v
+
 if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credentials.json; then
   echo "No saved login. Opening 'claude login': follow the URL in your browser."
   docker run -it "${COMMON[@]}" sambandh-loop claude login
