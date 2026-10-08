@@ -2,6 +2,7 @@
 # Host entry point. Usage: loop/run.sh [max_iterations]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="$HOME/.orbstack/bin:$PATH"
 
 command -v docker >/dev/null || { echo "docker not found: install OrbStack (brew install orbstack)"; exit 1; }
 supabase status >/dev/null 2>&1 || { echo "Supabase not running: run 'supabase start' first"; exit 1; }
