@@ -18,10 +18,8 @@ DATABASE_URL=$(get DB_URL | rewrite)
 MAILPIT_URL=http://host.docker.internal:54324
 ENV
 
-# Subscription login (browser OAuth). Either:
-#   a) export CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` (run once on the host), or
-#   b) leave it unset: the first run does `claude login` inside the container and keeps
-#      the credentials in the docker volume below. Nothing is read from ~/.claude.
+# Subscription login: the first run does `claude login` inside the container (browser OAuth)
+# and keeps the credentials in the docker volume below. Nothing is read from ~/.claude.
 VOL=sambandh-claude-config
 docker build -q -t sambandh-loop loop/
 
@@ -30,15 +28,10 @@ COMMON=(--rm --add-host=host.docker.internal:host-gateway
   -e GIT_COMMITTER_NAME=sambandh-loop -e GIT_COMMITTER_EMAIL=loop@localhost
   -v "$VOL":/home/node/.claude -v "$PWD":/work)
 
-if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-  AUTH=(-e CLAUDE_CODE_OAUTH_TOKEN)
-else
-  AUTH=()
-  if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credentials.json; then
-    echo "No saved login. Opening 'claude login': follow the URL in your browser."
-    docker run -it "${COMMON[@]}" sambandh-loop claude login
-  fi
+if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credentials.json; then
+  echo "No saved login. Opening 'claude login': follow the URL in your browser."
+  docker run -it "${COMMON[@]}" sambandh-loop claude login
 fi
 
-docker run -it "${COMMON[@]}" "${AUTH[@]}" --env-file .env.sandbox \
+docker run -it "${COMMON[@]}" --env-file .env.sandbox \
   -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
