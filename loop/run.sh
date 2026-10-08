@@ -22,6 +22,7 @@ ENV
 # Subscription login: the first run does `claude login` inside the container (browser OAuth)
 # and keeps the credentials in the docker volume below. Nothing is read from ~/.claude.
 VOL=sambandh-claude-config
+TTY=""; [ -t 0 ] && TTY=1   # interactive only when run from a real terminal
 docker build -q -t sambandh-loop loop/
 
 COMMON=(--rm --add-host=host.docker.internal:host-gateway
@@ -37,5 +38,5 @@ if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credent
   docker run -it "${COMMON[@]}" sambandh-loop claude login
 fi
 
-docker run -it "${COMMON[@]}" --env-file .env.sandbox \
+docker run ${TTY:+-it} "${COMMON[@]}" --env-file .env.sandbox \
   -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
