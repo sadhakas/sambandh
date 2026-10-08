@@ -176,6 +176,8 @@ iOS is supported through the installed PWA only.
 * App lock and the 14-day lease apply to every account on a device.
 * The single global admin and the absence of MFA or an audit log for global-admin actions is an accepted risk, as decided.
 
+* Identical responses (1.1) are met at the app level: the client always shows the same generic notice. The auth service's own responses may differ between invited and non-invited emails; accepted, limited by rate limits (1.11).
+
 ## Appendix C: changes from the previous draft
 
 * Added platforms header and capability table (0), distribution and update model.
