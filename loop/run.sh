@@ -18,25 +18,27 @@ DATABASE_URL=$(get DB_URL | rewrite)
 MAILPIT_URL=http://host.docker.internal:54324
 ENV
 
-# Give the sandbox only the Claude login, not the rest of ~/.claude (hooks, memory, history).
-mkdir -p .sandbox/claude-config
-if [ -f "$HOME/.claude/.credentials.json" ]; then
-  cp "$HOME/.claude/.credentials.json" .sandbox/claude-config/.credentials.json
-elif [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-  echo "No ~/.claude/.credentials.json (macOS keeps the login in Keychain)."
-  echo "Run 'claude setup-token' once and export CLAUDE_CODE_OAUTH_TOKEN, then rerun."
-  exit 1
-fi
-echo '{"hasCompletedOnboarding":true}' > .sandbox/claude-config/.claude.json
-
+# Subscription login (browser OAuth). Either:
+#   a) export CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` (run once on the host), or
+#   b) leave it unset: the first run does `claude login` inside the container and keeps
+#      the credentials in the docker volume below. Nothing is read from ~/.claude.
+VOL=sambandh-claude-config
 docker build -q -t sambandh-loop loop/
-docker run --rm -it \
-  --add-host=host.docker.internal:host-gateway \
-  --env-file .env.sandbox \
-  -e CLAUDE_CODE_OAUTH_TOKEN="${CLAUDE_CODE_OAUTH_TOKEN:-}" \
-  -e MAX_ITER="${1:-40}" \
-  -e GIT_AUTHOR_NAME="sambandh-loop" -e GIT_AUTHOR_EMAIL="loop@localhost" \
-  -e GIT_COMMITTER_NAME="sambandh-loop" -e GIT_COMMITTER_EMAIL="loop@localhost" \
-  -v "$PWD":/work \
-  -v "$PWD/.sandbox/claude-config":/home/node/.claude \
-  sambandh-loop loop/loop.sh
+
+COMMON=(--rm --add-host=host.docker.internal:host-gateway
+  -e GIT_AUTHOR_NAME=sambandh-loop -e GIT_AUTHOR_EMAIL=loop@localhost
+  -e GIT_COMMITTER_NAME=sambandh-loop -e GIT_COMMITTER_EMAIL=loop@localhost
+  -v "$VOL":/home/node/.claude -v "$PWD":/work)
+
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+  AUTH=(-e CLAUDE_CODE_OAUTH_TOKEN)
+else
+  AUTH=()
+  if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credentials.json; then
+    echo "No saved login. Opening 'claude login': follow the URL in your browser."
+    docker run -it "${COMMON[@]}" sambandh-loop claude login
+  fi
+fi
+
+docker run -it "${COMMON[@]}" "${AUTH[@]}" --env-file .env.sandbox \
+  -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
