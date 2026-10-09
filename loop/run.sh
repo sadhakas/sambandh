@@ -7,7 +7,12 @@ export PATH="$HOME/.orbstack/bin:$PATH"
 command -v orbctl >/dev/null || { echo "OrbStack not found: brew install orbstack"; exit 1; }
 docker info >/dev/null 2>&1 || { echo "starting OrbStack..."; orbctl start; }
 docker info >/dev/null 2>&1 || { echo "Docker engine not available"; exit 1; }
-supabase status >/dev/null 2>&1 || { echo "starting Supabase..."; supabase start; }
+for i in $(seq 1 30); do   # containers may still be coming up after an OrbStack start
+  supabase status >/dev/null 2>&1 && break
+  [ "$i" = 3 ] && { echo "starting Supabase..."; supabase start >/dev/null 2>&1 || true; }
+  sleep 4
+done
+supabase status >/dev/null 2>&1 || { echo "Supabase not ready"; exit 1; }
 
 # Env for the container: local Supabase addresses rewritten to the host.
 status=$(supabase status -o env)
