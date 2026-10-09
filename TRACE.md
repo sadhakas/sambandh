@@ -47,7 +47,8 @@ A row with `-` as file is not covered by a server-side test; the third column sa
 | 3.2 | tests/contacts.test.ts | is readable through any one of several pools; read a contact held only by pool A2; cannot remove the last pool, even for the owner; concurrent removals from both pools leave exactly one; integrity |
 | 3.3 | tests/contacts.test.ts | archive; restore; archived contacts stay readable, reject edits |
 | 3.3 | tests/purge.test.ts | purges an archived contact; denies purging a non-archived contact; removes all contact data and leaves only a PII-free audit row; purge_audit reads |
-| 3.3 | tests/storage.test.ts | removes the photo object and queues its path for blob removal |
+| 3.3 | tests/storage.test.ts | queues the photo object for blob removal and denies readers at once |
+| 3.3 | tests/storage-purge-drain.test.ts | removes the blob through the Storage API and clears the queue row; keeps the row queued and counts tries when the endpoint is unreachable; keeps the row queued on an auth failure from Storage; removes a queue row whose object is already gone (404); is scheduled every minute with pg_cron; is executable by no client role, service_role included |
 | 3.4 | tests/contacts.test.ts | is idempotent on the client id and creates one row per retry; cannot hijack an id |
 | 3.4 | tests/sync.test.ts | replays the stored result when the same batch is retried; applies the rest of a retried batch that only partially arrived |
 | 3.4 | tests/timeline.test.ts | is idempotent on retry and refuses another user reusing the id |

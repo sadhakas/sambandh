@@ -188,17 +188,18 @@ describe('contact-photos bucket', () => {
   });
 
   describe('purge', () => {
-    it('removes the photo object and queues its path for blob removal', async () => {
+    it('queues the photo object for blob removal and denies readers at once', async () => {
       const fx = await fixtures();
       const id = await seedContact(fx.orgA, fx.poolA1, true);
       const path = await seedObject(fx.orgA, id);
       must(await adminClient().from('contacts').update({ photo_path: path }).eq('id', id));
       const r = await fx.clients.owner.rpc('purge_contact', { p_contact_id: id });
       expect(r.error).toBeNull();
-      const { data } = await adminClient().storage.from(BUCKET).list(`${fx.orgA}/${id}`);
-      expect(data).toHaveLength(0);
+      expect((await fx.clients.owner.storage.from(BUCKET).download(path)).error).not.toBeNull();
+      // the drain cron may already have removed the object and its row
       const q = must(await adminClient().from('storage_purge_queue').select('name').eq('name', path)).data;
-      expect(q).toHaveLength(1);
+      const { data } = await adminClient().storage.from(BUCKET).list(`${fx.orgA}/${id}`);
+      expect(q?.length === 1 || data?.length === 0).toBe(true);
     });
     describeMatrix('storage_purge_queue has no client access', NOBODY, async (c) => {
       const r = await c.from('storage_purge_queue').select('name');
