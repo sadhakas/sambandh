@@ -57,3 +57,14 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [ ] C3-08 App lock (PIN, WebAuthn where supported) and lease UI (§8.5), documented PWA storage limits.
 - [ ] C3-09 Settings, accessibility pass, performance pass at 10,000 contacts, Lighthouse PWA check.
 - [ ] C3-10 `CLIENT-TRACE.md`: each client-side spec requirement to its test; list what is left for the native Android phase.
+
+## Phase C4: Android app and GitHub Releases (after C1–C3 are reviewed)
+Distribution decision (owner): APK and OTA web bundles are published as GitHub Releases. Sandbox gets the Android SDK; tasks verify "builds and unit-tests clean", real-device checks are done by the owner with a debug APK.
+- [ ] C4-01 Add Android SDK to the sandbox image; scaffold Capacitor around the existing `web/` build; debug APK builds in the container.
+- [ ] C4-02 `LocalDb` implementation for Android using encrypted SQLite (SQLCipher plugin) behind the same interface; shared test suite passes; key kept in the Android keystore.
+- [ ] C4-03 Native contacts: "Add from phone" with permission asked only at import (§5.1) and the read-only local personal layer (§5.2).
+- [ ] C4-04 Local notification scheduling for reminders (fires offline) and FCM registration through `register_push_subscription`; server delivery stays behind the T23 interface. Needs the owner's Firebase project (config file not committed).
+- [ ] C4-05 App lock with biometrics plus PIN; post-call prompt on app resume; version headers `x-native-version`.
+- [ ] C4-06 GitHub Actions: build, sign (keystore from Actions secret), attach APK, web bundle zip and `latest.json` (version, sha256, signature) to a release.
+- [ ] C4-07 In-app update flow: check `latest.json`, download and verify the bundle signature, apply OTA; for native changes download the APK and hand it to the installer (§0.3, §9.1).
+- [ ] C4-08 Owner checklist doc: create the GitHub repo, make releases public, generate the keystore, add secrets, Firebase setup, 2FA and branch protection, how to test the debug APK.
