@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { localTable, type ServerRow } from '@/db/schema';
 import { SyncError, syncError } from './errors';
-import { parsePullPage, SYNC_PROTOCOL, type PullPage } from './protocol';
+import { parsePullPage, parsePushResults, SYNC_PROTOCOL, type PullPage, type PushItem, type PushResult } from './protocol';
 
 export interface PoolRole {
   pool_id: string;
@@ -27,6 +27,12 @@ export interface SyncTransport {
   membership(): Promise<OrgMembership[]>;
 }
 
+/** The network side of pushing. Errors are `SyncError`s. */
+export interface PushTransport {
+  /** Sends one ordered batch (at most 500) for an org; results are per mutation. */
+  push(org: string, batch: readonly PushItem[]): Promise<PushResult[]>;
+}
+
 export interface SupabaseTransportOptions {
   /** Sent as `x-client-version` on sync calls (§9.2). */
   clientVersion: string;
@@ -48,7 +54,10 @@ async function call<T>(request: () => Result<T>): Promise<T> {
   return res.data;
 }
 
-export function supabaseTransport(client: SupabaseClient, opts: SupabaseTransportOptions): SyncTransport {
+export function supabaseTransport(
+  client: SupabaseClient,
+  opts: SupabaseTransportOptions,
+): SyncTransport & PushTransport {
   const rpc = (fn: string, args: Record<string, unknown>) =>
     call<unknown>(() => client.rpc(fn, args).setHeader('x-client-version', opts.clientVersion));
 
@@ -70,6 +79,11 @@ export function supabaseTransport(client: SupabaseClient, opts: SupabaseTranspor
     async pull(org, cursor, limit) {
       return parsePullPage(
         await rpc('sync_pull', { p_org_id: org, p_cursor: cursor, p_limit: limit, p_protocol_version: SYNC_PROTOCOL }),
+      );
+    },
+    async push(org, batch) {
+      return parsePushResults(
+        await rpc('sync_push', { p_org_id: org, p_protocol_version: SYNC_PROTOCOL, p_batch: batch }),
       );
     },
     async pullMarks(cursor, limit) {

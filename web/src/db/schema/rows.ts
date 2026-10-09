@@ -13,16 +13,32 @@ function toSql(t: LocalTable, col: string, v: unknown): SqlValue {
   throw new Error(`${t.table}.${col}: unsupported value ${JSON.stringify(v)}`);
 }
 
-/** Insert-or-update by key; keeps local rowids (and so FTS rows) stable. */
-export function upsertStatement(t: LocalTable, row: ServerRow): Statement {
+function upsertSql(t: LocalTable): string {
   const cols = t.columns.join(', ');
   const marks = t.columns.map(() => '?').join(', ');
   const updates = t.columns.filter((c) => !t.key.includes(c)).map((c) => `${c} = excluded.${c}`);
   const conflict = updates.length ? `DO UPDATE SET ${updates.join(', ')}` : 'DO NOTHING';
-  return {
-    sql: `INSERT INTO ${t.table} (${cols}) VALUES (${marks}) ON CONFLICT (${t.key.join(', ')}) ${conflict}`,
-    params: t.columns.map((c) => toSql(t, c, row[c])),
-  };
+  return `INSERT INTO ${t.table} (${cols}) VALUES (${marks}) ON CONFLICT (${t.key.join(', ')}) ${conflict}`;
+}
+
+/** Insert-or-update by key; keeps local rowids (and so FTS rows) stable. */
+export function upsertStatement(t: LocalTable, row: ServerRow): Statement {
+  return { sql: upsertSql(t), params: t.columns.map((c) => toSql(t, c, row[c])) };
+}
+
+/** A server-shaped row (or a subset of its columns) in local storage form. */
+export function toLocalRow(t: LocalTable, row: ServerRow): Record<string, SqlValue> {
+  const out: Record<string, SqlValue> = {};
+  for (const c of Object.keys(row)) {
+    if (!t.columns.includes(c)) throw new Error(`${t.table} has no column ${c}`);
+    out[c] = toSql(t, c, row[c]);
+  }
+  return out;
+}
+
+/** Like `upsertStatement` for a row already in local storage form. */
+export function localUpsertStatement(t: LocalTable, row: Readonly<Record<string, SqlValue>>): Statement {
+  return { sql: upsertSql(t), params: t.columns.map((c) => row[c] ?? null) };
 }
 
 export function deleteStatement(t: LocalTable, key: readonly string[]): Statement {

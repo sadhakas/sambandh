@@ -4,6 +4,7 @@ import { applyChanges, type Applied } from './apply';
 import { MARKS_STREAM, orgStream, readCursor, writeCursor } from './cursor';
 import { SyncError } from './errors';
 import { wipeOrg, type DiscardedMutation } from './purge';
+import { coalesced } from './serial';
 import type { OrgMembership, SyncTransport } from './transport';
 
 export type PullEvent =
@@ -44,29 +45,14 @@ const list = (n: number) => Array.from({ length: n }, () => '?').join(', ');
  */
 export class PullEngine {
   private readonly listeners = new Set<(e: PullEvent) => void>();
-  private running: Promise<SyncSummary> | null = null;
-  private queued: Promise<SyncSummary> | null = null;
+  /** Runs a full pull. A call during a run is coalesced into one follow-up run. */
+  readonly sync: () => Promise<SyncSummary> = coalesced(() => this.run());
 
   constructor(private readonly opts: PullEngineOptions) {}
 
   subscribe(listener: (e: PullEvent) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
-  }
-
-  /** Runs a full pull. A call during a run is coalesced into one follow-up run. */
-  sync(): Promise<SyncSummary> {
-    if (!this.running) {
-      this.running = this.run().finally(() => (this.running = null));
-      return this.running;
-    }
-    this.queued ??= this.running
-      .catch(() => undefined)
-      .then(() => {
-        this.queued = null;
-        return this.sync();
-      });
-    return this.queued;
   }
 
   private get db(): LocalDb {

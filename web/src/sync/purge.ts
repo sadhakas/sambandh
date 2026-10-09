@@ -1,6 +1,7 @@
 import type { LocalDbOps } from '@/db/local';
 import { LOCAL_TABLES } from '@/db/schema';
 import { orgStream } from './cursor';
+import { dropOrphanBases } from './outbox';
 
 /** An unsynced local edit dropped because its data left the account's view (§8.4). */
 export interface DiscardedMutation {
@@ -24,6 +25,7 @@ async function takeOutbox(tx: LocalDbOps, where: string, params: readonly string
     params,
   );
   await tx.run(`DELETE FROM outbox WHERE ${where}`, params);
+  await dropOrphanBases(tx);
   return rows.map((r) => ({ id: r.id, org_id: r.org_id, type: r.type, contact_id: r.contact_id }));
 }
 

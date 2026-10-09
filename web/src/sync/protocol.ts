@@ -52,3 +52,39 @@ export function parsePullPage(v: unknown): PullPage {
   }
   throw new Error('Malformed pull page');
 }
+
+/** One queued mutation as `sync_push` takes it. */
+export interface PushItem {
+  id: string;
+  type: string;
+  args: Record<string, unknown>;
+}
+
+export interface PushResult {
+  id: string | null;
+  status: 'applied' | 'rejected';
+  reason: string | null;
+  replayed?: boolean;
+}
+
+function isPushResult(v: unknown): v is PushResult {
+  if (typeof v !== 'object' || v === null) return false;
+  const r = v as Record<string, unknown>;
+  return (
+    (r.id === null || typeof r.id === 'string') &&
+    (r.status === 'applied' || r.status === 'rejected') &&
+    (r.reason === null || r.reason === undefined || typeof r.reason === 'string') &&
+    (r.replayed === undefined || typeof r.replayed === 'boolean')
+  );
+}
+
+/** Validates a `sync_push` response; throws on anything unexpected. */
+export function parsePushResults(v: unknown): PushResult[] {
+  if (typeof v === 'object' && v !== null) {
+    const results = (v as Record<string, unknown>).results;
+    if (Array.isArray(results) && results.every(isPushResult)) {
+      return results.map((r) => ({ ...r, reason: r.reason ?? null }));
+    }
+  }
+  throw new Error('Malformed push response');
+}

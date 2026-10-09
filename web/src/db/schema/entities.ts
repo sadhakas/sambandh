@@ -163,7 +163,7 @@ export const LOCAL_TABLES = [
 ] as const satisfies readonly LocalTable[];
 
 /** Local-only tables (not mirrored from the server). */
-export const LOCAL_ONLY_TABLES = ['my_pool_roles', 'outbox', 'sync_cursor', 'kv'] as const;
+export const LOCAL_ONLY_TABLES = ['my_pool_roles', 'outbox', 'outbox_rows', 'outbox_base', 'sync_cursor', 'kv'] as const;
 
 export function localTable(table: string): LocalTable | undefined {
   return LOCAL_TABLES.find((t) => t.table === table);
