@@ -21,7 +21,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - Reminders, timeline events, authors and created times come from the database; the client never fabricates them.
 
 ## Phase C1: data layer (no screens beyond a dev harness)
-- [ ] C1-01 Scaffold `web/` (Vite, React, TS strict, Vitest, eslint, Tailwind, shadcn init, PWA plugin skeleton), env handling, `types:gen`, root `check` runs both gates, Playwright installed. Done when: `npm run check` is green with a smoke test hitting the local API from `web/`.
+- [x] C1-01 Scaffold `web/` (Vite, React, TS strict, Vitest, eslint, Tailwind, shadcn init, PWA plugin skeleton), env handling, `types:gen`, root `check` runs both gates, Playwright installed. Done when: `npm run check` is green with a smoke test hitting the local API from `web/`.
 - [ ] C1-02 `LocalDb` interface plus SQLite-WASM worker implementation (OPFS in browser, in-memory in tests): open per account, exec, query, transactions, versioned migrations, FTS5. Done when: same test suite passes for in-memory and a browser-run OPFS check.
 - [ ] C1-03 Local schema and migrations mirroring every synced entity (orgs, pools and roles, levels, fields, options, groups and members, contacts with phones, emails, tags, field values, pools, timeline entries, reminders, match marks), plus `outbox`, `sync_cursor`, `kv`, FTS index. Done when: schema tests and a 10,000-contact search benchmark under a stated budget.
 - [ ] C1-04 Accounts and auth core (§1.9, §1.11): supabase-js session per account, per-account local DB name, add and switch accounts, sign-out and revocation purge only that account, magic link, 6-digit code and password APIs. Done when: two accounts hold separate data and purge independently.
