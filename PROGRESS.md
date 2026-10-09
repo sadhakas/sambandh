@@ -58,3 +58,11 @@ RESOLVED (by owner): T04 blocker. (1) Host config now has `[auth.email] enable_c
 - T24 Decisions: tables with no policy are allowed only when listed as `none` and proven to have no client grants (RLS default deny plus no privileges), instead of requiring a policy on them. Sequence privileges are not asserted (clients cannot reach nextval over the API and hold no table INSERT). Per-fixture realtime channel delivery stays in tests/realtime.test.ts (already 11 fixtures x org/pool topics); the sweep only asserts the catalog policy.
 - T25: `TRACE.md` (requirement id to test file and titles, Appendix A table, "Not covered" list with reasons: client-only, native, config-level, client-side matching in 3.8) plus `tests/trace.test.ts`, which fails if a numbered spec requirement has no row, a cited file is missing, or a cited title is not found in the file. No migration. All PLAN tasks are now checked.
 - T25 Decisions: spec 3.8 "not the same person" / "ignore for matching" marks are stored per user account but no server table exists; recorded as a gap in TRACE.md rather than adding schema in this task.
+
+## Decisions R2 (owner, 2026-10-09)
+- Photo erasure: database-side job with pg_cron + pg_net draining `storage_purge_queue` (T26).
+- Match marks (§3.8): server table, per user, synced to all the user's devices (T27).
+- Reminder time zones: stored per reminder as an IANA zone (T28).
+- Org removal: keep the single org-level "wipe this org" access-loss event; no per-contact events. Accepted as the reading of §8.4.
+- Bulk-update validation edge case fixed in T29.
+- Sign-in response differences (§1.1) remain an accepted risk, as recorded under Appendix B.
