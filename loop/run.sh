@@ -4,8 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.orbstack/bin:$PATH"
 
-command -v docker >/dev/null || { echo "docker not found: install OrbStack (brew install orbstack)"; exit 1; }
-supabase status >/dev/null 2>&1 || { echo "Supabase not running: run 'supabase start' first"; exit 1; }
+command -v orbctl >/dev/null || { echo "OrbStack not found: brew install orbstack"; exit 1; }
+docker info >/dev/null 2>&1 || { echo "starting OrbStack..."; orbctl start; }
+docker info >/dev/null 2>&1 || { echo "Docker engine not available"; exit 1; }
+supabase status >/dev/null 2>&1 || { echo "starting Supabase..."; supabase start; }
 
 # Env for the container: local Supabase addresses rewritten to the host.
 status=$(supabase status -o env)
