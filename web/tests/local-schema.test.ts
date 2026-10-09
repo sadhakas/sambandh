@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { userVersion, type LocalDb } from '@/db/local';
+import { migrate, userVersion, type LocalDb } from '@/db/local';
 import { memoryDriver } from '@/db/local/memory';
 import {
   deleteStatement,
@@ -294,5 +294,62 @@ describe('local search', () => {
   it('respects the limit', async () => {
     for (let i = 0; i < 30; i++) await put('contacts', contact(`x${i}`, `Ravi ${i}`));
     expect(await searchContacts(db, { text: 'ravi', orgId: ORG_A, limit: 10 })).toHaveLength(10);
+  });
+});
+
+describe('v003: server-written columns are nullable locally', () => {
+  it('upgrades a populated v2 db keeping rows, rowids, search and cascades', async () => {
+    const name = 'schema-v2-upgrade';
+    await driver.destroy(name);
+    const old = await driver.open(name);
+    await migrate(old, LOCAL_MIGRATIONS.slice(0, 2));
+    const putOld = async (t: string, row: ServerRow) => {
+      const s = upsertStatement(table(t), row);
+      await old.run(s.sql, s.params);
+    };
+    await putOld('contacts', contact('c1', 'Asha Rao'));
+    await putOld('contact_phones', phone('p1', 'c1', '+91 98450 12345', '+919845012345'));
+    await putOld('contact_pools', { contact_id: 'c1', pool_id: 'pl', org_id: ORG_A, added_by: null, added_at: T });
+    await putOld('timeline_entries', {
+      id: 't1', org_id: ORG_A, contact_id: 'c1', kind: 'note', event_type: null, data: {}, body: 'hi',
+      call_outcome: null, author_id: 'u', created_at: T, occurred_at: T, occurred_at_changed: false,
+      edited_at: null, deleted_at: null, deleted_by: null, bulk_operation_id: null,
+    });
+    await putOld('reminders', {
+      id: 'r1', org_id: ORG_A, contact_id: 'c1', title: 'Call', due_date: '2026-10-10', due_time: null,
+      visibility: 'private', owner_id: 'u', assignee_id: null, done: false, done_at: null, done_by: null,
+      created_at: T, timezone: 'UTC', due_at: T,
+    });
+    const [before] = await old.query<{ rid: number }>('SELECT rid FROM contacts');
+
+    expect(await migrateLocalSchema(old)).toBe(LOCAL_MIGRATIONS.length);
+    expect(await old.query('SELECT rid, full_name, created_at FROM contacts')).toEqual([
+      { rid: before!.rid, full_name: 'Asha Rao', created_at: T },
+    ]);
+    expect((await searchContacts(old, { text: 'asha', orgId: ORG_A })).map((h) => h.id)).toEqual(['c1']);
+    expect((await searchContacts(old, { text: '98450', orgId: ORG_A })).map((h) => h.id)).toEqual(['c1']);
+    await old.run("UPDATE contacts SET full_name = 'Meera' WHERE id = 'c1'");
+    await putOld('contact_tags', { contact_id: 'c1', org_id: ORG_A, tag: 'donor' });
+    expect((await searchContacts(old, { text: 'meera donor', orgId: ORG_A })).map((h) => h.id)).toEqual(['c1']);
+    await old.run("DELETE FROM contacts WHERE id = 'c1'");
+    for (const t of ['contact_phones', 'contact_pools', 'contact_tags', 'timeline_entries', 'reminders', 'contact_search']) {
+      expect(await old.query(`SELECT count(*) AS n FROM ${t}`)).toEqual([{ n: 0 }]);
+    }
+    await driver.destroy(name);
+  });
+
+  it('accepts NULL for server-written times and owner, not for client-known columns', async () => {
+    await put('contacts', contact('c1', 'Asha', { created_at: null, updated_at: null }));
+    await put('contact_pools', { contact_id: 'c1', pool_id: 'pl', org_id: ORG_A, added_by: null, added_at: null });
+    await put('contact_field_values', { contact_id: 'c1', field_id: 'f', org_id: ORG_A, value: 1, updated_at: null });
+    await put('reminders', {
+      id: 'r1', org_id: ORG_A, contact_id: 'c1', title: 'Call', due_date: '2026-10-10', visibility: 'private',
+      done: false, timezone: 'Asia/Kolkata', owner_id: null, created_at: null, due_at: null,
+    });
+    const note = { id: 't1', org_id: ORG_A, contact_id: 'c1', kind: 'note', data: {}, body: 'x', created_at: null };
+    await expect(put('timeline_entries', note)).rejects.toThrow(/NOT NULL/);
+    await put('timeline_entries', { ...note, occurred_at: T, occurred_at_changed: false });
+    await expect(put('reminders', { id: 'r2', org_id: ORG_A, contact_id: 'c1', title: 'x', visibility: 'private', timezone: 'UTC' }))
+      .rejects.toThrow(/NOT NULL/);
   });
 });
