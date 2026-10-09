@@ -136,6 +136,48 @@ describe('sync_pull access', () => {
     expect(JSON.stringify(others)).not.toContain('private-one');
     expect(JSON.stringify(admins)).not.toContain('private-one');
   });
+
+  it('turns a private reminder reassigned away into a key-only delete for the former assignee', async () => {
+    const fx = await fixtures();
+    const id = await seedContact(fx.orgA, [fx.poolA1]);
+    const rid = randomUUID();
+    must(await fx.clients.poolEditor.rpc('create_reminder', {
+      p_id: rid, p_contact_id: id, p_title: 'private-moved', p_due_date: '2030-01-01', p_visibility: 'private',
+      p_assignee_id: fx.users.poolViewer.id,
+    }));
+    const before = await head(fx.clients.poolViewer, fx.orgA);
+    const assigned = await since(fx.clients.poolViewer, fx.orgA, 0);
+    expect(assigned.find((ch) => ch.key[0] === rid)?.op).toBe('upsert');
+
+    must(await fx.clients.poolEditor.rpc('assign_reminder', { p_id: rid, p_assignee_id: fx.users.poolAdmin.id }));
+    const after = (await since(fx.clients.poolViewer, fx.orgA, before)).filter((ch) => ch.key[0] === rid);
+    expect(after).toEqual([expect.objectContaining({ entity: 'reminders', key: [rid], op: 'delete', data: null })]);
+    expect(JSON.stringify(await since(fx.clients.owner, fx.orgA, before))).not.toContain('private-moved');
+    expect(JSON.stringify(await since(fx.clients.member, fx.orgA, before))).not.toContain(rid);
+  });
+
+  it('re-delivers a whole contact to readers who gain it when it joins their pool', async () => {
+    const fx = await fixtures();
+    const id = await seedContact(fx.orgA, [fx.poolA2]);
+    const phone = randomUUID();
+    must(await fx.clients.owner.rpc('add_contact_phone', { p_id: phone, p_contact_id: id, p_value: '+919845012345' }));
+    const note = randomUUID();
+    must(await fx.clients.owner.rpc('add_note', { p_id: note, p_contact_id: id, p_body: 'before the move' }));
+    const cursor = await head(fx.clients.poolViewer, fx.orgA);
+    expect(forContact(await since(fx.clients.poolViewer, fx.orgA, 0), id)).toEqual([]);
+
+    must(await fx.clients.owner.rpc('add_contact_to_pool', { p_contact_id: id, p_pool_id: fx.poolA1 }));
+    const seen = forContact(await since(fx.clients.poolViewer, fx.orgA, cursor), id);
+    const upserted = (entity: string, key: string) =>
+      seen.some((ch) => ch.entity === entity && ch.key[0] === key && ch.op === 'upsert');
+    expect(upserted('contacts', id)).toBe(true);
+    expect(upserted('contact_phones', phone)).toBe(true);
+    expect(upserted('timeline_entries', note)).toBe(true);
+    expect(seen.filter((ch) => ch.entity === 'contact_pools').map((ch) => ch.key[1]).sort()).toEqual(
+      [fx.poolA1, fx.poolA2].sort(),
+    );
+    expect(forContact(await since(fx.clients.member, fx.orgA, cursor), id)).toEqual([]);
+  });
 });
 
 describe('sync_pull protocol and paging', () => {
@@ -162,7 +204,12 @@ describe('sync_pull protocol and paging', () => {
     const fx = await fixtures();
     const cursor = await head(fx.clients.owner, fx.orgA);
     const ids: string[] = [];
-    for (let i = 0; i < 5; i++) ids.push(await seedContact(fx.orgA, [fx.poolA1], `Page ${i}`));
+    // One transaction per contact (create_contact), so no pool-add re-log (migration 57) doubles it.
+    for (let i = 0; i < 5; i++) {
+      const id = randomUUID();
+      must(await fx.clients.owner.rpc('create_contact', { p_id: id, p_pool_id: fx.poolA1, p_full_name: `Page ${i}` }));
+      ids.push(id);
+    }
     let cur = cursor;
     const seen: Change[] = [];
     let pages = 0;
