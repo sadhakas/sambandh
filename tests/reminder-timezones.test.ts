@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { adminClient } from './helpers/clients';
 import { describeMatrix, fixtures, type FixtureName } from './helpers/fixtures';
+import { selectDueNotifications } from './helpers/reminders';
 
 const only = (...who: FixtureName[]) =>
   Object.fromEntries(
@@ -144,8 +145,8 @@ describe('reminder time zones', () => {
       const kolkataLate = await mk('10:00', 'Asia/Kolkata');
       const utcEarly = await mk('03:00', 'UTC');
       const ids: string[] = [kolkata, kolkataLate, utcEarly];
-      const r = must(await admin().rpc('select_due_reminder_notifications', { p_now: NOW, p_limit: 10000 }));
-      const rows = (r.data as { reminder_id: string; timezone: string; due_at: string }[]).filter((x) => ids.includes(x.reminder_id));
+      const all = await selectDueNotifications<{ reminder_id: string; timezone: string; due_at: string }>(NOW);
+      const rows = all.filter((x) => ids.includes(x.reminder_id));
       expect(rows.map((x) => x.reminder_id).sort()).toEqual([kolkata, utcEarly].sort());
       expect(rows.find((x) => x.reminder_id === kolkata)).toMatchObject({ timezone: 'Asia/Kolkata' });
       expect(new Date(rows.find((x) => x.reminder_id === kolkata)!.due_at).toISOString()).toBe('2030-05-01T03:30:00.000Z');

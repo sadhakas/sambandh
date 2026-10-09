@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { adminClient } from './helpers/clients';
 import { describeMatrix, fixtures, type FixtureName } from './helpers/fixtures';
+import { selectDueNotifications } from './helpers/reminders';
 
 const only = (...who: FixtureName[]) =>
   Object.fromEntries(
@@ -40,8 +41,7 @@ async function seedReminder(
 const NOW = '2030-06-01T12:00:00Z';
 interface Row { kind: string; reminder_id: string; recipient_id: string; devices: { endpoint: string }[]; done_by: string | null }
 async function selectFor(ids: string[], now = NOW): Promise<Row[]> {
-  const r = must(await admin().rpc('select_due_reminder_notifications', { p_now: now, p_limit: 10000 }));
-  return (r.data as Row[]).filter((x) => ids.includes(x.reminder_id));
+  return (await selectDueNotifications<Row>(now)).filter((x) => ids.includes(x.reminder_id));
 }
 const sub = (c: SupabaseClient, o: Record<string, unknown> = {}) =>
   c.rpc('register_push_subscription', {
