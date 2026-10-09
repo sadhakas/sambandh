@@ -57,6 +57,7 @@ A row with `-` as file is not covered by a server-side test; the third column sa
 | 3.7 | - | client-only: detail screen. Data access is covered by 3.2, 6.1, 6.5 |
 | 3.8 | tests/import.test.ts | derives E.164 phones and lowercase emails on insert; handles international prefixes, trunk zeros and junk; renormalises stored phones when the org default country changes; set_org_default_country; never matches across orgs |
 | 3.8 | tests/matrix-sweep.test.ts | every callable function is listed with an expected audience. No lookup RPC exists outside that registry. Matching and per-user not-same-person marks are client-side and not implemented server-side, see Not covered |
+| 3.8 | tests/match-marks.test.ts | sets a mark between two readable contacts; sets an ignore mark; reads exactly its own marks; direct table writes are denied; clears its own mark; delivers own marks, never another user marks; removes a mark when the pool role is removed, and the pull reports the delete; is idempotent on the client id and on the contact pair in either order |
 | 4.1 | tests/fields-levels.test.ts | supports every field type; archives and restores, keeping the row; has no delete path for fields; renaming keeps the option id and position |
 | 4.1 | tests/contacts.test.ts | keeps one row per contact per field, and null clears it; option rename keeps the stored value; rejects writes to an archived field but keeps its values; validates values per field type and org |
 | 4.2 | tests/fields-levels.test.ts | a field can be in several groups; set replaces membership; deleting a group keeps fields; set_field_group_members |
@@ -131,5 +132,5 @@ A row with `-` as file is not covered by a server-side test; the third column sa
 - Client-only (no server surface in this phase): 0.1, 0.3, 1.9, 3.6, 3.7, 4.3, 4.5, 8.5, local-DB parts of 8.1/8.4/9.3, CSV parsing and preview in 5.3, confirmation dialogs in 5.4, post-call prompt in 6.3, one-step log-and-remind in 6.4.
 - Native / platform (needs Capacitor or a browser): 0.2, 5.1, 5.2, Web Push and FCM transport and the scheduler process in 6.5 (selection, queue and subscriptions are covered).
 - Config-level, not runtime-testable in the sandbox: Supabase auth per-IP and per-address rate limits and sign-in email template (6-digit code plus link) in 1.11. Asserted only as declared in `supabase/config.toml` (tests/rate-limits.test.ts).
-- Client-side by design (spec 3.8): cross-pool and cross-org matching, "not the same person" and "ignore for matching" marks. No server table or RPC exists for the per-user marks; if they must sync across a user's devices, that is a later schema addition.
+- Client-side by design (spec 3.8): cross-pool and cross-org matching itself. The per-user marks are stored and synced server-side (tests/match-marks.test.ts).
 - Known gap (PROGRESS.md T19): gaining access (added to a pool, rejoining an org) does not backfill contact data into the change log; the client does a fresh pull from cursor 0.
