@@ -175,10 +175,8 @@ iOS is supported through the installed PWA only.
 * Reminder "visible to pool" was renamed "shared": visible to everyone who can see the contact, since a contact can be in several pools.
 * App lock and the 14-day lease apply to every account on a device.
 * The single global admin and the absence of MFA or an audit log for global-admin actions is an accepted risk, as decided.
-
 * Identical responses (1.1) are met at the app level: the client always shows the same generic notice. The auth service's own responses may differ between invited and non-invited emails; accepted, limited by rate limits (1.11).
 * Reminder times carry an IANA time zone set at creation (6.5). Org removal sends one org-level wipe event to the member's devices, not one per contact (8.4).
-* Android APK and OTA web bundles are distributed as signed GitHub Releases, which is the reading of 'the project's own server' in 0.3. Bundles are signature-checked by the app.
 
 ## Appendix C: changes from the previous draft
 

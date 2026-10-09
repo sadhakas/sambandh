@@ -1,32 +1,39 @@
 # Sambandh: working rules
 
-Product spec: `SPEC.md` (source of truth). Task backlog: `PLAN.md`. Running notes: `PROGRESS.md`.
-Current phase: **backend foundation only** (Supabase: schema, RLS, RPC, storage/realtime policies, tests). No client UI, no Android-native work.
+Product spec: `SPEC.md` (source of truth). Task backlog: `PLAN.md` (client phases C1–C4). Running notes: `PROGRESS.md`. Backend history and API reasoning: `docs/PLAN-BACKEND.md`, `docs/PROGRESS-BACKEND.md`, `TRACE.md`.
+Current state: **backend is done** (Supabase, T01–T29, all green). Current work: the **PWA client in `web/`**, one phase per run. Capacitor/Android is phase C4 and is not started until C1–C3 are reviewed.
 
 ## Stack (decided, do not revisit)
-- Supabase (Postgres, Auth, Realtime, Storage). Server logic = SQL migrations + Postgres functions (RPC, `SECURITY DEFINER` with `set search_path = ''`). Avoid Edge Functions this phase (they need Docker, which the sandbox does not have).
-- TypeScript + Vitest + supabase-js for all tests. Later client: React + Vite + TS, custom sync over local SQLite.
-- Migrations live in `supabase/migrations/*.sql` (timestamp-prefixed). Never edit an applied migration once committed; add a new one. Pre-first-commit edits are fine.
+- Backend: Supabase (Postgres, Auth, Realtime, Storage). Server logic = SQL migrations + Postgres functions. Migrations in `supabase/migrations/*.sql`; never edit an applied migration, add a new one.
+- Client (`web/`): React + Vite + TypeScript (strict), React Router, Tailwind + shadcn/ui, mobile-first, simple clean UI (no design files). Vitest for unit and integration, Playwright for UI flows.
+- Local DB: SQLite-WASM in a worker, OPFS in the browser, in-memory in Vitest, behind a `LocalDb` interface (Android will later plug in encrypted SQLite behind the same interface). FTS5 for local search. Versioned migrations (§9.3).
+- Types: `npm run types:gen` generates `web/src/db/types.gen.ts` from the live backend; `check` fails if stale.
 
 ## Environment (you run in a sandbox container)
-- No Docker, no `supabase start`. Local Supabase runs on the host; you reach it via env vars in `.env.sandbox` (already in your environment): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `MAILPIT_URL`.
-- Reset + apply migrations: `npm run db:reset` (drops and recreates `public`, applies every migration, applies `supabase/seed.sql`). Never run it against anything except `DATABASE_URL`.
-- Mail (magic links, OTP codes) is captured by Mailpit at `MAILPIT_URL`; read codes from there in tests.
-- `supabase/config.toml` changes need a host restart of Supabase, which you cannot do. If you need one, add `BLOCKED: needs config change X` to PROGRESS.md and stop. The `before_user_created` hook is already enabled in config.toml, pointing at `public.before_user_created_hook`.
+- No Docker, no `supabase` CLI. Local Supabase runs on the host; you reach it through env vars (already set from `.env.sandbox`): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `MAILPIT_URL`. Map them into `VITE_*` names for the client in config, never hardcode.
+- `npm run db:reset` resets and re-applies backend migrations. Mail (OTP, magic links) lands in Mailpit at `MAILPIT_URL`.
+- Chromium for Playwright is installed (`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`). If the project's Playwright needs a different build, `npx playwright install chromium` works.
+- `supabase/config.toml` changes need a host restart, which you cannot do: write `BLOCKED: needs config change X` in PROGRESS.md and stop.
+- Never use real credentials; only the local test keys from the environment.
 
-## Non-negotiables (from the spec)
-1. All permissions are enforced in the database (RLS, function checks, storage and realtime policies), never only in UI or client code (§7.1).
-2. Tests use real users signed in with the **anon key**. The service role is only for seeding fixtures (§7.3). A test that uses the service role to assert a permission is wrong.
-3. Every table in `public` has RLS enabled. Every new table, function, bucket, channel gets allow AND deny tests per role in Appendix A.
-4. Global admin has no implicit access to org data (§1.3). Org owners/admins are implicit pool admins (§2.5). Cross-org access is never granted.
-5. Responses for invited and non-invited emails are identical (§1.1). Never leak existence.
-6. Timeline automatic events, authors and created times are written by the database, never trusted from the client (§6.1).
-7. Client-generated ids on creatable rows so offline retries are idempotent (§3.4, §5.5).
-8. Never weaken, skip or delete a test to get green. If a test is wrong, fix it and explain why in PROGRESS.md.
-9. Do not change SPEC.md. If the spec is ambiguous, pick the safest reading, record it in PROGRESS.md under "Decisions", and continue.
+## Backend facts the client must respect
+- `sync_pull(org, cursor, limit, protocol)` is per org and paged (loop on `has_more`); `sync_push(batch)` applies mutations in order with per-mutation reject reasons. `sync_pull_marks` is a separate per-user stream. Details: `docs/PROGRESS-BACKEND.md` (T18–T20, T27).
+- `access_revoked` purges per contact (keep if reachable through another pool); org removal wipes that org; gaining access needs a fresh pull from cursor 0 for that org.
+- Send `x-client-version` on sync calls and call `check_version` on start and foreground.
+- `create_reminder` always carries the user's IANA time zone.
+- Sign-in, signup and reset screens ignore the auth response and always show: "If you have been invited, you will receive an email to sign in."
+
+## Non-negotiables
+1. Local-first: the UI reads from the local DB and writes locally plus an outbox; the network never blocks the UI (§3.4). Client-generated ids on everything creatable.
+2. Never fabricate database-written fields: timeline automatic events, authors, created times, due times. Show what sync delivers.
+3. Permissions are enforced by the database. Client permission checks are UX only and must never be the only guard. Client tests must not assert access control through the service role; real-user checks use the anon key and fixture users from `tests/helpers`.
+4. Per-account isolation (§1.9): separate local DB per account; sign-out or revocation purges only that account; matching never crosses accounts.
+5. Never weaken, skip or delete a test to get green. If a test is wrong, fix it and explain in PROGRESS.md.
+6. Do not change SPEC.md. If the spec is ambiguous, pick the safest reading, record it in PROGRESS.md under "Decisions", and continue.
+7. Backend bugs found from the client: fix with a new migration plus tests, log under "Backend change" in PROGRESS.md. Keep `tests/` and `TRACE.md` green.
 
 ## Gate
-`npm run check` must pass before every commit (typecheck + lint + full test suite against the local DB).
+`npm run check` (root) must pass before every commit: backend typecheck, lint and tests, plus the `web/` typecheck, lint, tests and stale-types check. Playwright flows run in the gate once they exist (phase C2 onward).
 
 ## Style
-Small migrations, one concern each. SQL: lowercase keywords, snake_case, explicit schema names. TS: strict mode, no `any` in test helpers. Match surrounding code; no comment noise.
+Small modules, one concern each; the LocalDb, sync engine, mutation layer and UI stay separate (see `docs/CLIENT-ARCH.md` once it exists). TS strict, no `any` outside generated files. Match surrounding code; no comment noise. Every new screen is mobile-first and keyboard-accessible.

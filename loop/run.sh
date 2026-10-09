@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host entry point. Usage: loop/run.sh [max_iterations]
+# Host entry point. Usage: PHASE=C1 loop/run.sh [max_iterations]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.orbstack/bin:$PATH"
@@ -46,4 +46,4 @@ if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credent
 fi
 
 docker run ${TTY:+-it} "${COMMON[@]}" --env-file .env.sandbox \
-  -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
+  -e PHASE="${PHASE:?set PHASE, e.g. C1}" -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
