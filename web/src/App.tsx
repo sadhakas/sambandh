@@ -1,5 +1,10 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+
+const LocalDbPage = import.meta.env.DEV
+  ? lazy(() => import('@/dev/LocalDbPage').then((m) => ({ default: m.LocalDbPage })))
+  : null;
 
 function Home() {
   return (
@@ -13,9 +18,12 @@ function Home() {
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="*" element={<Home />} />
-      </Routes>
+      <Suspense>
+        <Routes>
+          {LocalDbPage && <Route path="/dev/localdb" element={<LocalDbPage />} />}
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

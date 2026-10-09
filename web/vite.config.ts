@@ -17,6 +17,9 @@ export default defineConfig({
       manifest: { name: 'Sambandh', short_name: 'Sambandh', display: 'standalone', start_url: '/' },
     }),
   ],
+  // sqlite-wasm resolves its .wasm relative to its own module; pre-bundling breaks that.
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  worker: { format: 'es' },
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   define: {
     'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(url),
