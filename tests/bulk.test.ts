@@ -296,6 +296,56 @@ describe('bulk_set_field', () => {
     expect(await valueOf(id, foreign)).toBeUndefined();
   });
 
+  it('rejects an invalid value even when every contact would be skipped', async () => {
+    const fx = await fixtures();
+    const num = await seedField(fx.orgA, 'number');
+    const sel = await seedField(fx.orgA, 'select');
+    const archivedContact = await seedContact(fx.orgA, [fx.poolA1], { archived: true });
+    const foreignPool = await seedContact(fx.orgA, [fx.poolA2]);
+    const call = (field: string, value: unknown, ids: string[]) =>
+      run(fx.clients.poolEditor, 'bulk_set_field', {
+        p_operation_id: randomUUID(), p_contact_ids: ids, p_field_id: field, p_value: value, p_overwrite: false,
+      });
+    expect((await call(num, 'abc', [archivedContact])).error).not.toBeNull();
+    expect((await call(num, 'abc', [foreignPool])).error).not.toBeNull();
+    expect((await call(num, 'abc', [])).error).not.toBeNull();
+    expect((await call(sel, randomUUID(), [archivedContact])).error).not.toBeNull();
+    const ok = await call(num, 5, [archivedContact, foreignPool]);
+    expect(ok.error).toBeNull();
+    expect(ok.data).toMatchObject({ applied: 0, skipped: 2 });
+  });
+
+  it('rejects values for an archived field even when every contact would be skipped', async () => {
+    const fx = await fixtures();
+    const field = await seedField(fx.orgA, 'text');
+    must(await admin().from('field_definitions').update({ archived: true }).eq('id', field));
+    const skipped = await seedContact(fx.orgA, [fx.poolA1], { archived: true });
+    const bad = await run(fx.clients.poolEditor, 'bulk_set_field', {
+      p_operation_id: randomUUID(), p_contact_ids: [skipped], p_field_id: field, p_value: 'x', p_overwrite: false,
+    });
+    expect(bad.error).not.toBeNull();
+    const clear = await run(fx.clients.poolEditor, 'bulk_set_field', {
+      p_operation_id: randomUUID(), p_contact_ids: [skipped], p_field_id: field, p_value: null, p_overwrite: true,
+    });
+    expect(clear.error).toBeNull();
+  });
+
+  it('does not record the operation when validation fails, so a corrected retry applies', async () => {
+    const fx = await fixtures();
+    const num = await seedField(fx.orgA, 'number');
+    const id = await seedContact(fx.orgA, [fx.poolA1]);
+    const op = randomUUID();
+    const bad = await run(fx.clients.poolEditor, 'bulk_set_field', {
+      p_operation_id: op, p_contact_ids: [id], p_field_id: num, p_value: 'abc', p_overwrite: false,
+    });
+    expect(bad.error).not.toBeNull();
+    const good = await run(fx.clients.poolEditor, 'bulk_set_field', {
+      p_operation_id: op, p_contact_ids: [id], p_field_id: num, p_value: 7, p_overwrite: false,
+    });
+    expect(good.data).toMatchObject({ applied: 1 });
+    expect(await valueOf(id, num)).toBe(7);
+  });
+
   it('does not stamp later single edits with the bulk operation id', async () => {
     const fx = await fixtures();
     const field = await seedField(fx.orgA, 'text');
