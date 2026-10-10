@@ -4925,6 +4925,29 @@ export interface paths {
       };
     };
   };
+  "/rpc/my_org_ids": {
+    get: {
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: { [key: string]: unknown };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/add_contact_to_pool": {
     post: {
       parameters: {

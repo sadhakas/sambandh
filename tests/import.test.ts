@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { adminClient } from './helpers/clients';
+import { requireEnv } from './helpers/env';
 import { describeMatrix, fixtures, type FixtureName } from './helpers/fixtures';
 
 const IMPORTERS: Record<FixtureName, boolean> = {
@@ -284,6 +286,55 @@ describe('import_contacts', () => {
     });
     expect(r.data).toMatchObject({ created: 1, skipped: 0 });
     expect(JSON.stringify(r.data)).not.toContain(other);
+  });
+
+  it('finds duplicates through the org index instead of reading every phone and email', async () => {
+    const fx = await fixtures();
+    const crowd = Array.from({ length: 1000 }, (_, i) =>
+      rowOf(`Crowd ${i}`, { phones: [phone(`+1555${unique()}`)], emails: [email(`crowd-${randomUUID()}@example.test`)] }));
+    const seeded = must(await fx.clients.poolEditor.rpc('import_contacts', { p_batch_id: randomUUID(), p_pool_id: fx.poolA1, p_rows: crowd }));
+    expect(seeded.data).toMatchObject({ created: 1000 });
+    // The crowd would otherwise pile up in the shared test database run after run.
+    onTestFinished(async () => {
+      for (let i = 0; i < crowd.length; i += 200) {
+        must(await admin().from('contacts').delete().in('id', crowd.slice(i, i + 200).map((r) => r.id)));
+      }
+    });
+    const existing = `+1555${unique()}`;
+    must(await fx.clients.poolEditor.rpc('import_contacts', {
+      p_batch_id: randomUUID(), p_pool_id: fx.poolA1, p_rows: [rowOf('Existing', { phones: [phone(existing)] })],
+    }));
+    const rows = [
+      rowOf('Again', { phones: [phone(existing)] }),
+      rowOf('Fresh', { phones: [phone(`+1555${unique()}`)], emails: [email(`fresh-${randomUUID()}@example.test`)] }),
+    ];
+    // Rows read from the table plus scans started on it and on each of its indexes.
+    const read = (t: string) => `(select pg_stat_get_xact_tuples_returned(c.oid) + pg_stat_get_xact_tuples_fetched(c.oid)
+      + pg_stat_get_xact_numscans(c.oid) + coalesce(sum(pg_stat_get_xact_numscans(i.indexrelid)), 0)
+      from pg_class c left join pg_index i on i.indrelid = c.oid where c.oid = 'public.${t}'::regclass group by c.oid)`;
+    const out = execFileSync(
+      'psql',
+      [
+        requireEnv('DATABASE_URL'), '-At', '-v', 'ON_ERROR_STOP=1',
+        '-v', `claims=${JSON.stringify({ sub: fx.users.poolEditor.id, role: 'authenticated' })}`,
+        '-v', `pool=${fx.poolA1}`, '-v', `rows=${JSON.stringify(rows)}`, '-f', '-',
+      ],
+      {
+        encoding: 'utf8',
+        input: `begin;
+          select set_config('request.jwt.claims', :'claims', true) \\g /dev/null
+          set local role authenticated;
+          select concat_ws(',', r ->> 'created', r ->> 'skipped')
+            from public.import_contacts(gen_random_uuid(), :'pool', :'rows') r;
+          select concat_ws(',', ${read('contact_phones')}, ${read('contact_emails')});
+          rollback;`,
+      },
+    ).trim().split('\n').filter((l) => /^[\d,]+$/.test(l));
+    expect(out[0]).toBe('1,1');
+    const [phones, emails] = (out[1] ?? '').split(',').map(Number);
+    // The org holds over 1000 phones and emails; a scan or a probe per contact would touch them all per row.
+    expect(phones).toBeLessThan(100);
+    expect(emails).toBeLessThan(100);
   });
 
   it('reports invalid rows without failing the batch', async () => {

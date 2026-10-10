@@ -96,6 +96,7 @@ const FUNCTIONS: Record<string, { kind: 'rpc' | 'helper'; anon?: true }> = {
   list_invites: { kind: 'rpc' },
   list_pools: { kind: 'rpc' },
   log_call: { kind: 'rpc' },
+  my_org_ids: { kind: 'helper' },
   org_role: { kind: 'helper' },
   photo_path_contact: { kind: 'helper' },
   pool_role: { kind: 'helper' },
@@ -376,6 +377,14 @@ describe('runtime sweep: functions', () => {
       }
       for (const name of fnNames.filter((n) => FUNCTIONS[n]?.kind === 'helper')) {
         if (name === 'is_global_admin') continue;
+        if (name === 'my_org_ids') {
+          // Returns only the caller's own memberships, which org_members already shows them.
+          const r = await fx.clients[who].rpc(name);
+          const own = await fx.clients[who].from('org_members').select('org_id').eq('user_id', fx.users[who].id);
+          expect(r.error, `${who} ${name}`).toBeNull();
+          expect(((r.data ?? []) as string[]).sort(), `${who} ${name}`).toEqual((own.data ?? []).map((m) => m.org_id as string).sort());
+          continue;
+        }
         const r = await fx.clients[who].rpc(name, nullArgs(name));
         expect(r.error, `${who} ${name}`).toBeNull();
         expect(r.data === null || r.data === false, `${who} ${name} -> ${JSON.stringify(r.data)}`).toBe(true);

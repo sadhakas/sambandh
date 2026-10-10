@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { adminClient } from './helpers/clients';
+import { requireEnv } from './helpers/env';
 import { describeMatrix, fixtures, type FixtureName } from './helpers/fixtures';
 
 const OA_EDITORS: Record<FixtureName, boolean> = {
@@ -77,6 +79,36 @@ describe('reads', () => {
     expect(data).toEqual([]);
     const own = await fx.clients.poolViewer.from('contacts').select('org_id');
     expect((own.data ?? []).every((r) => r.org_id === fx.orgA)).toBe(true);
+  });
+
+  it('checks contact access only for rows of the reader\'s own orgs', async () => {
+    const fx = await fixtures();
+    await seedContact(fx.orgA, [fx.poolA1]);
+    const tables = ['contacts', 'contact_pools', 'contact_phones', 'contact_emails', 'contact_tags', 'contact_field_values', 'timeline_entries'];
+    // One snapshot for the reads and the counts; function calls are counted for this transaction only.
+    const out = execFileSync(
+      'psql',
+      [
+        requireEnv('DATABASE_URL'), '-At', '-v', 'ON_ERROR_STOP=1',
+        '-v', `claims=${JSON.stringify({ sub: fx.users.otherOrg.id, role: 'authenticated' })}`, '-v', `org=${fx.orgB}`, '-f', '-',
+      ],
+      {
+        encoding: 'utf8',
+        input: `begin isolation level repeatable read;
+          set local track_functions = 'all';
+          select set_config('request.jwt.claims', :'claims', true) \\g /dev/null
+          set local role authenticated;
+          ${tables.map((t) => `select count(*) from public.${t} \\g /dev/null`).join('\n')}
+          reset role;
+          select concat_ws(',', coalesce(pg_stat_get_xact_function_calls('public.can_read_contact(uuid)'::regprocedure::oid), 0),
+            ${tables.map((t) => `(select count(*) from public.${t} where org_id = :'org')`).join(' + ')},
+            (select count(*) from public.contacts where org_id <> :'org'));
+          rollback;`,
+      },
+    ).trim().split('\n').filter((l) => /^\d+,\d+,\d+$/.test(l));
+    const [calls, own, others] = (out[0] ?? '').split(',').map(Number);
+    expect(others).toBeGreaterThan(0);
+    expect(calls).toBeLessThanOrEqual(own!);
   });
 
   it('denies direct writes to every contact table', async () => {

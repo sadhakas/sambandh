@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { adminClient } from './helpers/clients';
+import { requireEnv } from './helpers/env';
 import { describeMatrix, fixtures, type FixtureName } from './helpers/fixtures';
 
 const NOBODY = {
@@ -235,6 +237,41 @@ describe('sync_pull protocol and paging', () => {
       expect(seen.filter((c) => c.entity === 'contacts' && c.key[0] === id)).toHaveLength(1);
     }
     expect(cur).toBe(await head(fx.clients.poolEditor, fx.orgA));
+  });
+
+  it('looks every changed row up by its key index, never by scanning the table', async () => {
+    const fx = await fixtures();
+    const cursor = await head(fx.clients.owner, fx.orgA);
+    for (let i = 0; i < 3; i++) {
+      const id = randomUUID();
+      must(await fx.clients.owner.rpc('create_contact', { p_id: id, p_pool_id: fx.poolA1, p_full_name: `Indexed ${i}` }));
+      must(await fx.clients.owner.rpc('add_contact_phone', { p_id: randomUUID(), p_contact_id: id, p_value: `+91980000${i}` }));
+      must(await fx.clients.owner.rpc('add_contact_tag', { p_contact_id: id, p_tag: 'indexed' }));
+      must(await fx.clients.owner.rpc('add_note', { p_id: randomUUID(), p_contact_id: id, p_body: 'n' }));
+    }
+    // With sequential scans disabled the planner uses an index whenever the lookup allows one,
+    // so any sequential scan left means the lookup cannot use the key index (a full scan per change).
+    const tables = ['contacts', 'contact_phones', 'contact_tags', 'contact_pools', 'timeline_entries'];
+    const out = execFileSync(
+      'psql',
+      [
+        requireEnv('DATABASE_URL'), '-At', '-v', 'ON_ERROR_STOP=1',
+        '-v', `claims=${JSON.stringify({ sub: fx.users.poolEditor.id, role: 'authenticated' })}`,
+        '-v', `org=${fx.orgA}`, '-v', `cursor=${cursor}`, '-f', '-',
+      ],
+      {
+        encoding: 'utf8',
+        input: `begin;
+          select set_config('request.jwt.claims', :'claims', true) \\g /dev/null
+          set local role authenticated;
+          set local enable_seqscan = off;
+          select jsonb_array_length(public.sync_pull(:'org', :'cursor', 1000, 1) -> 'changes');
+          select concat_ws(',', ${tables.map((t) => `pg_stat_get_xact_numscans('public.${t}'::regclass::oid)`).join(', ')});
+          rollback;`,
+      },
+    ).trim().split('\n').filter((l) => /^[\d,]+$/.test(l));
+    expect(Number(out[0])).toBeGreaterThanOrEqual(3 * 5);
+    expect(out[1]).toBe(tables.map(() => '0').join(','));
   });
 
   it('returns nothing and keeps the cursor when it is at or beyond the head', async () => {

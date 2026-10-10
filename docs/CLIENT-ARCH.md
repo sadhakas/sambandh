@@ -1,0 +1,101 @@
+# Client architecture (`web/`)
+
+The PWA is local-first (SPEC §3.4): screens read the local SQLite database, user actions write
+locally plus an outbox, and a sync stack moves data between the outbox, the local db and
+Supabase in the background. Permissions are enforced by the database; the client only prechecks
+for UX. Reasons behind individual choices are in `PROGRESS.md` under "Decisions".
+
+## Module map
+
+Each folder has one concern and an `index.ts` that is its public surface. A module imports only
+modules listed above it in this table.
+
+| Folder | Concern | Main exports |
+| --- | --- | --- |
+| `lib/` | env mapping (`SUPABASE_*` to `VITE_*`), build version, `cn` | `config`, `cn` |
+| `db/types.gen.ts` | generated backend types (`npm run types:gen`; `check` fails when stale) | `definitions`, `paths` |
+| `db/local/` | `LocalDb` interface over SQLite-WASM: exec, query, batch, transactions, migrations; OPFS driver in a worker for the browser, memory driver for Vitest; shared contract suite | `LocalDb`, `LocalDbDriver`, `memoryDriver`, `opfsDriver`, `migrate` |
+| `db/schema/` | local schema: one frozen migration per version (`v001`…`v004`), `LOCAL_TABLES` descriptors mirroring server tables column for column, generic upsert/delete statements, FTS5 + trigram search | `migrateLocalSchema`, `LOCAL_TABLES`, `upsertStatement`, `searchContacts` |
+| `auth/` | accounts (§1.9, §1.11): one supabase-js client and one local db per account, sign-in flows, sign-out and revocation purge only that account, kv store | `AccountManager`, `SignInFlow`, `INVITE_NOTICE`, `browserKv` |
+| `sync/` | protocol parsing, transport, pull engine, outbox and push engine, runner, live sync (realtime, network, polling) | `accountSync`, `PullEngine`, `PushEngine`, `SyncRunner`, `LiveSync`, `enqueue` |
+| `mutations/` | typed local-first actions (the 21 `sync_push` types): prechecks, local row effects, outbox entry, in one transaction | `createContact`, `addNote`, `createReminder`, …, `MutationError` |
+| `matching/` | E.164/email normalisation mirroring the server, direct matches, unified contact view, All-orgs search, match marks (online RPC) | `findMatches`, `unifiedContact`, `searchAllOrgs`, `MatchMarks` |
+| `version/` | version gate (`check_version`, forced update persisted per build), service-worker updates, foreground watching | `VersionGate`, `watchVersion`, `ServiceWorkerUpdates` |
+| `lease/` | 14-day lease per account (§8.5): lock then wipe an expired account's local db | `AccountLease`, `LeaseGuard` |
+| `components/`, `App.tsx`, `dev/` | UI (phase C2 onward); `dev/` is the dev-only LocalDb harness | |
+
+The UI layer (C2) only talks to `auth`, `mutations`, `matching`, `db/schema` reads and the state
+objects of `sync`, `version` and `lease`. It never calls Supabase for data that is synced.
+
+## Data flow
+
+```
+ screen ──read──▶ local db (per account) ◀──apply page──┐
+   │                  ▲                                  │
+   └─action─▶ mutations ──enqueue (same tx)──▶ outbox    │
+                                   │                     │
+          LiveSync ── run ──▶ SyncRunner: PushEngine ──▶ sync_push
+              ▲                         then PullEngine ◀── sync_pull (per org, paged)
+              │                                         ◀── sync_pull_marks (per user)
+   realtime pings, edits queued, poll, foreground, network back
+```
+
+**Write.** A mutation function reads local state, prechecks (role from `my_pool_roles`, archived
+flags, field definitions), then in one transaction writes its row effects to the local tables and
+enqueues `{id, type, args, effects, org, contact}` in `outbox`. The first edit of a row stores the
+row's server state in `outbox_base`. Columns only the database writes (authors, created and due
+times, timeline events) stay NULL until sync delivers them. `onQueued` asks `LiveSync` to sync.
+
+**Push.** `PushEngine` sends per-org ordered prefixes of the outbox (≤100) through `sync_push`.
+Applied: the effect is folded into the base. Rejected: the mutation leaves the queue and the row
+is re-derived from base + remaining edits (local effect undone, `rejected` event for the notice).
+Transport errors back off per org and retry with the same mutation ids (idempotent server side).
+Older outbox rows are upgraded by `OUTBOX_UPGRADES` before sending (§9.2).
+
+**Pull.** `PullEngine` refreshes membership (`orgs`, members, `list_pools` into `my_pool_roles`),
+then pulls each org from its cursor in pages, applying each page and its cursor in one
+transaction. Rows with queued edits are rebased (delivered row becomes the base, edits re-applied).
+`access_revoked` purges a contact and its queued edits; an org revoke wipes the org; gaining a
+role on a known pool resets that org's cursor to 0. Marks come from their own stream.
+
+**Live.** `LiveSync` runs push-then-pull on pings of the private `org:<id>` / `pool:<id>` topics,
+queued edits, channel (re)joins, foreground, network return and a 60 s poll (reminders and
+revocations are never broadcast). It stops while the version gate is closed and reports each
+completed sync to the lease.
+
+**Per account.** Everything above is created per account (`accountSync(client, db, …)`); local db
+names are `acct-<userId>`. Nothing reads across accounts, including matching.
+
+## Adding a synced entity
+
+1. Backend: table, RLS, RPCs, `sync_entity_config` entry and the change-log trigger (new migration
+   with tests; see `docs/PROGRESS-BACKEND.md` T18). Pushable actions also go in the `sync_push`
+   allowlist.
+2. `npm run types:gen`. `LOCAL_TABLES` (`db/schema/entities.ts`) now fails typecheck until the new
+   table is mirrored with `mirror(table, source, { key, columns, json?, bool?, omit? })`.
+3. New local migration `db/schema/vNNN.ts` (never edit an older one) creating the table with the
+   same column names; append it to `LOCAL_MIGRATIONS`. Server-written columns are nullable
+   locally. For a contact child: no foreign key (pages may deliver children first), add it to the
+   `contacts_cascade_ad` trigger; purge finds it through its `contact_id` column. Add search
+   triggers only if it should be searchable. Write an upgrade test from a populated previous
+   version.
+4. Pull needs nothing more: `applyChanges` upserts and deletes generically by descriptor. Read-only
+   tables refreshed outside the stream (`source: 'read'`) are loaded in `sync/transport.ts`.
+5. Actions: add the RPC name to `PushType` (`mutations/define.ts`), write the function in the
+   matching `mutations/*.ts` with prechecks and `put`/`patch`/`remove` effects mirroring what the
+   server will store, and always fill `contact` for contact-scoped mutations.
+6. Tests: unit test for local effect, payload and prechecks (`web/tests/mutations-unit.test.ts`),
+   a round trip against the backend (`mutations.test.ts`), and extend the two-device scenarios
+   (`two-device.test.ts`) if it changes convergence.
+
+## Tests and budgets
+
+- Unit tests use fakes (transport, realtime, network, clock); integration tests use the real local
+  backend with anon-key fixture users (`tests/helpers`), never the service role for assertions.
+- `two-device.test.ts`: scripted multi-device scenarios on the full stack; each ends with devices
+  identical to each other and to a fresh initial sync.
+- `sync-perf.test.ts`: 10,000 imported contacts (~55,000 changes) initial sync under 90 s with the
+  production page size (measured ~31 s), searches under 50 ms, matches of 100 contacts under 200 ms.
+- `local-search-bench.test.ts`: local load and search budget without the network.
+- `live.test.ts`: a change on one device appears on another within 3 s.
+- Playwright (`web/e2e`) covers the browser OPFS driver; screens get flows from C2.
