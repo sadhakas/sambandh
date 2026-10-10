@@ -3,6 +3,7 @@ import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
 import type { ForegroundTarget, GateState, ServiceWorkerUpdates, VersionGate } from '@/version';
 import { Notices } from './notices';
+import { writeSelection } from './selection';
 import { AccountSession, type SyncFactory } from './session';
 import type { TabLock } from './tabLock';
 
@@ -110,6 +111,15 @@ export class AppRuntime {
     const session = this.current.session;
     const out = () => this.opts.manager.signOut(id);
     return session?.accountId === id && session.opened ? session.suspendFor(out) : out();
+  }
+
+  /** The account joined an org (invite accepted, §1.8): show that org and sync now so it arrives. */
+  joinedOrg(accountId: string, orgId: string): void {
+    const selection = { orgId, poolId: null };
+    const session = this.current.session;
+    if (session?.accountId !== accountId) return writeSelection(this.opts.store, accountId, selection);
+    session.select(selection);
+    session.resume();
   }
 
   /** Reloads into the waiting build; local data and queued edits stay in the local db. */

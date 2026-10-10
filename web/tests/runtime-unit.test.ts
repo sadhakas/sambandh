@@ -269,6 +269,21 @@ describe('AppRuntime', () => {
     expect(await again.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 2 }]);
   });
 
+  it('an accepted invite selects the joined org and syncs at once; for another account only its choice is stored', async () => {
+    const { runtime, store, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    runtime.joinedOrg(A, ORG2);
+    expect(session.state.selection).toEqual({ orgId: ORG2, poolId: null });
+    expect(readSelection(store, A)).toEqual({ orgId: ORG2, poolId: null });
+    expect(syncs.made[0]!.live.resume).toHaveBeenCalledTimes(1);
+
+    runtime.joinedOrg(B, ORG1);
+    expect(readSelection(store, B)).toEqual({ orgId: ORG1, poolId: null });
+    expect(session.state.selection).toEqual({ orgId: ORG2, poolId: null });
+    expect(syncs.made[0]!.live.resume).toHaveBeenCalledTimes(1);
+  });
+
   it('turns rejected and discarded edits and an org removal into notices', async () => {
     const { runtime, syncs } = track(setup());
     runtime.start();

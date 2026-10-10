@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { AppRuntime } from '@/runtime';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
+import { InviteScreen } from '@/screens/invite';
 import { ContactsScreen, LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
@@ -18,6 +19,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             {LocalDbPage && <Route path="/dev/localdb" element={<LocalDbPage />} />}
             <Route path="/signin" element={<SignInScreen />} />
             <Route path="/auth/callback" element={<AuthCallbackScreen />} />
+            <Route path="/invite" element={<InviteScreen />} />
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/contacts" replace />} />
               <Route path="contacts" element={<ContactsScreen />} />

@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { invitePath, inviteToken, type InviteDetails } from '@/invites';
+import { AuthFrame } from '@/screens/auth/AuthFrame';
+import { linkClass } from '@/screens/auth/forms';
+import { useApp, useRuntime } from '@/shell';
+import { UpdateRequiredScreen } from '@/shell/screens';
+import type { InviteController, InviteView } from './controller';
+import { CLOSED_TITLE, closedText, ROLE_TEXT } from './messages';
+import { useInvite } from './useInvite';
+
+const TITLES: Record<Exclude<InviteView['kind'], 'closed'>, string> = {
+  loading: 'Invite',
+  signed_out: 'Invite',
+  open: "You're invited",
+  wrong_email: 'Invite for another email',
+  accepted: 'Joined',
+  declined: 'Invite declined',
+  failed: 'Invite',
+};
+
+const titleOf = (view: InviteView) => (view.kind === 'closed' ? CLOSED_TITLE[view.reason] : TITLES[view.kind]);
+
+function Summary({ invite }: { invite: InviteDetails }) {
+  const by = invite.inviterEmail ?? 'Someone';
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border p-4 text-sm" data-testid="invite-summary">
+      <p>
+        <strong>{by}</strong> invited you to{' '}
+        {invite.createsOrg ? 'be the first owner of' : 'join'} <strong>{invite.orgName}</strong>.
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-neutral-700">
+        <dt>Organisation</dt>
+        <dd data-testid="invite-org">{invite.orgName}</dd>
+        <dt>Role</dt>
+        <dd data-testid="invite-role">{ROLE_TEXT[invite.role]}</dd>
+        <dt>Invited by</dt>
+        <dd data-testid="invite-inviter">{by}</dd>
+        <dt>For</dt>
+        <dd>{invite.invitedEmail}</dd>
+      </dl>
+    </div>
+  );
+}
+
+function OpenInvite({ controller, view, busy }: { controller: InviteController; view: Extract<InviteView, { kind: 'open' }>; busy: boolean }) {
+  const [confirming, setConfirming] = useState(false);
+  if (confirming) {
+    return (
+      <>
+        <Summary invite={view.invite} />
+        <p className="text-sm">
+          Decline the invite to {view.invite.orgName}? You will need a new invite to join later.
+        </p>
+        <div className="flex gap-2">
+          <Button className="flex-1" variant="outline" disabled={busy} onClick={() => void controller.decline()}>
+            Decline invite
+          </Button>
+          <Button className="flex-1" disabled={busy} onClick={() => setConfirming(false)} autoFocus>
+            Keep it
+          </Button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      <Summary invite={view.invite} />
+      <p className="text-center text-sm text-neutral-600">
+        Signed in as <span data-testid="invite-account">{view.account.email}</span>
+      </p>
+      <div className="flex gap-2">
+        <Button className="flex-1" disabled={busy} onClick={() => void controller.accept()}>
+          {busy ? 'Joining…' : 'Accept'}
+        </Button>
+        <Button className="flex-1" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>
+          Decline
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function WrongEmail({ controller, view, path }: { controller: InviteController; view: Extract<InviteView, { kind: 'wrong_email' }>; path: string }) {
+  const navigate = useNavigate();
+  const { match, invitedEmail } = view;
+  return (
+    <>
+      <p className="text-sm">
+        This invite is for <strong data-testid="invite-email">{invitedEmail}</strong>, but you are signed in as{' '}
+        <strong data-testid="invite-account">{view.account.email}</strong>. It can only be accepted by that email's account.
+      </p>
+      {match ? (
+        <Button onClick={() => controller.switchTo(match.id)}>Switch to {match.email}</Button>
+      ) : (
+        <Button onClick={() => navigate('/signin', { state: { from: path, email: invitedEmail } })}>
+          Add account {invitedEmail}
+        </Button>
+      )}
+    </>
+  );
+}
+
+/** Answers an invite link (§1.8): shows inviter, org and role; the token is used only on Accept or Decline. */
+export function InviteScreen() {
+  const { hash } = useLocation();
+  const token = inviteToken(hash);
+  return <InviteBody key={token ?? ''} token={token} />;
+}
+
+function InviteBody({ token }: { token: string | null }) {
+  const runtime = useRuntime();
+  const { gate, accounts } = useApp();
+  const navigate = useNavigate();
+  const { controller, state } = useInvite(token);
+  const { view, busy, error } = state;
+  const path = token ? invitePath(token) : '/invite';
+
+  useEffect(() => {
+    if (view.kind !== 'accepted') return;
+    runtime.notices.push({ kind: 'info', text: `You joined ${view.invite.orgName}.` });
+    navigate('/contacts', { replace: true });
+  }, [view, runtime, navigate]);
+
+  if (gate.status === 'update_required') return <UpdateRequiredScreen />;
+  if (view.kind === 'signed_out') return <Navigate to="/signin" replace state={{ from: path }} />;
+
+  const home = accounts.length > 0 && view.kind !== 'loading' && (
+    <Link to="/contacts" className={linkClass}>
+      {view.kind === 'open' ? 'Not now' : 'Go to Sambandh'}
+    </Link>
+  );
+
+  return (
+    <AuthFrame title={titleOf(view)} state={{ notice: null, error }} footer={home}>
+      {view.kind === 'loading' && (
+        <p role="status" className="text-center text-sm text-neutral-600">
+          Checking the invite…
+        </p>
+      )}
+      {view.kind === 'open' && <OpenInvite controller={controller} view={view} busy={busy} />}
+      {view.kind === 'wrong_email' && <WrongEmail controller={controller} view={view} path={path} />}
+      {view.kind === 'closed' && (
+        <p role="status" data-testid="invite-closed" className="text-sm">
+          {closedText(view.reason, view.invite?.orgName ?? null)}
+        </p>
+      )}
+      {view.kind === 'declined' && (
+        <p role="status" className="text-sm">
+          You declined the invite to {view.invite.orgName}.
+        </p>
+      )}
+      {view.kind === 'accepted' && (
+        <p role="status" className="text-sm">
+          Opening {view.invite.orgName}…
+        </p>
+      )}
+      {view.kind === 'failed' && (
+        <>
+          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
+            {view.code === 'offline'
+              ? 'Cannot reach the server. Opening an invite needs a connection.'
+              : 'The invite could not be loaded.'}
+          </p>
+          <Button onClick={() => void controller.load()}>Try again</Button>
+        </>
+      )}
+    </AuthFrame>
+  );
+}

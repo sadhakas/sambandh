@@ -27,6 +27,12 @@ export function returnPath(state: unknown): string {
   return typeof from === 'string' && /^\/(?!\/)/.test(from) && !from.startsWith('/signin') ? from : '/contacts';
 }
 
+/** An email to start with, e.g. the invited email when adding its account from an invite (§1.8). */
+export function initialEmail(state: unknown): string {
+  const email = (state as { email?: unknown } | null)?.email;
+  return typeof email === 'string' ? email : '';
+}
+
 /**
  * Sign in by emailed code or link, or by password; create a password; reset it (§1.1, §1.11).
  * With an account already signed in this is "Add account" (§1.9).
@@ -36,7 +42,7 @@ export function SignInScreen() {
   const navigate = useNavigate();
   const location = useLocation();
   const { controller, state } = useSignIn();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => initialEmail(location.state));
   const { step, busy } = state;
   const adding = accounts.length > 0;
 
