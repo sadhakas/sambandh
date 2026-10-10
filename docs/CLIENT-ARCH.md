@@ -23,8 +23,8 @@ modules listed above it in this table.
 | `version/` | version gate (`check_version`, forced update persisted per build), service-worker updates, foreground watching | `VersionGate`, `watchVersion`, `ServiceWorkerUpdates` |
 | `lease/` | 14-day lease per account (§8.5): lock then wipe an expired account's local db | `AccountLease`, `LeaseGuard` |
 | `runtime/` | app shell state outside React: `AppRuntime` (account list, active `AccountSession`, version gate, SW updates, lease guard, foreground), `AccountSession` (tab lock, lease check, db, sync, notices from sync events, data-changed `version`, per-account org/pool selection), `Notices`, `loadOrgs`; `browser.ts` wires the real browser deps | `AppRuntime`, `AccountSession`, `Notices`, `loadOrgs` |
-| `shell/` | React shell: `RuntimeProvider` and hooks (`useApp`, `useSession`, `useLocalQuery`, `useScope`), gate screens (update required, locked, other tab, signed out), layout with org/pool switcher, sync indicator, notice region, error boundary | `AppShell`, `useLocalQuery`, `useScope` |
-| `screens/`, `components/`, `App.tsx`, `dev/` | screens (C2 onward; `Placeholders.tsx` until C2-04/08/09), shadcn components, routes; `dev/` is the dev-only LocalDb harness | |
+| `shell/` | React shell: `RuntimeProvider` and hooks (`useApp`, `useSession`, `useLocalQuery`, `useScope`), gate screens (update required, locked, other tab; signed out redirects to `/signin`), account switcher (switch, add, sign out through `AppRuntime.signOut`), layout with org/pool switcher, sync indicator, notice region, error boundary | `AppShell`, `useLocalQuery`, `useScope` |
+| `screens/`, `components/`, `App.tsx`, `dev/` | screens (C2 onward; `Placeholders.tsx` until C2-04/08/09), shadcn components, routes; `dev/` is the dev-only LocalDb harness. `screens/auth/`: `SignInController` (sign-in, sign-up, reset and link state outside React, over `SignInFlow`), `/signin` (also "Add account") and `/auth/callback` | |
 
 Screens read through `useLocalQuery(query)` (a stable callback; re-run whenever the session's
 `version` bumps: page applied, sync finished, edit queued) and write through the mutation API

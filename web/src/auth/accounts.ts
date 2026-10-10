@@ -4,7 +4,7 @@ import { migrateLocalSchema } from '@/db/schema';
 import type { AuthClientFactory } from './client';
 import { AuthFlowError, flowError, isRevoked } from './errors';
 import { prefixedKv, type KvStore } from './kv';
-import { accountDbName, accountKvPrefix, readRegistry, sessionPrefix, writeRegistry, type Account, type RegistryState } from './registry';
+import { accountDbName, accountKvPrefix, readRegistry, sessionPrefix, sessionStorageKey, writeRegistry, type Account, type RegistryState } from './registry';
 import { SignInFlow } from './signIn';
 
 export interface AccountManagerOptions {
@@ -188,7 +188,7 @@ export class AccountManager {
   private liveFor(id: string): Live {
     let live = this.live.get(id);
     if (!live) {
-      const client = this.opts.createClient(prefixedKv(this.opts.store, sessionPrefix(id)));
+      const client = this.opts.createClient({ store: this.opts.store, key: sessionStorageKey(id) });
       const { data } = client.auth.onAuthStateChange((event) => {
         // Fired when a refresh is rejected for good (session revoked or user deleted).
         if (event === 'SIGNED_OUT') setTimeout(() => void this.purge(id), 0);

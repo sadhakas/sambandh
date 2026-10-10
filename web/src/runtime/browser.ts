@@ -13,7 +13,12 @@ export function createBrowserRuntime(): AppRuntime {
   const store = browserKv();
   const appVersion = config.appVersion();
   const createClient = authClientFactory();
-  const manager = new AccountManager({ store, driver: opfsDriver(), createClient });
+  const manager = new AccountManager({
+    store,
+    driver: opfsDriver(),
+    createClient,
+    redirectTo: `${location.origin}/auth/callback`,
+  });
   const gate = new VersionGate({ appVersion, check: supabaseVersionCheck(createClient(null), { appVersion }), store });
   const sw = new ServiceWorkerUpdates(pwaRegistrar);
   const network = browserNetwork();

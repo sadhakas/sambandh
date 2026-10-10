@@ -36,7 +36,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 
 ## Phase C2: core screens (each gets a Playwright flow test)
 - [x] C2-01 App shell: routing, layout, org and pool switcher showing role per pool ("admin (org)" for implicit), sync and offline indicator, error and notice system.
-- [ ] C2-02 Auth screens: sign in (code, link, password), reset, the generic invite notice, account switcher and add account.
+- [x] C2-02 Auth screens: sign in (code, link, password), reset, the generic invite notice, account switcher and add account.
 - [ ] C2-03 Invite accept screen (§1.8): inviter, org, role, Accept and Decline, and every error state (expired, used, declined, wrong email with switch or add account). Token consumed only on explicit Accept.
 - [ ] C2-04 Contact list: local search, filters (pool, field value, tag or flag, level, field group), last contacted, virtualised for 10,000.
 - [ ] C2-05 Contact detail: fields (all non-empty custom), tags, level, org and pool indicator, unified view from other pools and orgs, call and edit actions.

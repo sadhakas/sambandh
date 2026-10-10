@@ -73,14 +73,6 @@ export function FailedScreen() {
   );
 }
 
-export function SignedOutScreen() {
-  return (
-    <FullScreen title="Sambandh">
-      <p className="text-sm text-neutral-600">No account is signed in on this device.</p>
-    </FullScreen>
-  );
-}
-
 export function NotFoundScreen() {
   return (
     <div className="p-6">

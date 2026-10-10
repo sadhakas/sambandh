@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { assertDbName } from '@/db/local/types';
-import { accountDbName, memoryKv, prefixedKv } from '@/auth';
+import { AccountManager, accountDbName, authClientFactory, memoryKv, prefixedKv, type AccountStorage } from '@/auth';
+import { memoryDriver } from '@/db/local/memory';
 import { readRegistry, sessionPrefix, writeRegistry } from '@/auth/registry';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
@@ -44,5 +45,29 @@ describe('prefixed kv', () => {
     expect(a.getItem('auth')).toBeNull();
     expect(b.getItem('auth')).toBe('session-b');
     expect(store.getItem('sambandh.accounts')).toBe('{}');
+  });
+});
+
+describe('account auth clients', () => {
+  it('gives every account its own auth storage key, so auth events never cross accounts', () => {
+    const store = memoryKv();
+    writeRegistry(store, { accounts: [{ id: A, email: 'a@x.test' }, { id: B, email: 'b@x.test' }], activeId: A });
+    const real = authClientFactory({ url: 'http://127.0.0.1:9', anonKey: 'x', autoRefresh: false });
+    const made: (AccountStorage | null)[] = [];
+    const manager = new AccountManager({
+      store,
+      driver: memoryDriver(),
+      createClient: (storage) => (made.push(storage), real(storage)),
+    });
+    manager.client(A);
+    manager.client(B);
+    manager.beginSignIn();
+    // supabase-js names its cross-tab BroadcastChannel and lock after the storage key: a shared
+    // key made one account's sign-out sign every other account out too.
+    expect(made).toEqual([
+      { store, key: `${sessionPrefix(A)}auth` },
+      { store, key: `${sessionPrefix(B)}auth` },
+      null,
+    ]);
   });
 });

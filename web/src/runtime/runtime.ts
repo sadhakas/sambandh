@@ -102,6 +102,16 @@ export class AppRuntime {
     await session?.stop();
   }
 
+  /**
+   * Signs the account out on this device and purges only its data (§1.9). The active
+   * account's sync is stopped and its db let go first; the next account then opens.
+   */
+  signOut(id: string): Promise<void> {
+    const session = this.current.session;
+    const out = () => this.opts.manager.signOut(id);
+    return session?.accountId === id && session.opened ? session.suspendFor(out) : out();
+  }
+
   /** Reloads into the waiting build; local data and queued edits stay in the local db. */
   applyUpdate(): Promise<void> {
     return this.opts.sw?.apply() ?? Promise.resolve(location.reload());

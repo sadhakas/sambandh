@@ -3,11 +3,21 @@ import { config } from '@/lib/env';
 import type { KvStore } from './kv';
 
 /**
- * Builds a Supabase client. With a store it persists and refreshes that account's session;
+ * Where an account's session lives. The key must be unique per account: supabase-js also names
+ * its cross-tab BroadcastChannel and lock after it, so a shared key lets one account's sign-out
+ * sign the others out.
+ */
+export interface AccountStorage {
+  store: KvStore;
+  key: string;
+}
+
+/**
+ * Builds a Supabase client. With storage it persists and refreshes that account's session;
  * with null it is a throwaway sign-in client that never persists or refreshes (refresh
  * tokens rotate, so only the account's own client may use one).
  */
-export type AuthClientFactory = (storage: KvStore | null) => SupabaseClient;
+export type AuthClientFactory = (storage: AccountStorage | null) => SupabaseClient;
 
 export interface AuthClientOptions {
   url?: string;
@@ -23,8 +33,8 @@ export function authClientFactory(opts: AuthClientOptions = {}): AuthClientFacto
     createClient(url, anonKey, {
       auth: storage
         ? {
-            storage,
-            storageKey: 'auth',
+            storage: storage.store,
+            storageKey: storage.key,
             persistSession: true,
             autoRefreshToken: opts.autoRefresh ?? true,
             detectSessionInUrl: false,

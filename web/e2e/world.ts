@@ -68,7 +68,7 @@ export async function shellWorld(): Promise<ShellWorld> {
 
 /**
  * Puts a signed-in account on the device the way the app stores it (account list plus that
- * account's session), before the app loads. Sign-in screens arrive in C2-02.
+ * account's session), before the app loads; the sign-in screens themselves are covered in auth.spec.ts.
  */
 export async function signInDevice(page: Page, user: TestUser, extra: Record<string, string> = {}): Promise<void> {
   const { data, error } = await anonClient().auth.signInWithPassword(user);

@@ -27,7 +27,7 @@ const TONES = {
   synced: 'bg-emerald-50 text-emerald-900',
 };
 
-const countPending = (db: LocalDb) =>
+export const countPending = (db: LocalDb) =>
   db.query<{ n: number }>('SELECT count(*) AS n FROM outbox').then((r) => r[0]?.n ?? 0);
 
 /** Online, offline and sync state with queued edits (§3.4, §8.1). */

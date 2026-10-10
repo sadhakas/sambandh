@@ -1,3 +1,4 @@
+import { Navigate, useLocation } from 'react-router-dom';
 import { useApp, useSessionState } from './context';
 import { Layout } from './Layout';
 import { NoticeRegion } from './NoticeRegion';
@@ -6,7 +7,6 @@ import {
   LeaseLockedScreen,
   LoadingScreen,
   OtherTabScreen,
-  SignedOutScreen,
   UpdateBanner,
   UpdateRequiredScreen,
 } from './screens';
@@ -15,8 +15,9 @@ import { SyncIndicator } from './SyncIndicator';
 function Body() {
   const { gate, session } = useApp();
   const state = useSessionState(session);
+  const { pathname, search } = useLocation();
   if (gate.status === 'update_required') return <UpdateRequiredScreen />;
-  if (!session || !state) return <SignedOutScreen />;
+  if (!session || !state) return <Navigate to="/signin" replace state={{ from: pathname + search }} />;
   if (state.status === 'busy') return <OtherTabScreen email={session.account.email} />;
   if (state.status === 'failed') return <FailedScreen />;
   if (state.status === 'starting') return <LoadingScreen />;

@@ -390,6 +390,41 @@ describe('AppRuntime', () => {
     expect(await session.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 0 }]);
   });
 
+  it('signing out the active account stops its sync before the purge and opens the other account', async () => {
+    const { runtime, manager, driver, syncs } = track(setup());
+    runtime.start();
+    const first = await ready(runtime);
+    await seedOrgs(first.database()!, A);
+    manager.switchTo(B);
+    await seedOrgs((await ready(runtime)).database()!, B);
+    manager.switchTo(A);
+    await ready(runtime);
+    const stoppedFirst: boolean[] = [];
+    const destroy = driver.destroy.bind(driver);
+    driver.destroy = async (name) => {
+      stoppedFirst.push(!syncs.made[2]!.started);
+      return destroy(name);
+    };
+
+    await runtime.signOut(A);
+
+    expect(stoppedFirst).toEqual([true]);
+    expect(manager.accounts().map((a) => a.id)).toEqual([B]);
+    const next = await ready(runtime);
+    expect(next.accountId).toBe(B);
+    expect(await next.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 2 }]);
+  });
+
+  it('signing out an account that is not active leaves the active session running', async () => {
+    const { runtime, manager, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    await runtime.signOut(B);
+    expect(manager.accounts().map((a) => a.id)).toEqual([A]);
+    expect(runtime.snapshot.session).toBe(session);
+    expect(syncs.made[0]!.started).toBe(true);
+  });
+
   it('a signed-out last account leaves no session', async () => {
     const { runtime, manager, syncs } = track(setup({ accounts: [A] }));
     runtime.start();

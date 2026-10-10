@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Bell, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from './context';
+import { AccountSwitcher } from './AccountSwitcher';
 import { ErrorBoundary } from './ErrorBoundary';
 import { OrgPoolSwitcher } from './OrgPoolSwitcher';
 import { SyncIndicator } from './SyncIndicator';
@@ -47,9 +48,7 @@ export function Layout() {
           <OrgPoolSwitcher />
           <div className="ml-auto flex items-center gap-2">
             <SyncIndicator />
-            <span className="hidden max-w-48 truncate text-xs text-neutral-500 sm:inline" title={session.account.email}>
-              {session.account.email}
-            </span>
+            <AccountSwitcher key={session.accountId} />
           </div>
         </header>
         <main className="flex-1">
