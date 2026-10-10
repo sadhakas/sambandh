@@ -3,5 +3,5 @@ export { authClientFactory, type AuthClientFactory, type AuthClientOptions } fro
 export { AuthFlowError, type AuthFlowErrorCode } from './errors';
 export { browserKv, memoryKv, prefixedKv, type KvStore } from './kv';
 export { INVITE_NOTICE } from './notice';
-export { accountDbName, type Account } from './registry';
+export { accountDbName, accountKvPrefix, type Account } from './registry';
 export { SignInFlow } from './signIn';

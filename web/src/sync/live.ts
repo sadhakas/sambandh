@@ -40,6 +40,8 @@ export interface LiveSyncOptions {
   retryMs?: (n: number) => number;
   /** While blocked nothing syncs; when it opens again sync resumes at once. */
   gate?: SyncGate;
+  /** Told after every completed sync with the time it started, e.g. to renew the lease (§8.5). */
+  onSynced?: (startedAt: Date) => void;
 }
 
 /** Errors that need a new app version: retrying cannot help, the version gate takes over (§9.2). */
@@ -194,9 +196,11 @@ export class LiveSync {
     this.halted = false;
     this.set({ syncing: true });
     let next = this.opts.pollMs ?? 60_000;
+    const startedAt = new Date();
     try {
       await this.opts.run();
       this.failures = 0;
+      this.opts.onSynced?.(startedAt);
       this.set({ syncing: false, error: null, lastSyncAt: new Date().toISOString(), network: 'online' });
       await this.refreshTopics();
       const due = await nextAttemptAt(this.opts.db);

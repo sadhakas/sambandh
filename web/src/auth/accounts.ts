@@ -4,7 +4,7 @@ import { migrateLocalSchema } from '@/db/schema';
 import type { AuthClientFactory } from './client';
 import { AuthFlowError, flowError, isRevoked } from './errors';
 import { prefixedKv, type KvStore } from './kv';
-import { accountDbName, readRegistry, sessionPrefix, writeRegistry, type Account, type RegistryState } from './registry';
+import { accountDbName, accountKvPrefix, readRegistry, sessionPrefix, writeRegistry, type Account, type RegistryState } from './registry';
 import { SignInFlow } from './signIn';
 
 export interface AccountManagerOptions {
@@ -123,6 +123,19 @@ export class AccountManager {
     return done;
   }
 
+  /**
+   * Deletes this account's local database but keeps the account and its session, so it can
+   * sync again from scratch (lease expiry, §8.5). Stop the account's sync before calling;
+   * the next `db(id)` opens a fresh, empty database.
+   */
+  async reset(id: string): Promise<void> {
+    this.require(id);
+    const db = this.dbs.get(id);
+    this.dbs.delete(id);
+    await (await db?.catch(() => null))?.close();
+    await this.opts.driver.destroy(accountDbName(id));
+  }
+
   /** Stops timers and closes databases without removing anything. */
   async close(): Promise<void> {
     for (const live of this.live.values()) {
@@ -145,6 +158,7 @@ export class AccountManager {
     await (await db?.catch(() => null))?.close();
     await this.opts.driver.destroy(accountDbName(id));
     prefixedKv(this.opts.store, sessionPrefix(id)).clear();
+    prefixedKv(this.opts.store, accountKvPrefix(id)).clear();
     const accounts = this.state.accounts.filter((a) => a.id !== id);
     const activeId = this.state.activeId === id ? (accounts[0]?.id ?? null) : this.state.activeId;
     this.commit({ accounts, activeId });
