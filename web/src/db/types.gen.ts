@@ -3419,6 +3419,7 @@ export interface paths {
           user_id?: parameters["rowFilter.org_members.user_id"];
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
+          email?: parameters["rowFilter.org_members.email"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -3473,6 +3474,7 @@ export interface paths {
           user_id?: parameters["rowFilter.org_members.user_id"];
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
+          email?: parameters["rowFilter.org_members.email"];
         };
         header: {
           /** Preference */
@@ -3491,6 +3493,7 @@ export interface paths {
           user_id?: parameters["rowFilter.org_members.user_id"];
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
+          email?: parameters["rowFilter.org_members.email"];
         };
         body: {
           /** org_members */
@@ -7572,6 +7575,11 @@ export interface definitions {
      * @default now()
      */
     created_at: string;
+    /**
+     * Format: text
+     * @default
+     */
+    email: string;
   };
 }
 
@@ -7895,6 +7903,7 @@ export interface parameters {
   "rowFilter.org_members.user_id": string;
   "rowFilter.org_members.role": string;
   "rowFilter.org_members.created_at": string;
+  "rowFilter.org_members.email": string;
 }
 
 export interface operations {}

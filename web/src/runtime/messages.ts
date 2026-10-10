@@ -93,3 +93,9 @@ export function saveErrorText(error: unknown): string {
   if (error instanceof MutationError) return `The contact was not saved: ${reasonText(error.code)}.`;
   return 'The contact was not saved. Try again.';
 }
+
+/** A note, call log or timeline change refused before anything was written (§7.1 UX only). */
+export function actionErrorText(type: string, error: unknown): string {
+  if (error instanceof MutationError) return `${actionText(type)} was not saved: ${reasonText(error.code)}.`;
+  return `${actionText(type)} was not saved. Try again.`;
+}

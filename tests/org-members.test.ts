@@ -148,3 +148,32 @@ describe('several orgs, one email', () => {
     expect(r.error).not.toBeNull();
   });
 });
+
+describe('member emails', () => {
+  it('shows each member email, written by the database, to members of the same org only', async () => {
+    const fx = await fixtures();
+    const u = await addMember(fx.orgA, 'member', fx.poolA1);
+    const read = async (c: typeof fx.clients.owner) =>
+      (await c.from('org_members').select('user_id, email').eq('org_id', fx.orgA).eq('user_id', u.id)).data;
+    expect(await read(fx.clients.poolViewer)).toEqual([{ user_id: u.id, email: u.email }]);
+    expect(await read(fx.clients.owner)).toEqual([{ user_id: u.id, email: u.email }]);
+    expect(await read(fx.clients.otherOrg)).toEqual([]);
+    expect(await read(fx.clients.globalAdmin)).toEqual([]);
+    expect((await fx.clients.anon.from('org_members').select('email')).error).not.toBeNull();
+  });
+
+  it('ignores a supplied email and follows a changed account email', async () => {
+    const fx = await fixtures();
+    const admin = adminClient();
+    const u = await createUser('mail');
+    const ins = await admin.from('org_members').insert({ org_id: fx.orgA, user_id: u.id, role: 'member', email: 'fake@example.test' });
+    expect(ins.error).toBeNull();
+    const email = async () =>
+      (await admin.from('org_members').select('email').eq('org_id', fx.orgA).eq('user_id', u.id).single()).data?.email;
+    expect(await email()).toBe(u.email);
+    const next = `renamed-${u.id}@example.test`;
+    expect((await admin.auth.admin.updateUserById(u.id, { email: next, email_confirm: true })).error).toBeNull();
+    expect(await email()).toBe(next);
+    expect((await fx.clients.owner.from('org_members').update({ email: 'x@y.z' }).eq('user_id', u.id)).error).not.toBeNull();
+  });
+});

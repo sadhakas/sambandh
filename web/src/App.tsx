@@ -1,15 +1,25 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import type { AppRuntime } from '@/runtime';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
-import { ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen } from '@/screens/contacts';
+import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen } from '@/screens/contacts';
 import { LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
   ? lazy(() => import('@/dev/LocalDbPage').then((m) => ({ default: m.LocalDbPage })))
   : null;
+
+/** Screens of a signed-in account, with the post-call prompt over whichever is open (§6.3). */
+function AccountScreens() {
+  return (
+    <>
+      <Outlet />
+      <CallLogPrompt />
+    </>
+  );
+}
 
 export function App({ runtime }: { runtime: AppRuntime }) {
   return (
@@ -22,14 +32,16 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             <Route path="/auth/callback" element={<AuthCallbackScreen />} />
             <Route path="/invite" element={<InviteScreen />} />
             <Route element={<AppShell />}>
-              <Route index element={<Navigate to="/contacts" replace />} />
-              <Route path="contacts" element={<ContactListScreen />} />
-              <Route path="contacts/new" element={<ContactNewScreen />} />
-              <Route path="contacts/:contactId" element={<ContactDetailScreen />} />
-              <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
-              <Route path="reminders" element={<RemindersScreen />} />
-              <Route path="levels" element={<LevelsScreen />} />
-              <Route path="*" element={<NotFoundScreen />} />
+              <Route element={<AccountScreens />}>
+                <Route index element={<Navigate to="/contacts" replace />} />
+                <Route path="contacts" element={<ContactListScreen />} />
+                <Route path="contacts/new" element={<ContactNewScreen />} />
+                <Route path="contacts/:contactId" element={<ContactDetailScreen />} />
+                <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
+                <Route path="reminders" element={<RemindersScreen />} />
+                <Route path="levels" element={<LevelsScreen />} />
+                <Route path="*" element={<NotFoundScreen />} />
+              </Route>
             </Route>
           </Routes>
         </Suspense>

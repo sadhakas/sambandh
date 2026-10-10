@@ -49,7 +49,10 @@ function mirror<
 
 export const LOCAL_TABLES = [
   mirror('orgs', 'read', { key: ['id'], columns: ['id', 'name', 'created_at', 'default_country'] }),
-  mirror('org_members', 'read', { key: ['org_id', 'user_id'], columns: ['org_id', 'user_id', 'role', 'created_at'] }),
+  mirror('org_members', 'read', {
+    key: ['org_id', 'user_id'],
+    columns: ['org_id', 'user_id', 'role', 'created_at', 'email'],
+  }),
   mirror('former_members', 'read', {
     key: ['org_id', 'user_id'],
     columns: ['org_id', 'user_id', 'email', 'removed_at'],

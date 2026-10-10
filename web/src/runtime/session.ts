@@ -9,6 +9,7 @@ import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEve
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
 import type { Notices } from './notices';
 import { readFormGroups, writeFormGroups } from './formGroups';
+import { readPendingCall, writePendingCall, type PendingCall } from './pendingCall';
 import { readSelection, writeSelection, type Selection } from './selection';
 import { accountLockName, type Release, type TabLock } from './tabLock';
 
@@ -45,6 +46,8 @@ export interface SessionState {
   /** Bumped whenever local data may have changed; screens re-query on it. */
   version: number;
   selection: Selection;
+  /** A call to log (§6.3); `waiting` while this tab has not seen the user come back from it. */
+  pendingCall: (PendingCall & { waiting: boolean }) | null;
 }
 
 export interface AccountSessionOptions {
@@ -74,6 +77,12 @@ const IDLE: LiveState = {
 /** How long a photo save waits for one sync that puts a new contact on the server. */
 const SYNC_WAIT_MS = 20_000;
 const SYNC_TRIES = 3;
+
+/** A call left pending by an earlier run of the app is asked about at once. */
+function pendingAtStart(store: KvStore, accountId: string): SessionState['pendingCall'] {
+  const call = readPendingCall(store, accountId);
+  return call && { ...call, waiting: false };
+}
 
 /** At most this many refused edits get a notice each; more are summed up in one. */
 const REJECTED_ONE_BY_ONE = 3;
@@ -110,6 +119,7 @@ export class AccountSession {
       progress: null,
       version: 0,
       selection: readSelection(opts.store, opts.account.id),
+      pendingCall: pendingAtStart(opts.store, opts.account.id),
     };
     this.unlistenLease = opts.lease.subscribe((id) => {
       if (id === this.accountId) this.set({ locked: this.leaseLocked() });
@@ -230,6 +240,25 @@ export class AccountSession {
 
   setFormGroups(orgId: string, groupIds: readonly string[]): void {
     writeFormGroups(this.opts.store, this.accountId, orgId, groupIds);
+  }
+
+  /** Call was tapped: remember it before the dialer opens, so the prompt survives a kill (§6.3). */
+  startCall(contactId: string, phone: string): void {
+    const call = { contactId, phone, startedAt: new Date().toISOString() };
+    writePendingCall(this.opts.store, this.accountId, call);
+    this.set({ pendingCall: { ...call, waiting: true } });
+  }
+
+  /** The user came back from the dialer: time to ask "Log this call?". */
+  callReturned(): void {
+    const call = this.current.pendingCall;
+    if (call?.waiting) this.set({ pendingCall: { ...call, waiting: false } });
+  }
+
+  /** The call was logged or the prompt dismissed. */
+  endCall(): void {
+    writePendingCall(this.opts.store, this.accountId, null);
+    this.set({ pendingCall: null });
   }
 
   /** The app came to the foreground. */

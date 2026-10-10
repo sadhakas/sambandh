@@ -5,6 +5,7 @@ import {
   loadOrgs,
   noTabLock,
   readSelection,
+  actionErrorText,
   markErrorText,
   photoErrorText,
   readFormGroups,
@@ -139,6 +140,12 @@ describe('Notices', () => {
     expect(rejectedText({ ...m, type: 'something_new', reason: 'error_23505' }, null)).toBe(
       'Change was not saved: the server refused it.',
     );
+  });
+
+  it('says why a note, call log or timeline change was not saved', () => {
+    expect(actionErrorText('add_note', new MutationError('contact_archived'))).toBe('Note was not saved: the contact is archived.');
+    expect(actionErrorText('log_call', new MutationError('invalid_reminder'))).toBe('Call log was not saved: the reminder is not valid.');
+    expect(actionErrorText('delete_timeline_entry', new Error('x'))).toBe('Note deletion was not saved. Try again.');
   });
 
   it('says why a match mark was not stored', () => {
@@ -469,6 +476,42 @@ describe('AppRuntime', () => {
     session.setFormGroups(ORG2, ['g3']);
     await manager.purge(A);
     expect(readFormGroups(store, A, ORG2)).toEqual([]);
+  });
+
+  it('keeps a pending call prompt per account across a restart, waiting for the return only in the tab that dialled', async () => {
+    const { runtime, syncs, store, manager } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    expect(session.state.pendingCall).toBeNull();
+    session.startCall('c1', '+91 98450 12345');
+    expect(session.state.pendingCall).toMatchObject({ contactId: 'c1', phone: '+91 98450 12345', waiting: true });
+    const startedAt = session.state.pendingCall!.startedAt;
+    expect(Number.isNaN(Date.parse(startedAt))).toBe(false);
+    session.callReturned();
+    expect(session.state.pendingCall).toMatchObject({ contactId: 'c1', waiting: false });
+    session.startCall('c1', '+91 98450 12345');
+    await runtime.stop();
+    expect(syncs.made[0]!.started).toBe(false);
+
+    // The app was killed during the call: the next start asks at once.
+    const again = track(setup({ store }));
+    again.runtime.start();
+    const reopened = await ready(again.runtime);
+    expect(reopened.state.pendingCall).toMatchObject({ contactId: 'c1', phone: '+91 98450 12345', waiting: false });
+    again.manager.switchTo(B);
+    const other = await ready(again.runtime);
+    expect(other.accountId).toBe(B);
+    expect(other.state.pendingCall).toBeNull();
+    again.manager.switchTo(A);
+    const back = await ready(again.runtime);
+    expect(back.accountId).toBe(A);
+    back.endCall();
+    expect(back.state.pendingCall).toBeNull();
+    back.startCall('c2', '080 2222');
+    await manager.purge(A);
+    const fresh = track(setup({ store, accounts: [A] }));
+    fresh.runtime.start();
+    expect((await ready(fresh.runtime)).state.pendingCall).toBeNull();
   });
 
   it('waits while the account is open in another tab and takes over when that tab lets go', async () => {

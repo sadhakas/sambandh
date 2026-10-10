@@ -353,3 +353,19 @@ describe('v003: server-written columns are nullable locally', () => {
       .rejects.toThrow(/NOT NULL/);
   });
 });
+
+describe('v005: member emails', () => {
+  it('upgrades a populated v4 db giving existing members an empty email until the next sync', async () => {
+    const name = 'schema-v4-upgrade';
+    await driver.destroy(name);
+    const old = await driver.open(name);
+    await migrate(old, LOCAL_MIGRATIONS.slice(0, 4));
+    await old.run("INSERT INTO org_members (org_id, user_id, role, created_at) VALUES (?, 'u1', 'member', ?)", [ORG_A, T]);
+    expect(await migrateLocalSchema(old)).toBe(LOCAL_MIGRATIONS.length);
+    expect(await old.query('SELECT user_id, email FROM org_members')).toEqual([{ user_id: 'u1', email: '' }]);
+    const s = upsertStatement(table('org_members'), { org_id: ORG_A, user_id: 'u1', role: 'member', created_at: T, email: 'a@b.test' });
+    await old.run(s.sql, s.params);
+    expect(await old.query('SELECT user_id, email FROM org_members')).toEqual([{ user_id: 'u1', email: 'a@b.test' }]);
+    await driver.destroy(name);
+  });
+});

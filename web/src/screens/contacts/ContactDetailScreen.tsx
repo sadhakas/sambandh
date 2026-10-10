@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Mail, Pencil, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,18 +16,8 @@ import { unifiedContact, type MatchSource, type UnifiedContact, type UnifiedValu
 import { markErrorText, roleLabel } from '@/runtime';
 import { useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
 import { ContactPhoto } from './ContactPhoto';
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = `section-${title.toLowerCase().replace(/\W+/g, '-')}`;
-  return (
-    <section aria-labelledby={id} className="border-t border-border px-4 py-3">
-      <h2 id={id} className="mb-2 text-sm font-semibold text-neutral-700">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
+import { Section } from './Section';
+import { Timeline } from './Timeline';
 
 const chip = 'inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-sm';
 
@@ -97,7 +87,18 @@ function FieldValue({ field }: { field: DetailField }) {
   }
 }
 
-function PhoneRow({ value, label, from }: { value: string; label?: string; from: MatchSource | null }) {
+function PhoneRow({
+  contactId,
+  value,
+  label,
+  from,
+}: {
+  contactId: string;
+  value: string;
+  label?: string;
+  from: MatchSource | null;
+}) {
+  const { session } = useSession();
   return (
     <li className="flex items-center gap-3 py-1.5">
       <span className="min-w-0 flex-1">
@@ -108,6 +109,8 @@ function PhoneRow({ value, label, from }: { value: string; label?: string; from:
       <a
         href={telHref(value)}
         aria-label={`Call ${value}`}
+        // Remembered before the dialer opens, so "Log this call?" survives the app being killed (§6.3).
+        onClick={() => session.startCall(contactId, value)}
         className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         <Phone aria-hidden className="size-4" />
@@ -265,10 +268,10 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
         ) : (
           <ul aria-label="Phone numbers">
             {detail.phones.map((p) => (
-              <PhoneRow key={p.id} value={p.value} label={p.label} from={null} />
+              <PhoneRow key={p.id} contactId={detail.id} value={p.value} label={p.label} from={null} />
             ))}
             {otherPhones.map((p) => (
-              <PhoneRow key={`${p.from.id}-${p.value}`} value={p.value} from={p.from} />
+              <PhoneRow key={`${p.from.id}-${p.value}`} contactId={p.from.id} value={p.value} from={p.from} />
             ))}
           </ul>
         )}
@@ -332,6 +335,8 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
           </dl>
         </Section>
       )}
+
+      <Timeline contactId={detail.id} />
 
       {unified && unified.matches.length > 0 && <Matches detail={detail} unified={unified} />}
 
