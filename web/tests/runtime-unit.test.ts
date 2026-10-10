@@ -1,0 +1,402 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  AppRuntime,
+  Notices,
+  loadOrgs,
+  noTabLock,
+  readSelection,
+  rejectedText,
+  resolveSelection,
+  roleLabel,
+  writeSelection,
+  type AccountSession,
+  type SessionSync,
+  type TabLock,
+} from '@/runtime';
+import { AccountManager, authClientFactory, memoryKv, type KvStore } from '@/auth';
+import { writeRegistry } from '@/auth/registry';
+import type { LocalDb, LocalDbDriver } from '@/db/local';
+import { memoryDriver } from '@/db/local/memory';
+import { migrateLocalSchema } from '@/db/schema';
+import { AccountLease, LEASE_MS } from '@/lease';
+import type { LiveState, PullEvent, PushEvent } from '@/sync';
+import { VersionGate } from '@/version';
+
+const A = 'a0000000-0000-4000-8000-000000000001';
+const B = 'b0000000-0000-4000-8000-000000000002';
+const ORG1 = '01000000-0000-4000-8000-000000000001';
+const ORG2 = '02000000-0000-4000-8000-000000000002';
+const P1 = 'p1000000-0000-4000-8000-000000000001';
+const P2 = 'p2000000-0000-4000-8000-000000000002';
+const P3 = 'p3000000-0000-4000-8000-000000000003';
+const P4 = 'p4000000-0000-4000-8000-000000000004';
+const T0 = Date.parse('2026-01-01T00:00:00Z');
+
+async function freshDb(): Promise<LocalDb> {
+  const db = await memoryDriver().open('app-unit');
+  await migrateLocalSchema(db);
+  return db;
+}
+
+async function seedOrgs(db: LocalDb, userId = A): Promise<void> {
+  await db.batch([
+    { sql: "INSERT INTO orgs (id, name, created_at) VALUES (?, 'Zeta', 'x'), (?, 'alpha', 'x')", params: [ORG1, ORG2] },
+    {
+      sql: "INSERT INTO org_members (org_id, user_id, role, created_at) VALUES (?, ?, 'admin', 'x'), (?, ?, 'member', 'x')",
+      params: [ORG1, userId, ORG2, userId],
+    },
+    {
+      sql: `INSERT INTO pools (id, org_id, name, description, color, archived, created_at) VALUES
+        (?, ?, 'North', '', '#f00', 0, 'x'), (?, ?, 'archived one', '', '#0f0', 1, 'x'),
+        (?, ?, 'Field', '', '#00f', 0, 'x'), (?, ?, 'Office', '', '#000', 0, 'x')`,
+      params: [P1, ORG1, P2, ORG1, P3, ORG2, P4, ORG2],
+    },
+    {
+      sql: `INSERT INTO my_pool_roles (pool_id, org_id, role, implicit) VALUES
+        (?, ?, 'admin', 1), (?, ?, 'admin', 1), (?, ?, 'editor', 0), (?, ?, 'viewer', 0)`,
+      params: [P1, ORG1, P2, ORG1, P3, ORG2, P4, ORG2],
+    },
+  ]);
+}
+
+describe('orgs and pools', () => {
+  it('labels an implicit role "admin (org)" and an explicit one by its name', () => {
+    expect(roleLabel('admin', true)).toBe('admin (org)');
+    expect(roleLabel('admin', false)).toBe('admin');
+    expect(roleLabel('viewer', false)).toBe('viewer');
+  });
+
+  it('lists the orgs by name with the pools holding a role, archived pools left out', async () => {
+    const db = await freshDb();
+    await seedOrgs(db);
+    const orgs = await loadOrgs(db, A);
+    expect(orgs.map((o) => [o.name, o.role])).toEqual([
+      ['alpha', 'member'],
+      ['Zeta', 'admin'],
+    ]);
+    expect(orgs[0]!.pools.map((p) => [p.name, p.label])).toEqual([
+      ['Field', 'editor'],
+      ['Office', 'viewer'],
+    ]);
+    expect(orgs[1]!.pools.map((p) => [p.name, p.label, p.implicit])).toEqual([['North', 'admin (org)', true]]);
+  });
+
+  it('shows a pool whose row has not synced yet under a placeholder name', async () => {
+    const db = await freshDb();
+    await db.run("INSERT INTO orgs (id, name, created_at) VALUES (?, 'Org', 'x')", [ORG1]);
+    await db.run("INSERT INTO my_pool_roles (pool_id, org_id, role, implicit) VALUES (?, ?, 'viewer', 0)", [P1, ORG1]);
+    const [org] = await loadOrgs(db, A);
+    expect(org!.role).toBeNull();
+    expect(org!.pools).toEqual([{ id: P1, name: 'Pool', color: null, role: 'viewer', implicit: false, label: 'viewer' }]);
+  });
+});
+
+describe('selection', () => {
+  it('is kept per account and falls back to the first org and all pools when gone', async () => {
+    const store = memoryKv();
+    expect(readSelection(store, A)).toEqual({ orgId: null, poolId: null });
+    writeSelection(store, A, { orgId: ORG1, poolId: P1 });
+    expect(readSelection(store, B)).toEqual({ orgId: null, poolId: null });
+    expect(readSelection(store, A)).toEqual({ orgId: ORG1, poolId: P1 });
+
+    const db = await freshDb();
+    await seedOrgs(db);
+    const orgs = await loadOrgs(db, A);
+    expect(resolveSelection(orgs, { orgId: ORG1, poolId: P1 })).toMatchObject({ org: { id: ORG1 }, pool: { id: P1 } });
+    expect(resolveSelection(orgs, { orgId: ORG1, poolId: P3 })).toMatchObject({ org: { id: ORG1 }, pool: null });
+    expect(resolveSelection(orgs, { orgId: 'gone', poolId: P1 })).toMatchObject({ org: { id: ORG2 }, pool: null });
+    expect(resolveSelection([], { orgId: ORG1, poolId: null })).toEqual({ org: null, pool: null });
+  });
+});
+
+describe('Notices', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps errors until dismissed, drops info after a while and never shows the same text twice', () => {
+    vi.useFakeTimers();
+    const notices = new Notices();
+    const seen = vi.fn();
+    notices.subscribe(seen);
+    const err = notices.push({ kind: 'error', text: 'Broken' });
+    expect(notices.push({ kind: 'error', text: 'Broken' })).toBe(err);
+    notices.push({ kind: 'info', text: 'Saved' });
+    expect(notices.current.map((n) => n.text)).toEqual(['Broken', 'Saved']);
+    vi.advanceTimersByTime(6_000);
+    expect(notices.current.map((n) => n.text)).toEqual(['Broken']);
+    notices.dismiss(err);
+    expect(notices.current).toEqual([]);
+    expect(seen).toHaveBeenCalledTimes(4);
+  });
+
+  it('describes a refused edit with its action, contact and reason', () => {
+    const m = { id: 'm', org_id: ORG1, type: 'add_note', contact_id: 'c', reason: 'contact_archived' };
+    expect(rejectedText(m, 'Asha Rao')).toBe('Note for Asha Rao was not saved: the contact is archived.');
+    expect(rejectedText({ ...m, type: 'something_new', reason: 'error_23505' }, null)).toBe(
+      'Change was not saved: the server refused it.',
+    );
+  });
+});
+
+interface FakeSync extends SessionSync {
+  setLive(patch: Partial<LiveState>): void;
+  emitPull(e: PullEvent): void;
+  emitPush(e: PushEvent): void;
+  onSynced: (startedAt: Date) => void;
+  db: LocalDb;
+  started: boolean;
+}
+
+function fakeSyncs() {
+  const made: FakeSync[] = [];
+  const factory = (_id: string, db: LocalDb, onSynced: (startedAt: Date) => void): SessionSync => {
+    const live = new Set<(s: LiveState) => void>();
+    const pull = new Set<(e: PullEvent) => void>();
+    const push = new Set<(e: PushEvent) => void>();
+    let state: LiveState = {
+      network: 'offline',
+      realtime: 'disconnected',
+      syncing: false,
+      lastSyncAt: null,
+      error: null,
+      updateRequired: false,
+    };
+    const sync: FakeSync = {
+      db,
+      onSynced,
+      started: false,
+      live: {
+        get state() {
+          return state;
+        },
+        start: () => {
+          sync.started = true;
+          sync.setLive({ network: 'online' });
+        },
+        stop: () => {
+          sync.started = false;
+        },
+        subscribe: (l) => (live.add(l), () => live.delete(l)),
+        request: vi.fn(),
+        resume: vi.fn(),
+      },
+      pull: { subscribe: (l) => (pull.add(l), () => pull.delete(l)) },
+      push: { subscribe: (l) => (push.add(l), () => push.delete(l)) },
+      setLive(patch) {
+        state = { ...state, ...patch };
+        for (const l of live) l(state);
+      },
+      emitPull: (e) => pull.forEach((l) => l(e)),
+      emitPush: (e) => push.forEach((l) => l(e)),
+    };
+    made.push(sync);
+    return sync;
+  };
+  return { made, factory };
+}
+
+interface Setup {
+  store?: KvStore;
+  driver?: LocalDbDriver;
+  accounts?: string[];
+  tabLock?: TabLock;
+  now?: () => number;
+}
+
+function setup(opts: Setup = {}) {
+  const store = opts.store ?? memoryKv();
+  const ids = opts.accounts ?? [A, B];
+  writeRegistry(store, { accounts: ids.map((id) => ({ id, email: `${id.slice(0, 1)}@example.test` })), activeId: ids[0]! });
+  const driver = opts.driver ?? memoryDriver();
+  const manager = new AccountManager({
+    store,
+    driver,
+    createClient: authClientFactory({ url: 'http://127.0.0.1:9', anonKey: 'unused', autoRefresh: false }),
+  });
+  const gate = new VersionGate({
+    appVersion: '0.1.0',
+    store,
+    check: async () => ({ ok: true, required: [], minWebVersion: '0.1.0', minProtocol: 1, maxProtocol: 1 }),
+  });
+  const lease = new AccountLease({ store, now: opts.now });
+  const syncs = fakeSyncs();
+  const runtime = new AppRuntime({ store, manager, gate, lease, sync: syncs.factory, tabLock: opts.tabLock ?? noTabLock });
+  return { store, driver, manager, lease, runtime, syncs };
+}
+
+async function ready(runtime: AppRuntime): Promise<AccountSession> {
+  await vi.waitFor(() => expect(runtime.snapshot.session?.state.status).toBe('ready'));
+  return runtime.snapshot.session!;
+}
+
+describe('AppRuntime', () => {
+  const runtimes: AppRuntime[] = [];
+  afterEach(async () => {
+    await Promise.all(runtimes.splice(0).map((r) => r.stop()));
+  });
+  const track = <T extends { runtime: AppRuntime }>(s: T): T => (runtimes.push(s.runtime), s);
+
+  it('opens the active account after the lease check and starts its sync', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    expect(runtime.snapshot.active?.id).toBe(A);
+    expect(runtime.snapshot.session?.state.status).toBe('starting');
+    const session = await ready(runtime);
+    expect(syncs.made).toHaveLength(1);
+    expect(syncs.made[0]!.started).toBe(true);
+    expect(session.state.live.network).toBe('online');
+    expect(session.database()).toBe(syncs.made[0]!.db);
+    expect(await session.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 0 }]);
+  });
+
+  it('switching accounts stops the first account and opens the second with its own db and selection', async () => {
+    const { runtime, manager, syncs } = track(setup());
+    runtime.start();
+    const first = await ready(runtime);
+    first.select({ orgId: ORG1, poolId: P1 });
+    await seedOrgs(first.database()!, A);
+
+    manager.switchTo(B);
+    const second = await ready(runtime);
+    expect(second.accountId).toBe(B);
+    expect(syncs.made[0]!.started).toBe(false);
+    expect(syncs.made[1]!.started).toBe(true);
+    expect(second.state.selection).toEqual({ orgId: null, poolId: null });
+    expect(await second.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 0 }]);
+
+    manager.switchTo(A);
+    const again = await ready(runtime);
+    expect(again.state.selection).toEqual({ orgId: ORG1, poolId: P1 });
+    expect(await again.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 2 }]);
+  });
+
+  it('turns rejected and discarded edits and an org removal into notices', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const db = session.database()!;
+    await seedOrgs(db);
+    await db.run("INSERT INTO contacts (id, org_id, full_name, address, source, archived) VALUES ('c1', ?, 'Asha Rao', '', 'manual', 0)", [ORG1]);
+    const sync = syncs.made[0]!;
+    sync.setLive({ lastSyncAt: '2026-01-01T00:00:00.000Z' });
+
+    const before = session.state.version;
+    sync.emitPush({
+      type: 'rejected',
+      mutations: [{ id: 'm1', org_id: ORG1, type: 'update_contact', contact_id: 'c1', reason: 'forbidden' }],
+    });
+    expect(session.state.version).toBeGreaterThan(before);
+    await vi.waitFor(() =>
+      expect(runtime.notices.current.map((n) => n.text)).toEqual([
+        'Contact edit for Asha Rao was not saved: you do not have permission for this.',
+      ]),
+    );
+
+    sync.emitPush({
+      type: 'rejected',
+      mutations: ['a', 'b', 'c', 'd'].map((id) => ({ id, org_id: ORG1, type: 'add_note', contact_id: 'c1', reason: 'forbidden' })),
+    });
+    sync.emitPull({ type: 'discarded', reason: 'access_revoked', mutations: [{ id: 'x', org_id: ORG1, type: 'add_note', contact_id: 'c1' }] });
+    await db.run('DELETE FROM orgs WHERE id = ?', [ORG1]);
+    sync.emitPull({ type: 'org_removed', org: ORG1 });
+    expect(runtime.notices.current.slice(1).map((n) => [n.kind, n.text])).toEqual([
+      ['error', '4 changes were not saved because the server refused them. They were undone on this device.'],
+      ['warning', 'A change you made offline was discarded because you no longer have access to that contact.'],
+      ['warning', 'You no longer have access to Zeta. Its data was removed from this device.'],
+    ]);
+  });
+
+  it('reports pull progress across org streams and clears it when the sync ends', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    sync.setLive({ syncing: true });
+    sync.emitPull({ type: 'progress', stream: `org:${ORG1}`, start: 0, cursor: 50, head: 100 });
+    expect(session.state.progress).toBe(0.5);
+    sync.emitPull({ type: 'progress', stream: `org:${ORG2}`, start: 100, cursor: 100, head: 400 });
+    expect(session.state.progress).toBe(0.125);
+    const version = session.state.version;
+    sync.setLive({ syncing: false, lastSyncAt: '2026-01-01T00:00:00.000Z' });
+    expect(session.state.progress).toBeNull();
+    expect(session.state.version).toBe(version + 1);
+  });
+
+  it('the mutation context requests a sync and refreshes screens', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const ctx = session.mutationContext()!;
+    expect(ctx.userId).toBe(A);
+    const version = session.state.version;
+    ctx.onQueued?.();
+    expect(syncs.made[0]!.live.request).toHaveBeenCalledTimes(1);
+    expect(session.state.version).toBe(version + 1);
+  });
+
+  it('waits while the account is open in another tab and takes over when that tab lets go', async () => {
+    let grant: (() => void) | null = null;
+    const tabLock: TabLock = {
+      tryAcquire: async () => null,
+      acquire: (_name, signal) =>
+        new Promise((resolve, reject) => {
+          grant = () => resolve(() => undefined);
+          signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        }),
+    };
+    const { runtime, syncs } = track(setup({ tabLock }));
+    runtime.start();
+    await vi.waitFor(() => expect(runtime.snapshot.session?.state.status).toBe('busy'));
+    expect(syncs.made).toHaveLength(0);
+    grant!();
+    await ready(runtime);
+    expect(syncs.made).toHaveLength(1);
+  });
+
+  it('a lease that ran out wipes the account before anything is shown and stays locked until a sync', async () => {
+    let now = T0;
+    const store = memoryKv();
+    const driver = memoryDriver();
+    const prepared = await driver.open(`acct-${A}`);
+    await migrateLocalSchema(prepared);
+    await seedOrgs(prepared);
+    await prepared.close();
+    new AccountLease({ store, now: () => T0 }).begin(A);
+    now = T0 + LEASE_MS + 1;
+
+    const { runtime, lease, syncs } = track(setup({ store, driver, now: () => now }));
+    runtime.start();
+    const session = await ready(runtime);
+    expect(session.state.locked).toBe(true);
+    expect(await session.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 0 }]);
+
+    syncs.made[0]!.onSynced(new Date(now + 1));
+    expect(lease.state(A)?.locked).toBe(false);
+    expect(session.state.locked).toBe(false);
+  });
+
+  it('a lease running out while open stops sync, wipes and restarts on a fresh db', async () => {
+    let now = T0;
+    const { runtime, syncs } = track(setup({ now: () => now }));
+    runtime.start();
+    const session = await ready(runtime);
+    await seedOrgs(session.database()!);
+    now += LEASE_MS + 1;
+    await runtime.guard.check();
+    await ready(runtime);
+    expect(syncs.made).toHaveLength(2);
+    expect(syncs.made[0]!.started).toBe(false);
+    expect(syncs.made[1]!.started).toBe(true);
+    expect(session.state.locked).toBe(true);
+    expect(await session.database()!.query('SELECT count(*) AS n FROM orgs')).toEqual([{ n: 0 }]);
+  });
+
+  it('a signed-out last account leaves no session', async () => {
+    const { runtime, manager, syncs } = track(setup({ accounts: [A] }));
+    runtime.start();
+    await ready(runtime);
+    await manager.purge(A);
+    expect(runtime.snapshot.session).toBeNull();
+    expect(runtime.snapshot.active).toBeNull();
+    expect(syncs.made[0]!.started).toBe(false);
+  });
+});

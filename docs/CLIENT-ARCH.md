@@ -22,9 +22,13 @@ modules listed above it in this table.
 | `matching/` | E.164/email normalisation mirroring the server, direct matches, unified contact view, All-orgs search, match marks (online RPC) | `findMatches`, `unifiedContact`, `searchAllOrgs`, `MatchMarks` |
 | `version/` | version gate (`check_version`, forced update persisted per build), service-worker updates, foreground watching | `VersionGate`, `watchVersion`, `ServiceWorkerUpdates` |
 | `lease/` | 14-day lease per account (§8.5): lock then wipe an expired account's local db | `AccountLease`, `LeaseGuard` |
-| `components/`, `App.tsx`, `dev/` | UI (phase C2 onward); `dev/` is the dev-only LocalDb harness | |
+| `runtime/` | app shell state outside React: `AppRuntime` (account list, active `AccountSession`, version gate, SW updates, lease guard, foreground), `AccountSession` (tab lock, lease check, db, sync, notices from sync events, data-changed `version`, per-account org/pool selection), `Notices`, `loadOrgs`; `browser.ts` wires the real browser deps | `AppRuntime`, `AccountSession`, `Notices`, `loadOrgs` |
+| `shell/` | React shell: `RuntimeProvider` and hooks (`useApp`, `useSession`, `useLocalQuery`, `useScope`), gate screens (update required, locked, other tab, signed out), layout with org/pool switcher, sync indicator, notice region, error boundary | `AppShell`, `useLocalQuery`, `useScope` |
+| `screens/`, `components/`, `App.tsx`, `dev/` | screens (C2 onward; `Placeholders.tsx` until C2-04/08/09), shadcn components, routes; `dev/` is the dev-only LocalDb harness | |
 
-The UI layer (C2) only talks to `auth`, `mutations`, `matching`, `db/schema` reads and the state
+Screens read through `useLocalQuery(query)` (a stable callback; re-run whenever the session's
+`version` bumps: page applied, sync finished, edit queued) and write through the mutation API
+with `session.mutationContext()`. The UI layer (C2) only talks to `auth`, `mutations`, `matching`, `db/schema` reads and the state
 objects of `sync`, `version` and `lease`. It never calls Supabase for data that is synced.
 
 ## Data flow
@@ -98,4 +102,6 @@ names are `acct-<userId>`. Nothing reads across accounts, including matching.
   production page size (measured ~31 s), searches under 50 ms, matches of 100 contacts under 200 ms.
 - `local-search-bench.test.ts`: local load and search budget without the network.
 - `live.test.ts`: a change on one device appears on another within 3 s.
-- Playwright (`web/e2e`) covers the browser OPFS driver; screens get flows from C2.
+- Playwright (`web/e2e`, part of `npm run check` since C2-01) covers the browser OPFS driver and
+  the screens against the real backend. `e2e/world.ts` seeds users with the service role and puts a
+  signed-in account on the device through localStorage before load.

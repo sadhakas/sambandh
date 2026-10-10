@@ -1,29 +1,30 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import type { AppRuntime } from '@/runtime';
+import { ContactsScreen, LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
+import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
   ? lazy(() => import('@/dev/LocalDbPage').then((m) => ({ default: m.LocalDbPage })))
   : null;
 
-function Home() {
+export function App({ runtime }: { runtime: AppRuntime }) {
   return (
-    <main className="mx-auto max-w-md p-4">
-      <h1 className="text-xl font-semibold">Sambandh</h1>
-      <Button className="mt-4">Dev harness</Button>
-    </main>
-  );
-}
-
-export function App() {
-  return (
-    <BrowserRouter>
-      <Suspense>
-        <Routes>
-          {LocalDbPage && <Route path="/dev/localdb" element={<LocalDbPage />} />}
-          <Route path="*" element={<Home />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+    <RuntimeProvider runtime={runtime}>
+      <BrowserRouter>
+        <Suspense>
+          <Routes>
+            {LocalDbPage && <Route path="/dev/localdb" element={<LocalDbPage />} />}
+            <Route element={<AppShell />}>
+              <Route index element={<Navigate to="/contacts" replace />} />
+              <Route path="contacts" element={<ContactsScreen />} />
+              <Route path="reminders" element={<RemindersScreen />} />
+              <Route path="levels" element={<LevelsScreen />} />
+              <Route path="*" element={<NotFoundScreen />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </RuntimeProvider>
   );
 }

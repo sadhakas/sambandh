@@ -130,10 +130,15 @@ export class AccountManager {
    */
   async reset(id: string): Promise<void> {
     this.require(id);
+    await this.closeDb(id);
+    await this.opts.driver.destroy(accountDbName(id));
+  }
+
+  /** Closes the account's local database if open (e.g. when another account becomes active). */
+  async closeDb(id: string): Promise<void> {
     const db = this.dbs.get(id);
     this.dbs.delete(id);
     await (await db?.catch(() => null))?.close();
-    await this.opts.driver.destroy(accountDbName(id));
   }
 
   /** Stops timers and closes databases without removing anything. */
