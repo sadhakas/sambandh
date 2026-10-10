@@ -14,6 +14,7 @@ export {
   addContactTag,
   addContactToPool,
   createContact,
+  editContact,
   removeContactEmail,
   removeContactFromPool,
   removeContactPhone,
@@ -23,6 +24,7 @@ export {
   setContactLevel,
   updateContact,
   type ContactChanges,
+  type ContactEdit,
   type NewChannel,
   type NewContact,
 } from './contacts';

@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/VirtualList';
@@ -84,6 +84,8 @@ export function ContactListScreen() {
   const { data: choices } = useLocalQuery(choicesQuery);
   const now = new Date();
 
+  // UX only (§7.1): creating needs editor or admin in one of the org's active pools.
+  const canAdd = org?.pools.some((p) => p.role !== 'viewer') ?? false;
   const narrowed = Boolean(filter.text.trim()) || filtersOn > 0;
   const n = rows?.length;
 
@@ -98,6 +100,15 @@ export function ContactListScreen() {
             <span data-testid="contact-count" role="status" className="text-sm text-neutral-600">
               {n} {n === 1 ? 'contact' : 'contacts'}
             </span>
+          )}
+          {canAdd && (
+            <Link
+              to="/contacts/new"
+              className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 self-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <Plus aria-hidden className="size-4" />
+              Add contact
+            </Link>
           )}
         </div>
         <div className="flex gap-2">

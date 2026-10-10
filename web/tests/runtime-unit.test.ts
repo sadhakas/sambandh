@@ -6,6 +6,9 @@ import {
   noTabLock,
   readSelection,
   markErrorText,
+  photoErrorText,
+  readFormGroups,
+  saveErrorText,
   rejectedText,
   resolveSelection,
   roleLabel,
@@ -382,6 +385,90 @@ describe('AppRuntime', () => {
     delete sync.photoUrl;
     await expect(session.notSamePerson('c1', 'c2')).rejects.toMatchObject({ code: 'offline' });
     expect(await session.photoUrl('org/c1/p')).toBeNull();
+  });
+
+  async function photoSetup(createdAt: string | null = 'x', pool = P1) {
+    const { runtime, syncs, store, manager } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    const db = session.database()!;
+    await seedOrgs(db);
+    const org = pool === P1 ? ORG1 : ORG2;
+    await db.run(
+      `INSERT INTO contacts (id, org_id, full_name, address, photo_path, source, archived, created_at)
+       VALUES ('c1', ?, 'Asha', '', ?, 'manual', 0, ?)`,
+      [org, `${org}/c1/old`, createdAt],
+    );
+    await db.run('INSERT INTO contact_pools (contact_id, pool_id, org_id) VALUES (?, ?, ?)', ['c1', pool, org]);
+    sync.photos = {
+      upload: vi.fn(async (o: string, c: string) => `${o}/${c}/new`),
+      set: vi.fn(async () => undefined),
+      remove: vi.fn(async () => undefined),
+    };
+    return { session, sync, db, store, manager };
+  }
+
+  it('stores a photo for a contact the server holds, deletes the old object and asks for a sync', async () => {
+    const { session, sync } = await photoSetup();
+    const photo = new Blob(['x'], { type: 'image/jpeg' });
+    await session.setPhoto('c1', photo);
+    expect(sync.photos!.upload).toHaveBeenCalledWith(ORG1, 'c1', photo);
+    expect(sync.photos!.set).toHaveBeenCalledWith('c1', `${ORG1}/c1/new`);
+    expect(sync.photos!.remove).toHaveBeenCalledWith(`${ORG1}/c1/old`);
+    expect(sync.live.request).toHaveBeenCalledTimes(1);
+
+    await session.setPhoto('c1', null);
+    expect(sync.photos!.upload).toHaveBeenCalledTimes(1);
+    expect(sync.photos!.set).toHaveBeenLastCalledWith('c1', null);
+  });
+
+  it('syncs a contact created offline before its photo, and gives up as offline if it never reaches the server', async () => {
+    const { session, sync, db } = await photoSetup(null);
+    let n = 0;
+    vi.mocked(sync.live.request).mockImplementation(() => {
+      void (async () => {
+        if (++n === 2) await db.run("UPDATE contacts SET created_at = 'now' WHERE id = 'c1'");
+        sync.setLive({ lastSyncAt: `sync-${n}` });
+      })();
+    });
+    await session.setPhoto('c1', new Blob(['x']));
+    expect(n).toBe(3);
+    expect(sync.photos!.set).toHaveBeenCalledWith('c1', `${ORG1}/c1/new`);
+
+    await db.run("UPDATE contacts SET created_at = NULL WHERE id = 'c1'");
+    vi.mocked(sync.photos!.upload).mockClear();
+    await expect(session.setPhoto('c1', new Blob(['x']))).rejects.toMatchObject({ code: 'offline' });
+    expect(sync.photos!.upload).not.toHaveBeenCalled();
+  });
+
+  it('refuses a photo offline, without an online stack, or for a contact the account cannot edit', async () => {
+    const viewer = await photoSetup('x', P4);
+    await expect(viewer.session.setPhoto('c1', null)).rejects.toMatchObject({ code: 'forbidden' });
+    viewer.sync.setLive({ network: 'offline' });
+    await expect(viewer.session.setPhoto('c1', null)).rejects.toMatchObject({ code: 'offline' });
+    delete viewer.sync.photos;
+    viewer.sync.setLive({ network: 'online' });
+    await expect(viewer.session.setPhoto('c1', null)).rejects.toBeInstanceOf(SyncError);
+    expect(photoErrorText(new SyncError('offline'))).toBe(
+      'The photo was not saved: it needs a connection. Add it from Edit when you are online.',
+    );
+    expect(photoErrorText(new MutationError('contact_archived'))).toBe('The photo was not saved: the contact is archived.');
+    expect(saveErrorText(new MutationError('forbidden'))).toBe('The contact was not saved: you do not have permission for this.');
+  });
+
+  it('remembers form group chips per account and org on this device, and forgets them with the account', async () => {
+    const { session, store, manager } = await photoSetup();
+    expect(session.formGroups(ORG1)).toEqual([]);
+    session.setFormGroups(ORG1, ['g1', 'g2', 'g1']);
+    expect(session.formGroups(ORG1)).toEqual(['g1', 'g2']);
+    expect(session.formGroups(ORG2)).toEqual([]);
+    expect(readFormGroups(store, B, ORG1)).toEqual([]);
+    session.setFormGroups(ORG1, []);
+    expect(session.formGroups(ORG1)).toEqual([]);
+    session.setFormGroups(ORG2, ['g3']);
+    await manager.purge(A);
+    expect(readFormGroups(store, A, ORG2)).toEqual([]);
   });
 
   it('waits while the account is open in another tab and takes over when that tab lets go', async () => {

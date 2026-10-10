@@ -1,12 +1,14 @@
 import type { Account } from '@/auth';
 import type { KvStore } from '@/auth/kv';
+import type { PhotoTransport } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import type { AccountLease } from '@/lease';
-import type { MutationContext } from '@/mutations';
+import { editableContact, MutationError, type MutationContext } from '@/mutations';
 import type { MatchMarks } from '@/matching';
 import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
 import type { Notices } from './notices';
+import { readFormGroups, writeFormGroups } from './formGroups';
 import { readSelection, writeSelection, type Selection } from './selection';
 import { accountLockName, type Release, type TabLock } from './tabLock';
 
@@ -19,6 +21,8 @@ export interface SessionSync {
   marks?: Pick<MatchMarks, 'notSamePerson' | 'ignoreValue'>;
   /** A short-lived link to a contact photo in storage, read with this account's session. */
   photoUrl?: (path: string) => Promise<string | null>;
+  /** Photo uploads and changes (online RPCs, not pushable). */
+  photos?: PhotoTransport;
 }
 
 export type SyncFactory = (accountId: string, db: LocalDb, onSynced: (startedAt: Date) => void) => SessionSync;
@@ -66,6 +70,10 @@ const IDLE: LiveState = {
   error: null,
   updateRequired: false,
 };
+
+/** How long a photo save waits for one sync that puts a new contact on the server. */
+const SYNC_WAIT_MS = 20_000;
+const SYNC_TRIES = 3;
 
 /** At most this many refused edits get a notice each; more are summed up in one. */
 const REJECTED_ONE_BY_ONE = 3;
@@ -195,6 +203,35 @@ export class AccountSession {
     return (await this.sync?.photoUrl?.(path).catch(() => null)) ?? null;
   }
 
+  /**
+   * Stores or removes a contact's photo (§3.1). Needs a connection; a contact created offline
+   * is first synced, since its photo can only be stored once the server holds the contact.
+   * The new photo arrives through the next pull.
+   */
+  async setPhoto(contactId: string, photo: Blob | null): Promise<void> {
+    const sync = this.sync;
+    const db = this.db;
+    if (!sync?.photos || !db || this.current.live.network === 'offline') throw new SyncError('offline');
+    const access = await editableContact(db, contactId);
+    await this.untilOnServer(db, contactId);
+    const [row] = await db.query<{ photo_path: string | null }>('SELECT photo_path FROM contacts WHERE id = ?', [contactId]);
+    const old = row?.photo_path ?? null;
+    const path = photo ? await sync.photos.upload(access.orgId, contactId, photo) : null;
+    await sync.photos.set(contactId, path);
+    // The contact no longer points at it; a failed delete only leaves an unused object.
+    if (old && old !== path) await sync.photos.remove(old).catch(() => undefined);
+    sync.live.request();
+  }
+
+  /** Chips last chosen on the entry form in an org (§4.3), on this device. */
+  formGroups(orgId: string): string[] {
+    return readFormGroups(this.opts.store, this.accountId, orgId);
+  }
+
+  setFormGroups(orgId: string, groupIds: readonly string[]): void {
+    writeFormGroups(this.opts.store, this.accountId, orgId, groupIds);
+  }
+
   /** The app came to the foreground. */
   resume(): void {
     this.sync?.live.resume();
@@ -208,6 +245,35 @@ export class AccountSession {
   /** Tells the screens that local data changed. */
   touch(): void {
     this.set({ version: this.current.version + 1 });
+  }
+
+  private async untilOnServer(db: LocalDb, contactId: string): Promise<void> {
+    for (let i = 0; ; i++) {
+      const [c] = await db.query<{ created_at: string | null }>('SELECT created_at FROM contacts WHERE id = ?', [contactId]);
+      if (!c) throw new MutationError('not_found');
+      // created_at is written by the server only: set means the contact is stored there.
+      if (c.created_at) return;
+      if (i === SYNC_TRIES) throw new SyncError('offline');
+      await this.nextSync();
+    }
+  }
+
+  /** Asks for a sync and waits until one finished or failed (or a timeout). */
+  private nextSync(): Promise<void> {
+    const before = this.current.live.lastSyncAt;
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        unsubscribe();
+        resolve();
+      };
+      const timer = setTimeout(done, SYNC_WAIT_MS);
+      const unsubscribe = this.subscribe(() => {
+        const live = this.current.live;
+        if (live.lastSyncAt !== before || (live.error !== null && !live.syncing) || this.sync === null) done();
+      });
+      this.sync?.live.request();
+    });
   }
 
   private serial(step: () => Promise<void>): Promise<void> {

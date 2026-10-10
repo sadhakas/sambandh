@@ -79,3 +79,17 @@ export function markErrorText(error: unknown): string {
   if (error instanceof MutationError) return `The mark was not saved: ${reasonText(error.code)}.`;
   return 'The mark was not saved. Try again later.';
 }
+
+/** A contact photo is stored online only (§3.1): say why it was not. */
+export function photoErrorText(error: unknown): string {
+  if (error instanceof SyncError && error.code === 'offline')
+    return 'The photo was not saved: it needs a connection. Add it from Edit when you are online.';
+  if (error instanceof MutationError) return `The photo was not saved: ${reasonText(error.code)}.`;
+  return 'The photo was not saved. Try again later.';
+}
+
+/** A form save refused before anything was written (local precheck, §7.1 UX only). */
+export function saveErrorText(error: unknown): string {
+  if (error instanceof MutationError) return `The contact was not saved: ${reasonText(error.code)}.`;
+  return 'The contact was not saved. Try again.';
+}

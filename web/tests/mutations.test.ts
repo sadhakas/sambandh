@@ -199,6 +199,52 @@ describe('mutation API round trip (real backend)', () => {
     expect(await snapshot(b, id)).toEqual(synced);
   });
 
+  it('a whole edit form saved offline in one step is applied in order as predicted', async () => {
+    const w = await world();
+    const a = await device(w.clients.a, w.people.a);
+    const id = await mut.createContact(a.ctx, {
+      poolId: w.p1,
+      fullName: 'Ravi',
+      phones: [{ id: crypto.randomUUID(), value: '+91 98450 10000', label: '' }],
+      emails: [{ value: 'ravi@example.com' }],
+      tags: ['old'],
+      fields: [{ fieldId: w.text, value: 'first' }],
+    });
+    expect((await a.runner.run()).push).toMatchObject({ applied: 1, rejected: 0 });
+    const [phone] = await a.db.query<{ id: string }>('SELECT id FROM contact_phones WHERE contact_id = ?', [id]);
+    const [email] = await a.db.query<{ id: string }>('SELECT id FROM contact_emails WHERE contact_id = ?', [id]);
+    await mut.editContact(a.ctx, id, {
+      fullName: 'Ravi Kumar',
+      address: 'Jayanagar',
+      levelId: w.level,
+      removePhones: [phone!.id],
+      addPhones: [{ value: '+91 98450 10001', label: 'mobile' }, { value: '+91 98450 10002', label: 'home' }],
+      removeEmails: [email!.id],
+      addEmails: [{ value: 'ravi.k@example.com', label: 'work' }],
+      removeTags: ['old'],
+      addTags: ['new'],
+      fields: [{ fieldId: w.text, value: null }, { fieldId: w.select, value: w.option }],
+    });
+    expect(await a.db.query('SELECT id FROM outbox')).toHaveLength(11);
+    const pending = await snapshot(a, id);
+    // The contact was confirmed before the edit: its old update time stays until the server's new one arrives.
+    pending.contacts = pending.contacts!.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'updated_at')));
+    // Automatic events are the database's; it may fold a recent one into the next edit's.
+    pending.timeline_entries = pending.timeline_entries!.filter((e) => e.kind !== 'event');
+    expect((await a.runner.run()).push).toEqual({ applied: 11, rejected: 0, deferred: [] });
+    const synced = await snapshot(a, id);
+    expectPredicted(pending, synced);
+    expect(synced.contact_phones!.map((p) => [p.value, p.position]).sort()).toEqual([
+      ['+91 98450 10001', 0],
+      ['+91 98450 10002', 1],
+    ]);
+    // b reads it through P2 and sees exactly what a holds.
+    must(await w.clients.a.rpc('add_contact_to_pool', { p_contact_id: id, p_pool_id: w.p2 }));
+    await a.runner.run();
+    const b = await device(w.clients.b, w.people.b);
+    expect(await snapshot(b, id)).toEqual(await snapshot(a, id));
+  });
+
   it('a viewer adds notes, logs calls with a private follow-up and completes their own reminder', async () => {
     const w = await world();
     const a = await device(w.clients.a, w.people.a);

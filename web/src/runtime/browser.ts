@@ -1,4 +1,5 @@
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
+import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
 import { opfsDriver } from '@/db/local/opfs';
 import { AccountLease } from '@/lease';
 import { config } from '@/lib/env';
@@ -9,7 +10,6 @@ import { pwaRegistrar } from '@/version/pwa';
 import { AppRuntime } from './runtime';
 import { webTabLock } from './tabLock';
 
-const PHOTO_BUCKET = 'contact-photos';
 const PHOTO_LINK_SECONDS = 60 * 60;
 
 /** The runtime wired to the browser: localStorage, OPFS, the service worker and the network. */
@@ -42,6 +42,7 @@ export function createBrowserRuntime(): AppRuntime {
       return {
         ...sync,
         marks: new MatchMarks({ db, transport: supabaseMarks(client), pull: () => sync.pull.pullMarks() }),
+        photos: supabasePhotos(client),
         photoUrl: async (path) => {
           const { data } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, PHOTO_LINK_SECONDS);
           return data?.signedUrl ?? null;

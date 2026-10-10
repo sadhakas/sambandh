@@ -277,6 +277,63 @@ describe('contact mutations', () => {
     ]);
     await refused(mut.addContactTag(ctx, C, ' '), 'invalid_value');
   });
+
+  it('editContact saves a whole form in one step, in order: fields, level, removals before additions, tags, values', async () => {
+    await put('contact_phones', { id: 'p0', contact_id: C, org_id: ORG, value: '+911', label: '', position: 3, normalised: '+911' });
+    await put('contact_phones', { id: 'p1', contact_id: C, org_id: ORG, value: '+912', label: '', position: 5, normalised: '+912' });
+    await put('contact_emails', { id: 'e0', contact_id: C, org_id: ORG, value: 'a@b.c', label: '', position: 0, normalised: 'a@b.c' });
+    await put('contact_tags', { contact_id: C, org_id: ORG, tag: 'old' });
+    await put('contact_field_values', { contact_id: C, field_id: F_TEXT, org_id: ORG, value: 'x', updated_at: T });
+    await mut.editContact(ctx, C, {
+      fullName: 'Asha Rao',
+      levelId: LEVEL,
+      removePhones: ['p1', 'unknown'],
+      addPhones: [{ id: 'p2', value: '+913', label: 'work' }, { id: 'p3', value: '+914' }],
+      removeEmails: ['e0'],
+      removeTags: ['old', 'never'],
+      addTags: [' new ', 'old'],
+      fields: [{ fieldId: F_TEXT, value: null }, { fieldId: F_NUM, value: 7 }],
+    });
+    expect(queued).toBe(1);
+    expect(await one('SELECT full_name, address, level_id, updated_at FROM contacts WHERE id = ?', [C])).toEqual({
+      full_name: 'Asha Rao', address: 'Old street', level_id: LEVEL, updated_at: T,
+    });
+    // Each addition goes after the last remaining position, as the server does in that order.
+    expect(await rows('SELECT id, position, normalised FROM contact_phones WHERE contact_id = ? ORDER BY position', [C])).toEqual([
+      { id: 'p0', position: 3, normalised: '+911' },
+      { id: 'p2', position: 4, normalised: null },
+      { id: 'p3', position: 5, normalised: null },
+    ]);
+    expect(await rows('SELECT id FROM contact_emails')).toEqual([]);
+    expect(await rows('SELECT tag FROM contact_tags WHERE contact_id = ? ORDER BY tag', [C])).toEqual([{ tag: 'new' }, { tag: 'old' }]);
+    expect(await rows('SELECT field_id, value FROM contact_field_values WHERE contact_id = ?', [C])).toEqual([{ field_id: F_NUM, value: '7' }]);
+    expect((await outbox()).map((m) => [m.type, m.contact_id, m.args])).toEqual([
+      ['update_contact', C, { p_contact_id: C, p_full_name: 'Asha Rao' }],
+      ['set_contact_level', C, { p_contact_id: C, p_level_id: LEVEL }],
+      ['remove_contact_phone', C, { p_id: 'p1' }],
+      ['add_contact_phone', C, { p_id: 'p2', p_contact_id: C, p_value: '+913', p_label: 'work' }],
+      ['add_contact_phone', C, { p_id: 'p3', p_contact_id: C, p_value: '+914', p_label: '' }],
+      ['remove_contact_email', C, { p_id: 'e0' }],
+      ['remove_contact_tag', C, { p_contact_id: C, p_tag: 'old' }],
+      ['add_contact_tag', C, { p_contact_id: C, p_tag: 'new' }],
+      ['add_contact_tag', C, { p_contact_id: C, p_tag: 'old' }],
+      ['set_contact_field_value', C, { p_contact_id: C, p_field_id: F_TEXT, p_value: null }],
+      ['set_contact_field_value', C, { p_contact_id: C, p_field_id: F_NUM, p_value: 7 }],
+    ]);
+  });
+
+  it('editContact: nothing to change queues nothing; one refused part writes nothing at all', async () => {
+    await mut.editContact(ctx, C, {});
+    expect(queued).toBe(0);
+    await refused(mut.editContact(ctx, C, { fullName: 'New', fields: [{ fieldId: F_SELECT, value: OPT_ARCH }] }), 'invalid_value');
+    await refused(mut.editContact(ctx, C, { fullName: 'New', levelId: 'nope' }), 'invalid_level');
+    await refused(mut.editContact(ctx, C, { fullName: 'New', addPhones: [{ value: ' ' }] }), 'invalid_value');
+    await refused(mut.editContact(ctx, C, { fullName: ' ' }), 'invalid_value');
+    await refused(mut.editContact(ctx, C_VIEW, { fullName: 'x' }), 'forbidden');
+    await refused(mut.editContact(ctx, 'missing', { fullName: 'x' }), 'not_found');
+    expect(await one('SELECT full_name FROM contacts WHERE id = ?', [C])).toEqual({ full_name: 'Asha' });
+    expect(await outbox()).toEqual([]);
+  });
 });
 
 describe('timeline mutations', () => {

@@ -1,2 +1,3 @@
 export { ContactListScreen } from './ContactListScreen';
 export { ContactDetailScreen } from './ContactDetailScreen';
+export { ContactEditScreen, ContactNewScreen } from './ContactFormScreen';
