@@ -1,8 +1,10 @@
 import type { LocalDb } from '@/db/local';
 import { SyncError } from './errors';
 import { deferMutations, queued, queuedOrgs, settle, type RejectedMutation } from './outbox';
+import { SYNC_PROTOCOL } from './protocol';
 import { coalesced } from './serial';
 import type { PushTransport } from './transport';
+import { OUTBOX_UPGRADES, upgradeOutbox, type OutboxUpgrade } from './upgrade';
 
 export type PushEvent =
   /** Queued edits the server refused; their local effect is already undone (§8.4 notice). */
@@ -25,6 +27,9 @@ export interface PushEngineOptions {
   now?: () => Date;
   /** Delay before attempt `n + 1` after `n` failed attempts. */
   backoffMs?: (attempts: number) => number;
+  /** Protocol the transport speaks; older queued mutations are upgraded to it first (§9.2). */
+  protocol?: number;
+  upgrades?: readonly OutboxUpgrade[];
 }
 
 /** Failures that need a new app version: nothing is retried and the queue is kept (§9.2). */
@@ -62,6 +67,7 @@ export class PushEngine {
 
   private async run(): Promise<PushSummary> {
     const summary: PushSummary = { applied: 0, rejected: 0, deferred: [] };
+    await upgradeOutbox(this.opts.db, this.opts.protocol ?? SYNC_PROTOCOL, this.opts.upgrades ?? OUTBOX_UPGRADES);
     for (const org of await queuedOrgs(this.opts.db)) {
       if (!(await this.pushOrg(org, summary))) summary.deferred.push(org);
     }

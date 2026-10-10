@@ -14,6 +14,16 @@ export interface LiveState {
   lastSyncAt: string | null;
   /** Code of the last failed sync, null after a success. */
   error: SyncErrorCode | null;
+  /** Sync is stopped until this build is updated (§9.1); queued edits are kept. */
+  updateRequired: boolean;
+}
+
+/** Decides whether this build may sync at all (the version gate, §9.1). */
+export interface SyncGate {
+  blocked(): boolean;
+  /** Told about sync failures; `client_too_old` and `unsupported_protocol` close it. */
+  report(code: SyncErrorCode): void;
+  subscribe(listener: () => void): () => void;
 }
 
 export interface LiveSyncOptions {
@@ -28,6 +38,8 @@ export interface LiveSyncOptions {
   pollMs?: number;
   /** Delay before retry `n` (1-based) of a failed sync or channel. */
   retryMs?: (n: number) => number;
+  /** While blocked nothing syncs; when it opens again sync resumes at once. */
+  gate?: SyncGate;
 }
 
 /** Errors that need a new app version: retrying cannot help, the version gate takes over (§9.2). */
@@ -56,9 +68,11 @@ export class LiveSync {
     syncing: false,
     lastSyncAt: null,
     error: null,
+    updateRequired: false,
   };
   private started = false;
   private unlisten: (() => void) | null = null;
+  private unlistenGate: (() => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private dueAt = Infinity;
   private running = false;
@@ -81,6 +95,8 @@ export class LiveSync {
     if (this.started) return;
     this.started = true;
     this.unlisten = this.opts.network.subscribe((online) => (online ? this.onOnline() : this.onOffline()));
+    this.unlistenGate = this.opts.gate?.subscribe(() => this.onGate()) ?? null;
+    if (this.opts.gate?.blocked()) this.set({ updateRequired: true });
     if (this.opts.network.online()) this.onOnline(0);
     else this.onOffline();
   }
@@ -90,6 +106,8 @@ export class LiveSync {
     this.started = false;
     this.unlisten?.();
     this.unlisten = null;
+    this.unlistenGate?.();
+    this.unlistenGate = null;
     this.clearTimer();
     this.closeAll();
     this.set({ realtime: 'disconnected' });
@@ -126,6 +144,16 @@ export class LiveSync {
     this.schedule(delay, true);
   }
 
+  private onGate(): void {
+    if (this.opts.gate?.blocked()) {
+      this.clearTimer();
+      this.set({ updateRequired: true });
+    } else if (this.current.updateRequired) {
+      this.set({ updateRequired: false });
+      this.schedule(0, true);
+    }
+  }
+
   private onOffline(): void {
     this.clearTimer();
     this.closeAll();
@@ -157,6 +185,11 @@ export class LiveSync {
       this.again = true;
       return;
     }
+    if (this.opts.gate?.blocked()) {
+      this.halted = true;
+      this.set({ updateRequired: true });
+      return;
+    }
     this.running = true;
     this.halted = false;
     this.set({ syncing: true });
@@ -171,6 +204,7 @@ export class LiveSync {
     } catch (e) {
       const code: SyncErrorCode = e instanceof SyncError ? e.code : 'server';
       this.halted = FATAL.includes(code);
+      this.opts.gate?.report(code);
       this.failures++;
       this.set({ syncing: false, error: code, ...(code === 'offline' && { network: 'offline' as const }) });
       next = (this.opts.retryMs ?? defaultRetryMs)(this.failures);

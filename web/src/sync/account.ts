@@ -15,7 +15,7 @@ export interface AccountSync {
   live: LiveSync;
 }
 
-export interface AccountSyncOptions extends Pick<LiveSyncOptions, 'debounceMs' | 'pollMs' | 'retryMs'> {
+export interface AccountSyncOptions extends Pick<LiveSyncOptions, 'debounceMs' | 'pollMs' | 'retryMs' | 'gate'> {
   clientVersion: string;
   network?: NetworkMonitor;
 }
@@ -34,6 +34,7 @@ export function accountSync(client: SupabaseClient, db: LocalDb, opts: AccountSy
     debounceMs: opts.debounceMs,
     pollMs: opts.pollMs,
     retryMs: opts.retryMs,
+    gate: opts.gate,
   });
   return { pull, push, runner, live };
 }

@@ -1,5 +1,6 @@
 import type { LocalDbOps, SqlValue } from '@/db/local';
 import { deleteStatement, localTable, localUpsertStatement, toLocalRow, type LocalTable, type ServerRow } from '@/db/schema';
+import { SYNC_PROTOCOL } from './protocol';
 
 /** A queued mutation's effect on one local row, in server shape. */
 export type RowEffect =
@@ -151,8 +152,8 @@ export async function enqueue(tx: LocalDbOps, m: NewMutation, now: Date = new Da
     await writeBase(tx, ref, await readRow(tx, t, decodeKey(t, ref.key)));
   }
   await tx.run(
-    'INSERT INTO outbox (id, org_id, type, args, contact_id, created_at, effects) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [id, m.org_id, m.type, JSON.stringify(m.args), m.contact_id, now.toISOString(), JSON.stringify(m.effects)],
+    'INSERT INTO outbox (id, org_id, type, args, contact_id, created_at, effects, protocol) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, m.org_id, m.type, JSON.stringify(m.args), m.contact_id, now.toISOString(), JSON.stringify(m.effects), SYNC_PROTOCOL],
   );
   await tx.batch(
     refs.map((r) => ({ sql: 'INSERT INTO outbox_rows (mutation_id, tbl, key) VALUES (?, ?, ?)', params: [id, r.tbl, r.key] })),

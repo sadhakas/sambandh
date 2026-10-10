@@ -2,7 +2,7 @@
   "name": "sambandh-web",
   "private": true,
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
