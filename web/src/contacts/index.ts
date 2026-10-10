@@ -1,5 +1,12 @@
 export { activeFilterCount, EMPTY_FILTER, filterFromParams, filterToParams, NO_LEVEL, type ContactFilter } from './filter';
-export { lastContactedText } from './format';
+export {
+  loadContactDetail,
+  type ContactDetail,
+  type DetailChannel,
+  type DetailField,
+  type DetailPool,
+} from './detail';
+export { fieldDateText, initialsOf, lastContactedText, telHref } from './format';
 export {
   HAS_VALUE,
   listContacts,

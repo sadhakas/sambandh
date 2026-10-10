@@ -3,8 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { AppRuntime } from '@/runtime';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
-import { ContactListScreen } from '@/screens/contacts';
-import { ContactDetailScreen, LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
+import { ContactDetailScreen, ContactListScreen } from '@/screens/contacts';
+import { ContactEditScreen, LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
@@ -25,6 +25,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
               <Route index element={<Navigate to="/contacts" replace />} />
               <Route path="contacts" element={<ContactListScreen />} />
               <Route path="contacts/:contactId" element={<ContactDetailScreen />} />
+              <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
               <Route path="reminders" element={<RemindersScreen />} />
               <Route path="levels" element={<LevelsScreen />} />
               <Route path="*" element={<NotFoundScreen />} />

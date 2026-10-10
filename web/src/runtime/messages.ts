@@ -1,4 +1,5 @@
-import type { DiscardedMutation, RejectedMutation } from '@/sync';
+import { MutationError } from '@/mutations';
+import { SyncError, type DiscardedMutation, type RejectedMutation } from '@/sync';
 
 const ACTIONS: Record<string, string> = {
   create_contact: 'New contact',
@@ -39,6 +40,7 @@ const REASONS: Record<string, string> = {
   invalid_time: 'the time is not valid',
   invalid_reminder: 'the reminder is not valid',
   invalid_timezone: 'the time zone is not valid',
+  invalid_mark: 'the mark is not valid',
 };
 
 export function actionText(type: string): string {
@@ -69,4 +71,11 @@ export function discardedText(mutations: readonly DiscardedMutation[]): string {
 
 export function orgRemovedText(orgName: string | null): string {
   return `You no longer have access to ${orgName ?? 'an organisation'}. Its data was removed from this device.`;
+}
+
+/** A match mark (§3.8) is an online action: say why it was not stored. */
+export function markErrorText(error: unknown): string {
+  if (error instanceof SyncError && error.code === 'offline') return 'Marking needs a connection. Try again when you are online.';
+  if (error instanceof MutationError) return `The mark was not saved: ${reasonText(error.code)}.`;
+  return 'The mark was not saved. Try again later.';
 }

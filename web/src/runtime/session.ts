@@ -3,17 +3,22 @@ import type { KvStore } from '@/auth/kv';
 import type { LocalDb } from '@/db/local';
 import type { AccountLease } from '@/lease';
 import type { MutationContext } from '@/mutations';
-import type { LiveState, LiveSync, PullEngine, PullEvent, PushEngine, PushEvent } from '@/sync';
+import type { MatchMarks } from '@/matching';
+import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
 import type { Notices } from './notices';
 import { readSelection, writeSelection, type Selection } from './selection';
 import { accountLockName, type Release, type TabLock } from './tabLock';
 
-/** The parts of an account's sync stack the shell uses (`accountSync` in the app). */
+/** The parts of an account's sync and online stack the shell uses (`accountSync` in the app). */
 export interface SessionSync {
   live: Pick<LiveSync, 'start' | 'stop' | 'state' | 'subscribe' | 'request' | 'resume'>;
   pull: Pick<PullEngine, 'subscribe'>;
   push: Pick<PushEngine, 'subscribe'>;
+  /** Match marks (§3.8), online RPCs of this account. */
+  marks?: Pick<MatchMarks, 'notSamePerson' | 'ignoreValue'>;
+  /** A short-lived link to a contact photo in storage, read with this account's session. */
+  photoUrl?: (path: string) => Promise<string | null>;
 }
 
 export type SyncFactory = (accountId: string, db: LocalDb, onSynced: (startedAt: Date) => void) => SessionSync;
@@ -171,6 +176,25 @@ export class AccountSession {
     };
   }
 
+  /** "Not the same person" (§3.8): needs a connection; the marks stream then refreshes the screens. */
+  async notSamePerson(contactA: string, contactB: string): Promise<void> {
+    const marks = this.sync?.marks ?? noMarks();
+    await marks.notSamePerson(contactA, contactB);
+    this.touch();
+  }
+
+  /** "Ignore for matching" for a shared phone or inbox (§3.8). */
+  async ignoreForMatching(value: string): Promise<void> {
+    const marks = this.sync?.marks ?? noMarks();
+    await marks.ignoreValue(value);
+    this.touch();
+  }
+
+  /** A link to show a contact photo, or null (offline, no access, no online stack). */
+  async photoUrl(path: string): Promise<string | null> {
+    return (await this.sync?.photoUrl?.(path).catch(() => null)) ?? null;
+  }
+
   /** The app came to the foreground. */
   resume(): void {
     this.sync?.live.resume();
@@ -310,6 +334,10 @@ export class AccountSession {
     this.current = { ...this.current, ...patch };
     for (const l of this.listeners) l();
   }
+}
+
+function noMarks(): never {
+  throw new SyncError('offline');
 }
 
 async function contactName(db: LocalDb, id: string): Promise<string | null> {

@@ -5,6 +5,7 @@ import {
   loadOrgs,
   noTabLock,
   readSelection,
+  markErrorText,
   rejectedText,
   resolveSelection,
   roleLabel,
@@ -19,7 +20,8 @@ import type { LocalDb, LocalDbDriver } from '@/db/local';
 import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import { AccountLease, LEASE_MS } from '@/lease';
-import type { LiveState, PullEvent, PushEvent } from '@/sync';
+import { MutationError } from '@/mutations';
+import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/sync';
 import { VersionGate } from '@/version';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
@@ -135,6 +137,12 @@ describe('Notices', () => {
       'Change was not saved: the server refused it.',
     );
   });
+
+  it('says why a match mark was not stored', () => {
+    expect(markErrorText(new SyncError('offline'))).toBe('Marking needs a connection. Try again when you are online.');
+    expect(markErrorText(new MutationError('forbidden'))).toBe('The mark was not saved: you do not have permission for this.');
+    expect(markErrorText(new SyncError('server'))).toBe('The mark was not saved. Try again later.');
+  });
 });
 
 interface FakeSync extends SessionSync {
@@ -181,6 +189,8 @@ function fakeSyncs() {
       },
       pull: { subscribe: (l) => (pull.add(l), () => pull.delete(l)) },
       push: { subscribe: (l) => (push.add(l), () => push.delete(l)) },
+      marks: { notSamePerson: vi.fn(async () => 'mark-1'), ignoreValue: vi.fn(async () => 'mark-2') },
+      photoUrl: vi.fn(async (path: string) => `https://photos.test/${path}`),
       setLive(patch) {
         state = { ...state, ...patch };
         for (const l of live) l(state);
@@ -346,6 +356,32 @@ describe('AppRuntime', () => {
     ctx.onQueued?.();
     expect(syncs.made[0]!.live.request).toHaveBeenCalledTimes(1);
     expect(session.state.version).toBe(version + 1);
+  });
+
+  it('sets match marks through the account and refreshes screens; reads photo links with its client', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    const version = session.state.version;
+    await session.notSamePerson('c1', 'c2');
+    expect(sync.marks!.notSamePerson).toHaveBeenCalledWith('c1', 'c2');
+    expect(session.state.version).toBe(version + 1);
+    await session.ignoreForMatching('+919845012345');
+    expect(sync.marks!.ignoreValue).toHaveBeenCalledWith('+919845012345');
+    expect(session.state.version).toBe(version + 2);
+    expect(await session.photoUrl('org/c1/p')).toBe('https://photos.test/org/c1/p');
+  });
+
+  it('without an online stack marks fail as offline and photos have no link', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    delete sync.marks;
+    delete sync.photoUrl;
+    await expect(session.notSamePerson('c1', 'c2')).rejects.toMatchObject({ code: 'offline' });
+    expect(await session.photoUrl('org/c1/p')).toBeNull();
   });
 
   it('waits while the account is open in another tab and takes over when that tab lets go', async () => {

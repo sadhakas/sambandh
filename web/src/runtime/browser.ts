@@ -2,11 +2,15 @@ import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { opfsDriver } from '@/db/local/opfs';
 import { AccountLease } from '@/lease';
 import { config } from '@/lib/env';
+import { MatchMarks, supabaseMarks } from '@/matching';
 import { accountSync, browserNetwork } from '@/sync';
 import { ServiceWorkerUpdates, VersionGate, supabaseVersionCheck, watchVersion } from '@/version';
 import { pwaRegistrar } from '@/version/pwa';
 import { AppRuntime } from './runtime';
 import { webTabLock } from './tabLock';
+
+const PHOTO_BUCKET = 'contact-photos';
+const PHOTO_LINK_SECONDS = 60 * 60;
 
 /** The runtime wired to the browser: localStorage, OPFS, the service worker and the network. */
 export function createBrowserRuntime(): AppRuntime {
@@ -32,6 +36,17 @@ export function createBrowserRuntime(): AppRuntime {
     target: document,
     watchVersion: () => watchVersion({ gate, sw, target: document }),
     verify: (id) => manager.verify(id),
-    sync: (id, db, onSynced) => accountSync(manager.client(id), db, { clientVersion: appVersion, network, gate, onSynced }),
+    sync: (id, db, onSynced) => {
+      const client = manager.client(id);
+      const sync = accountSync(client, db, { clientVersion: appVersion, network, gate, onSynced });
+      return {
+        ...sync,
+        marks: new MatchMarks({ db, transport: supabaseMarks(client), pull: () => sync.pull.pullMarks() }),
+        photoUrl: async (path) => {
+          const { data } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, PHOTO_LINK_SECONDS);
+          return data?.signedUrl ?? null;
+        },
+      };
+    },
   });
 }

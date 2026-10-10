@@ -23,8 +23,8 @@ function useCount(sql: string, orgId: string | null, poolId: string | null): num
 
 const IN_POOL = 'AND (? IS NULL OR EXISTS (SELECT 1 FROM contact_pools cp WHERE cp.contact_id = c.id AND cp.pool_id = ?))';
 
-/** Replaced by the contact detail screen (C2-05). */
-export function ContactDetailScreen() {
+/** Replaced by the add and edit form (C2-06). */
+export function ContactEditScreen() {
   const { contactId = '' } = useParams();
   const query = useCallback(
     (db: LocalDb) => db.query<{ full_name: string }>('SELECT full_name FROM contacts WHERE id = ?', [contactId]),
@@ -32,10 +32,10 @@ export function ContactDetailScreen() {
   );
   const { data } = useLocalQuery(query);
   return (
-    <Screen title={data?.[0]?.full_name ?? 'Contact'}>
-      {data !== undefined && data.length === 0 && <p>This contact is not on this device.</p>}
-      <Link to="/contacts" className="underline">
-        Back to contacts
+    <Screen title={`Edit ${data?.[0]?.full_name ?? 'contact'}`}>
+      <p>Editing is not available yet.</p>
+      <Link to={`/contacts/${contactId}`} className="underline">
+        Back to the contact
       </Link>
     </Screen>
   );

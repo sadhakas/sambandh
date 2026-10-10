@@ -1,4 +1,4 @@
-export { actionText, discardedText, orgRemovedText, reasonText, rejectedSummary, rejectedText } from './messages';
+export { actionText, discardedText, markErrorText, orgRemovedText, reasonText, rejectedSummary, rejectedText } from './messages';
 export { Notices, type Notice, type NoticeInput, type NoticeKind } from './notices';
 export { loadOrgs, roleLabel, type OrgEntry, type PoolEntry, type PoolRoleName } from './orgs';
 export { AppRuntime, type AppRuntimeOptions, type AppSnapshot } from './runtime';
