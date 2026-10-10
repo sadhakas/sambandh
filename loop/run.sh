@@ -46,4 +46,4 @@ if ! docker run "${COMMON[@]}" sambandh-loop test -f /home/node/.claude/.credent
 fi
 
 docker run ${TTY:+-it} "${COMMON[@]}" --env-file .env.sandbox \
-  -e PHASE="${PHASE:?set PHASE, e.g. C1}" -e MAX_ITER="${1:-40}" sambandh-loop loop/loop.sh
+  -e PHASE="${PHASE:?set PHASE, e.g. C1}" -e MAX_ITER="${1:-40}" -e ITER_TIMEOUT="${ITER_TIMEOUT:-90m}" sambandh-loop loop/loop.sh
