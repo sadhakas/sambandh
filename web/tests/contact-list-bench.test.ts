@@ -2,13 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LocalDb, Statement } from '@/db/local';
 import { memoryDriver } from '@/db/local/memory';
 import { localTable, migrateLocalSchema, upsertStatement, type ServerRow } from '@/db/schema';
-import { EMPTY_FILTER, listContacts, NO_LEVEL, type ContactFilter } from '@/contacts';
+import { EMPTY_FILTER, levelColumns, listContacts, loadLevelContacts, NO_LEVEL, type ContactFilter } from '@/contacts';
 
 /**
  * Budget (§3.6, ~10,000 contacts per org), in-memory SQLite-WASM under Vitest: the whole
  * contact list of a 10,000-contact org, with level, first phone and last contacted per row,
  * answers in under LIST_BUDGET_MS (worst of 3) for every filter below. The screen renders
- * only the visible rows (virtualised), so this query is the cost of opening the list.
+ * only the visible rows (virtualised), so this query is the cost of opening the list. The level
+ * board and list (§6.6) read the same contacts grouped by level within the same budget.
  */
 const CONTACTS = 10_000;
 const PAGE = 500;
@@ -109,6 +110,28 @@ describe('contact list at 10,000 contacts', () => {
     it(`${name} within ${LIST_BUDGET_MS} ms`, async () => {
       const { ms, n } = await worst(filter, pool);
       console.log(`list ${name}: ${n} rows, worst ${ms.toFixed(1)} ms`);
+      expect(n).toBeGreaterThanOrEqual(expected * 0.9);
+      expect(ms).toBeLessThan(LIST_BUDGET_MS);
+    });
+  }
+});
+
+describe('level board at 10,000 contacts', () => {
+  for (const [name, poolId, text, expected] of [
+    ['everything', null, '', 9800],
+    ['one pool', POOLS[0]!, '', 4900],
+    ['search by name', null, 'asha', 980],
+  ] as const) {
+    it(`${name} within ${LIST_BUDGET_MS} ms`, async () => {
+      let ms = 0;
+      let n = 0;
+      for (let run = 0; run < 3; run++) {
+        const t0 = performance.now();
+        const data = await loadLevelContacts(db, { orgId: ORG, poolId }, text);
+        n = levelColumns(data, 50).reduce((sum, c) => sum + c.count, 0);
+        ms = Math.max(ms, performance.now() - t0);
+      }
+      console.log(`levels ${name}: ${n} rows, worst ${ms.toFixed(1)} ms`);
       expect(n).toBeGreaterThanOrEqual(expected * 0.9);
       expect(ms).toBeLessThan(LIST_BUDGET_MS);
     });
