@@ -259,3 +259,14 @@ export async function deferMutations(
     [nextAttemptAt.toISOString(), error, ...ids],
   );
 }
+
+/** When the earliest deferred mutation may be sent again, or null if none is waiting. */
+export async function nextAttemptAt(tx: LocalDbOps): Promise<Date | null> {
+  const [row] = await tx.query<{ at: string | null }>('SELECT min(next_attempt_at) AS at FROM outbox');
+  return row?.at ? new Date(row.at) : null;
+}
+
+/** Makes every deferred mutation due now (the network came back); attempt counts are kept. */
+export async function retryNow(tx: LocalDbOps): Promise<void> {
+  await tx.run('UPDATE outbox SET next_attempt_at = NULL WHERE next_attempt_at IS NOT NULL');
+}
