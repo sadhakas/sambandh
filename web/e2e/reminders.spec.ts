@@ -133,7 +133,7 @@ test('editor: due, overdue and done views, mine and everyone, done synced; creat
   await expect(fees).toContainText('Overdue · Yesterday, 09:00');
   // The row leaves the view once ticked.
   await fees.getByRole('checkbox', { name: 'Done: Collect fees' }).click();
-  await expect(page.getByText('Nothing overdue.')).toBeVisible();
+  await expect(page.getByText('Nothing overdue', { exact: true })).toBeVisible();
   await synced(page);
   await expect.poll(async () => (await serverReminder(world, 'Collect fees'))?.done).toBe(true);
   expect(await serverReminder(world, 'Collect fees')).toMatchObject({ done_by: world.editor.id });
@@ -248,7 +248,7 @@ test('viewer: private reminders only, created offline and synced on reconnect, d
   // Done by keyboard.
   await mine.getByRole('checkbox', { name: 'Done: Ask about hostel' }).focus();
   await page.keyboard.press('Space');
-  await expect(page.getByText('Nothing due. Add reminders from a contact.')).toBeVisible();
+  await expect(page.getByText('Add reminders from a contact.')).toBeVisible();
   await synced(page);
   await expect.poll(async () => (await serverReminder(world, 'Ask about hostel', viewerClient))?.done).toBe(true);
   await views(page).getByRole('link', { name: 'Done' }).click();

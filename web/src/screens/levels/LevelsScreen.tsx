@@ -1,11 +1,13 @@
 import { useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import { BlankState, LoadingState } from '@/components/BlankState';
 import { Input } from '@/components/ui/input';
 import { loadLevelContacts } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import { cn } from '@/lib/utils';
-import { useLocalQuery, useScope } from '@/shell';
+import { contactsBlank, noPoolsBlank, scopeAccess } from '@/runtime';
+import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
 import { LevelBoard } from './LevelBoard';
 import { LevelList } from './LevelList';
 
@@ -49,7 +51,20 @@ export function LevelsScreen() {
     [orgId, poolId, search],
   );
   const { data } = useLocalQuery(query);
+  const access = scopeAccess(org, pool);
+  const { downloading } = useDownload();
+  const noPools = noPoolsBlank(access);
   const href = (v: View) => `?${new URLSearchParams({ ...(v === 'list' && { view: v }), ...(q && { q }) })}`;
+
+  if (!org)
+    return (
+      <section className="mx-auto max-w-3xl" aria-labelledby="levels-title">
+        <h1 id="levels-title" className="px-4 pt-4 text-lg font-semibold">
+          Levels
+        </h1>
+        <NoOrgState />
+      </section>
+    );
 
   return (
     <section className={cn('mx-auto', view === 'board' ? 'max-w-7xl' : 'max-w-3xl')} aria-labelledby="levels-title">
@@ -83,18 +98,18 @@ export function LevelsScreen() {
             onChange={(e) => setText(e.target.value)}
           />
         </div>
-        {data && data.levels.length === 0 && (
+        {data && !noPools && data.levels.length === 0 && (
           <p className="text-sm text-neutral-600">This organisation has no levels yet. Org admins add them.</p>
         )}
       </div>
       {!org ? (
-        <p className="p-4 text-sm text-neutral-600">No organisation yet.</p>
+        <NoOrgState />
       ) : !data ? (
-        <p role="status" className="p-4 text-sm text-neutral-600">
-          Loading levels…
-        </p>
+        <LoadingState>Loading levels…</LoadingState>
+      ) : noPools ? (
+        <BlankState blank={noPools} />
       ) : data.contacts.length === 0 && view === 'list' ? (
-        <p className="p-4 text-sm text-neutral-600">{q.trim() ? 'No contacts match.' : 'No contacts yet.'}</p>
+        <BlankState blank={contactsBlank(access, { narrowed: Boolean(q.trim()), downloading, poolChosen: pool !== null })} />
       ) : view === 'board' ? (
         <LevelBoard data={data} text={q} />
       ) : (

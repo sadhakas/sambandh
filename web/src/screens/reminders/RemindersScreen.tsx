@@ -1,16 +1,18 @@
 import { useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { BlankState, LoadingState } from '@/components/BlankState';
 import { cn } from '@/lib/utils';
 import type { LocalDb } from '@/db/local';
 import { loadReminders, type ReminderView, type ReminderWho } from '@/reminders';
-import { useLocalQuery, useScope, useSession } from '@/shell';
+import { noPoolsBlank, scopeAccess } from '@/runtime';
+import { NoOrgState, useLocalQuery, useScope, useSession } from '@/shell';
 import { ReminderRow } from './ReminderRow';
 import { useNow } from './useNow';
 
-const VIEWS: { value: ReminderView; label: string; empty: string }[] = [
-  { value: 'due', label: 'Due', empty: 'Nothing due. Add reminders from a contact.' },
-  { value: 'overdue', label: 'Overdue', empty: 'Nothing overdue.' },
-  { value: 'done', label: 'Done', empty: 'No completed reminders.' },
+const VIEWS: { value: ReminderView; label: string; empty: string; hint: string }[] = [
+  { value: 'due', label: 'Due', empty: 'Nothing due', hint: 'Add reminders from a contact.' },
+  { value: 'overdue', label: 'Overdue', empty: 'Nothing overdue', hint: 'Reminders past their due time show here.' },
+  { value: 'done', label: 'Done', empty: 'No completed reminders', hint: 'Reminders marked done show here.' },
 ];
 
 const WHO: { value: ReminderWho; label: string }[] = [
@@ -36,12 +38,23 @@ export function RemindersScreen() {
   const view = viewOf(params.get('view'));
   const who: ReminderWho = params.get('who') === 'all' ? 'all' : 'mine';
   const now = useNow();
+  const current = VIEWS.find((v) => v.value === view) ?? VIEWS[0]!;
   const query = useCallback(
     (db: LocalDb) => (orgId ? loadReminders(db, { userId, orgId, poolId, who, view, now }) : Promise.resolve(null)),
     [userId, orgId, poolId, who, view, now],
   );
   const { data } = useLocalQuery(query);
   const href = (v: ReminderView, w: ReminderWho) => `?${new URLSearchParams({ view: v, ...(w === 'all' && { who: w }) })}`;
+
+  if (!org)
+    return (
+      <section className="mx-auto max-w-3xl" aria-labelledby="reminders-title">
+        <h1 id="reminders-title" className="px-4 pt-4 text-lg font-semibold">
+          Reminders
+        </h1>
+        <NoOrgState />
+      </section>
+    );
 
   return (
     <section className="mx-auto max-w-3xl" aria-labelledby="reminders-title">
@@ -84,15 +97,13 @@ export function RemindersScreen() {
       </div>
       <div className="px-4">
         {!org ? (
-          <p className="text-sm text-neutral-600">No organisation yet.</p>
+          <NoOrgState className="px-0" />
         ) : !data ? (
-          <p role="status" className="text-sm text-neutral-600">
-            Loading reminders…
-          </p>
+          <LoadingState className="px-0">Loading reminders…</LoadingState>
         ) : data.items.length === 0 ? (
-          <p className="text-sm text-neutral-600">{VIEWS.find((v) => v.value === view)?.empty}</p>
+          <BlankState blank={noPoolsBlank(scopeAccess(org, pool)) ?? { kind: 'empty', title: current.empty, hint: current.hint }} className="px-0" />
         ) : (
-          <ul aria-label={`${VIEWS.find((v) => v.value === view)?.label} reminders`}>
+          <ul aria-label={`${current.label} reminders`}>
             {data.items.map((r) => (
               <ReminderRow key={r.id} item={r} now={now} showContact />
             ))}

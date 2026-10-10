@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/BlankState';
 import { Input } from '@/components/ui/input';
 import {
   addTags,
@@ -359,7 +360,7 @@ export function ContactNewScreen() {
   return (
     <Frame title="New contact" back={back}>
       {!loaded || schema === undefined ? (
-        <Message>Loading…</Message>
+        <LoadingState>Loading…</LoadingState>
       ) : !org || !schema ? (
         <Message>Join an organisation to add contacts.</Message>
       ) : schema.pools.length === 0 ? (
@@ -395,7 +396,7 @@ export function ContactEditScreen() {
   return (
     <Frame title={title} back={back}>
       {data === undefined ? (
-        <Message>Loading contact…</Message>
+        <LoadingState>Loading contact…</LoadingState>
       ) : data === null ? (
         <Message>This contact is not on this device. It may have been removed, or you may no longer have access to it.</Message>
       ) : data.contact.archived ? (

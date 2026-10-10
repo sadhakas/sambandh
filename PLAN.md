@@ -44,7 +44,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C2-07 Timeline: add note, "change time", edit and delete per role, filters by kind and author, auto events, call logging prompt after Call that survives app kill (§6.3), follow-up reminder in one step.
 - [x] C2-08 Reminders: create (private or shared, time zone sent), assign, done, due and overdue views.
 - [x] C2-09 Levels: board grouped by level plus list view; move contacts.
-- [ ] C2-10 Role-aware UI: viewer, editor and admin affordances, rejected-mutation notices, empty and loading states, mobile and desktop layouts reviewed with screenshots.
+- [x] C2-10 Role-aware UI: viewer, editor and admin affordances, rejected-mutation notices, empty and loading states, mobile and desktop layouts reviewed with screenshots.
 
 ## Phase C3: admin and extras
 - [ ] C3-01 Org admin: members, invites (single and pasted bulk, role picker, pre-assign pools, status list, resend, revoke), pool management and pool roles.

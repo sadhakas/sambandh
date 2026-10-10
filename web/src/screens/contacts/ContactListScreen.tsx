@@ -15,8 +15,10 @@ import {
   type ContactFilter,
   type ContactListRow,
 } from '@/contacts';
+import { BlankState, LoadingState } from '@/components/BlankState';
 import type { LocalDb } from '@/db/local';
-import { useLocalQuery, useScope } from '@/shell';
+import { contactsBlank, scopeAccess } from '@/runtime';
+import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
 import { ContactFilters } from './ContactFilters';
 
 const ROW_HEIGHT = 64;
@@ -84,10 +86,22 @@ export function ContactListScreen() {
   const { data: choices } = useLocalQuery(choicesQuery);
   const now = new Date();
 
-  // UX only (§7.1): creating needs editor or admin in one of the org's active pools.
-  const canAdd = org?.pools.some((p) => p.role !== 'viewer') ?? false;
+  // UX only (§7.1): creating needs editor or admin in the chosen pool, or in any of the org's pools.
+  const access = scopeAccess(org, pool);
+  const canAdd = access.canCreateContact;
+  const download = useDownload();
   const narrowed = Boolean(filter.text.trim()) || filtersOn > 0;
   const n = rows?.length;
+
+  if (!org)
+    return (
+      <section className="mx-auto max-w-3xl" aria-labelledby="contacts-title">
+        <h1 id="contacts-title" className="px-4 pt-4 text-lg font-semibold">
+          Contacts
+        </h1>
+        <NoOrgState />
+      </section>
+    );
 
   return (
     <section className="mx-auto max-w-3xl" aria-labelledby="contacts-title">
@@ -150,13 +164,11 @@ export function ContactListScreen() {
         )}
       </div>
       {!org ? (
-        <p className="p-4 text-sm text-neutral-600">No organisation yet.</p>
+        <NoOrgState />
       ) : rows === undefined ? (
-        <p role="status" className="p-4 text-sm text-neutral-600">
-          Loading contacts…
-        </p>
+        <LoadingState>Loading contacts…</LoadingState>
       ) : rows.length === 0 ? (
-        <p className="p-4 text-sm text-neutral-600">{narrowed ? 'No contacts match.' : 'No contacts yet.'}</p>
+        <BlankState blank={contactsBlank(access, { narrowed, downloading: download.downloading, poolChosen: pool !== null })} />
       ) : (
         <VirtualList items={rows} rowHeight={ROW_HEIGHT} label="Contacts" getKey={(r) => r.id} renderRow={(r) => <ContactRow row={r} now={now} />} />
       )}

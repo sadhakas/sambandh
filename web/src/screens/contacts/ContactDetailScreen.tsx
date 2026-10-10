@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Mail, Pencil, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/BlankState';
 import {
   fieldDateText,
   lastContactedText,
@@ -243,10 +244,16 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
         )}
       </div>
 
-      {detail.archived && (
+      {detail.archived ? (
         <p role="note" className="mx-4 mb-3 rounded-md bg-muted p-3 text-sm">
           This contact is archived. It cannot be edited until it is restored.
         </p>
+      ) : (
+        !detail.canEdit && (
+          <p role="note" data-testid="view-only" className="mx-4 mb-3 rounded-md bg-muted p-3 text-sm">
+            View only: you can add notes, log calls and set reminders for yourself. Editors of its pools change its details.
+          </p>
+        )
       )}
 
       <Section title="Held in">
@@ -379,9 +386,7 @@ function ContactDetailView({ contactId }: { contactId: string }) {
         </Button>
       </div>
       {data === undefined ? (
-        <p role="status" className="p-4 text-sm text-neutral-600">
-          Loading contact…
-        </p>
+        <LoadingState>Loading contact…</LoadingState>
       ) : data === null ? (
         <div className="p-4 text-sm text-neutral-600">
           <h1 className="mb-1 text-lg font-semibold text-neutral-900">Contact not found</h1>

@@ -138,7 +138,7 @@ test('searches and filters the org contacts, shows last contacted and keeps filt
   await search(page).fill('45012');
   await expect(names(page)).toHaveText(['Asha Rao']);
   await search(page).fill('nobody');
-  await expect(page.getByText('No contacts match.')).toBeVisible();
+  await expect(page.getByText('No contacts match', { exact: true })).toBeVisible();
   await search(page).fill('');
   await expect(count(page)).toHaveText('3 contacts');
 
@@ -169,7 +169,7 @@ test('searches and filters the org contacts, shows last contacted and keeps filt
   await expect(names(page)).toHaveText(['Bala Iyer']);
   await filterSelect(page, 'Field').selectOption({ label: 'Course' });
   await filterSelect(page, 'Course value').selectOption({ label: 'MA' });
-  await expect(page.getByText('No contacts match.')).toBeVisible();
+  await expect(page.getByText('No contacts match', { exact: true })).toBeVisible();
   await filterSelect(page, 'Course value').selectOption({ label: 'BSc' });
   await expect(names(page)).toHaveText(['Asha Rao']);
   await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
