@@ -1,6 +1,7 @@
 import type { LocalDbOps } from '@/db/local';
 import type { CallOutcome } from '@/mutations';
 import { describeEvent, type EventNames } from './events';
+import { memberNames } from './people';
 
 export type TimelineKind = 'note' | 'call' | 'event';
 
@@ -75,18 +76,6 @@ function parse(json: string): Record<string, unknown> {
   }
 }
 
-/** "You", a member's email, a former member, or a placeholder (§6.1 authors come from the database). */
-async function people(db: LocalDbOps, orgId: string, userId: string): Promise<(id: string) => string> {
-  const [members, former] = await Promise.all([
-    db.query<{ user_id: string; email: string }>('SELECT user_id, email FROM org_members WHERE org_id = ?', [orgId]),
-    db.query<{ user_id: string; email: string }>('SELECT user_id, email FROM former_members WHERE org_id = ?', [orgId]),
-  ]);
-  const names = new Map<string, string>();
-  for (const f of former) names.set(f.user_id, `${f.email} (former member)`);
-  for (const m of members) if (m.email) names.set(m.user_id, m.email);
-  return (id) => (id === userId ? 'You' : (names.get(id) ?? 'Unknown member'));
-}
-
 async function eventNames(db: LocalDbOps, orgId: string, person: (id: string) => string, locale?: string): Promise<EventNames> {
   const [options, fields, pools] = await Promise.all([
     db.query<{ id: string; label: string }>('SELECT id, label FROM field_options WHERE org_id = ?', [orgId]),
@@ -131,7 +120,7 @@ export async function loadTimeline(db: LocalDbOps, contactId: string, opts: Time
      ORDER BY julianday(occurred_at) DESC, created_at IS NOT NULL, julianday(created_at) DESC, rowid DESC`,
     [contactId],
   );
-  const person = await people(db, c.org_id, opts.userId);
+  const person = await memberNames(db, c.org_id, opts.userId);
   const names = await eventNames(db, c.org_id, person, opts.locale);
   const poolAdmin = c.pool_admin === 1;
 

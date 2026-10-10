@@ -17,6 +17,7 @@ import { markErrorText, roleLabel } from '@/runtime';
 import { useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
 import { ContactPhoto } from './ContactPhoto';
 import { Section } from './Section';
+import { ContactReminders } from '../reminders/ContactReminders';
 import { Timeline } from './Timeline';
 
 const chip = 'inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-sm';
@@ -335,6 +336,8 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
           </dl>
         </Section>
       )}
+
+      <ContactReminders contactId={detail.id} />
 
       <Timeline contactId={detail.id} />
 

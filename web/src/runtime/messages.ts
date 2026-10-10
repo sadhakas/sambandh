@@ -40,6 +40,7 @@ const REASONS: Record<string, string> = {
   invalid_time: 'the time is not valid',
   invalid_reminder: 'the reminder is not valid',
   invalid_timezone: 'the time zone is not valid',
+  invalid_assignee: 'that person cannot see this contact',
   invalid_mark: 'the mark is not valid',
 };
 

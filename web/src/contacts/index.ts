@@ -37,6 +37,7 @@ export {
 } from './form';
 export { PHOTO_BUCKET, supabasePhotos, type PhotoTransport } from './photos';
 export { describeEvent, type EventNames } from './events';
+export { memberNames } from './people';
 export {
   CALL_OUTCOMES,
   entryTimeText,

@@ -10,16 +10,9 @@ import {
   type TimelineKind,
 } from '@/contacts';
 import type { LocalDb } from '@/db/local';
-import {
-  addNote,
-  changeTimelineTime,
-  deleteTimelineEntry,
-  editTimelineEntry,
-  type CallOutcome,
-  type MutationContext,
-} from '@/mutations';
-import { actionErrorText } from '@/runtime';
-import { useLocalQuery, useRuntime, useSession } from '@/shell';
+import { addNote, changeTimelineTime, deleteTimelineEntry, editTimelineEntry, type CallOutcome } from '@/mutations';
+import { useLocalQuery, useSession } from '@/shell';
+import { useAction } from '../useAction';
 import { Section } from './Section';
 
 const fieldClass =
@@ -32,28 +25,6 @@ const KINDS: { value: TimelineKind | ''; label: string }[] = [
   { value: 'call', label: 'Calls' },
   { value: 'event', label: 'Automatic events' },
 ];
-
-/** Runs a local-first timeline action; a refused precheck becomes a notice. Returns success. */
-function useAction() {
-  const { session } = useSession();
-  const { notices } = useRuntime();
-  const [busy, setBusy] = useState(false);
-  const run = async (type: string, action: (ctx: MutationContext) => Promise<unknown>): Promise<boolean> => {
-    const ctx = session.mutationContext();
-    if (!ctx) return false;
-    setBusy(true);
-    try {
-      await action(ctx);
-      return true;
-    } catch (e) {
-      notices.push({ kind: 'error', text: actionErrorText(type, e) });
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, run };
-}
 
 function AddNote({ contactId }: { contactId: string }) {
   const id = useId();

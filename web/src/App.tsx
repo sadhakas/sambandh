@@ -4,7 +4,8 @@ import type { AppRuntime } from '@/runtime';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
 import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen } from '@/screens/contacts';
-import { LevelsScreen, RemindersScreen } from '@/screens/Placeholders';
+import { LevelsScreen } from '@/screens/Placeholders';
+import { RemindersScreen } from '@/screens/reminders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV

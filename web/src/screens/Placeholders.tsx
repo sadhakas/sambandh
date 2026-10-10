@@ -11,28 +11,6 @@ function Screen({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function useCount(sql: string, orgId: string | null, poolId: string | null): number | undefined {
-  const query = useCallback(
-    (db: LocalDb) =>
-      orgId ? db.query<{ n: number }>(sql, [orgId, poolId, poolId]).then((r) => r[0]?.n ?? 0) : Promise.resolve(0),
-    [sql, orgId, poolId],
-  );
-  return useLocalQuery(query).data;
-}
-
-const IN_POOL = 'AND (? IS NULL OR EXISTS (SELECT 1 FROM contact_pools cp WHERE cp.contact_id = c.id AND cp.pool_id = ?))';
-
-/** Replaced by the reminder views (C2-08). */
-export function RemindersScreen() {
-  const { org, pool } = useScope();
-  const n = useCount(
-    `SELECT count(*) AS n FROM reminders r JOIN contacts c ON c.id = r.contact_id WHERE r.org_id = ? AND r.done = 0 ${IN_POOL}`,
-    org?.id ?? null,
-    pool?.id ?? null,
-  );
-  return <Screen title="Reminders">{n === undefined ? 'Loading…' : `${n} open ${n === 1 ? 'reminder' : 'reminders'}`}</Screen>;
-}
-
 /** Replaced by the level board (C2-09). */
 export function LevelsScreen() {
   const { org } = useScope();

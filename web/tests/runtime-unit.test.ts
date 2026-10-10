@@ -137,6 +137,9 @@ describe('Notices', () => {
   it('describes a refused edit with its action, contact and reason', () => {
     const m = { id: 'm', org_id: ORG1, type: 'add_note', contact_id: 'c', reason: 'contact_archived' };
     expect(rejectedText(m, 'Asha Rao')).toBe('Note for Asha Rao was not saved: the contact is archived.');
+    expect(rejectedText({ ...m, type: 'assign_reminder', reason: 'invalid_assignee' }, 'Asha Rao')).toBe(
+      'Reminder assignment for Asha Rao was not saved: that person cannot see this contact.',
+    );
     expect(rejectedText({ ...m, type: 'something_new', reason: 'error_23505' }, null)).toBe(
       'Change was not saved: the server refused it.',
     );
