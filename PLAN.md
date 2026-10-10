@@ -31,7 +31,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C1-08 Realtime and connectivity (§8.2): subscribe to private org topics, trigger pull on events, reconnect handling, online/offline state. Done when: change by one client appears in another within a stated time in a test.
 - [x] C1-09 Version gate and updates (§9.1–9.3): `check_version` at start and foreground, forced-update state, version headers, outbox kept and migrated across local schema upgrades, service worker update hook. Done when: below-minimum client blocks sync and keeps queued edits.
 - [x] C1-10 Lease (§8.5 data part): record last successful sync per account, 14-day expiry locks and wipes that account's local data until reconnect. Done when: tested with a faked clock.
-- [ ] C1-11 Matching engine (§3.8): E.164 normalisation with the org default country, client-side unified view across pools and the account's orgs, per-user marks applied (not same person, ignore value), "All orgs" search, never across accounts. Done when: tests for pool, cross-org, marks and cross-account isolation.
+- [x] C1-11 Matching engine (§3.8): E.164 normalisation with the org default country, client-side unified view across pools and the account's orgs, per-user marks applied (not same person, ignore value), "All orgs" search, never across accounts. Done when: tests for pool, cross-org, marks and cross-account isolation.
 - [ ] C1-12 Integration suite and perf: scripted two-device scenarios against the real backend, 10,000-contact initial sync and search within budget. Write `docs/CLIENT-ARCH.md` (module map, data flow, how to add an entity). Done when: suite is green and the doc exists.
 
 ## Phase C2: core screens (each gets a Playwright flow test)
