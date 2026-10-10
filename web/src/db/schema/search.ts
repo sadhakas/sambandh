@@ -32,22 +32,34 @@ const PHONE_HITS = `SELECT c.rid, -1e9 AS score FROM phone_digits d
   JOIN contacts c ON c.id = p.contact_id
   WHERE phone_digits MATCH :phone`;
 
+/**
+ * Subquery yielding `(rid, score)` per matching contact, lower score first; null when the
+ * text has nothing to search for.
+ */
+export function searchHits(text: string): { sql: string; params: Record<string, string> } | null {
+  const match = matchQuery(text);
+  const phone = phoneQuery(text);
+  const hits = [match && TEXT_HITS, phone && PHONE_HITS].filter(Boolean).join(' UNION ALL ');
+  if (!hits) return null;
+  return {
+    sql: `SELECT rid, min(score) AS score FROM (${hits}) GROUP BY rid`,
+    params: { ...(match ? { ':match': match } : {}), ...(phone ? { ':phone': phone } : {}) },
+  };
+}
+
 /** Local full-text search over name, address, phones, emails and tags (§3.6, §8.1). */
 export async function searchContacts(db: LocalDbOps, opts: SearchOptions): Promise<SearchHit[]> {
-  const match = matchQuery(opts.text);
-  const phone = phoneQuery(opts.text);
-  const hits = [match && TEXT_HITS, phone && PHONE_HITS].filter(Boolean).join(' UNION ALL ');
+  const hits = searchHits(opts.text);
   if (!hits) return [];
   return db.query<SearchHit>(
     `SELECT c.id, c.org_id, c.full_name
-     FROM (SELECT rid, min(score) AS score FROM (${hits}) GROUP BY rid) h
+     FROM (${hits.sql}) h
      JOIN contacts c ON c.rid = h.rid
      WHERE (:org IS NULL OR c.org_id = :org) AND (:archived OR c.archived = 0)
      ORDER BY h.score, c.full_name
      LIMIT :limit`,
     {
-      ...(match ? { ':match': match } : {}),
-      ...(phone ? { ':phone': phone } : {}),
+      ...hits.params,
       ':org': opts.orgId,
       ':archived': opts.includeArchived ? 1 : 0,
       ':limit': opts.limit ?? 50,

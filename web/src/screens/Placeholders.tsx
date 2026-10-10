@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import type { LocalDb } from '@/db/local';
 import { useLocalQuery, useScope } from '@/shell';
 
@@ -22,11 +23,22 @@ function useCount(sql: string, orgId: string | null, poolId: string | null): num
 
 const IN_POOL = 'AND (? IS NULL OR EXISTS (SELECT 1 FROM contact_pools cp WHERE cp.contact_id = c.id AND cp.pool_id = ?))';
 
-/** Replaced by the contact list (C2-04). */
-export function ContactsScreen() {
-  const { org, pool } = useScope();
-  const n = useCount(`SELECT count(*) AS n FROM contacts c WHERE c.org_id = ? AND c.archived = 0 ${IN_POOL}`, org?.id ?? null, pool?.id ?? null);
-  return <Screen title="Contacts">{n === undefined ? 'Loading…' : <span data-testid="contact-count">{n} {n === 1 ? 'contact' : 'contacts'}</span>}</Screen>;
+/** Replaced by the contact detail screen (C2-05). */
+export function ContactDetailScreen() {
+  const { contactId = '' } = useParams();
+  const query = useCallback(
+    (db: LocalDb) => db.query<{ full_name: string }>('SELECT full_name FROM contacts WHERE id = ?', [contactId]),
+    [contactId],
+  );
+  const { data } = useLocalQuery(query);
+  return (
+    <Screen title={data?.[0]?.full_name ?? 'Contact'}>
+      {data !== undefined && data.length === 0 && <p>This contact is not on this device.</p>}
+      <Link to="/contacts" className="underline">
+        Back to contacts
+      </Link>
+    </Screen>
+  );
 }
 
 /** Replaced by the reminder views (C2-08). */

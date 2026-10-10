@@ -20,11 +20,12 @@ modules listed above it in this table.
 | `sync/` | protocol parsing, transport, pull engine, outbox and push engine, runner, live sync (realtime, network, polling) | `accountSync`, `PullEngine`, `PushEngine`, `SyncRunner`, `LiveSync`, `enqueue` |
 | `mutations/` | typed local-first actions (the 21 `sync_push` types): prechecks, local row effects, outbox entry, in one transaction | `createContact`, `addNote`, `createReminder`, …, `MutationError` |
 | `matching/` | E.164/email normalisation mirroring the server, direct matches, unified contact view, All-orgs search, match marks (online RPC) | `findMatches`, `unifiedContact`, `searchAllOrgs`, `MatchMarks` |
+| `contacts/` | contact list reads (§3.6): `listContacts` (one org, optional pool, FTS search plus level, tag, flag, field group and typed field-value filters, level, first phone and last contacted per row), `loadFilterChoices`, filters to and from URL params, `lastContactedText`, `HAS_VALUE` (what counts as a custom value) | `listContacts`, `loadFilterChoices`, `ContactFilter` |
 | `version/` | version gate (`check_version`, forced update persisted per build), service-worker updates, foreground watching | `VersionGate`, `watchVersion`, `ServiceWorkerUpdates` |
 | `lease/` | 14-day lease per account (§8.5): lock then wipe an expired account's local db | `AccountLease`, `LeaseGuard` |
 | `runtime/` | app shell state outside React: `AppRuntime` (account list, active `AccountSession`, version gate, SW updates, lease guard, foreground), `AccountSession` (tab lock, lease check, db, sync, notices from sync events, data-changed `version`, per-account org/pool selection), `Notices`, `loadOrgs`; `browser.ts` wires the real browser deps | `AppRuntime`, `AccountSession`, `Notices`, `loadOrgs` |
 | `shell/` | React shell: `RuntimeProvider` and hooks (`useApp`, `useSession`, `useLocalQuery`, `useScope`), gate screens (update required, locked, other tab; signed out redirects to `/signin`), account switcher (switch, add, sign out through `AppRuntime.signOut`), layout with org/pool switcher, sync indicator, notice region, error boundary | `AppShell`, `useLocalQuery`, `useScope` |
-| `screens/`, `components/`, `App.tsx`, `dev/` | screens (C2 onward; `Placeholders.tsx` until C2-04/08/09), shadcn components, routes; `dev/` is the dev-only LocalDb harness. `screens/auth/`: `SignInController` (sign-in, sign-up, reset and link state outside React, over `SignInFlow`), `/signin` (also "Add account") and `/auth/callback` | |
+| `screens/`, `components/`, `App.tsx`, `dev/` | screens (C2 onward; `Placeholders.tsx` until C2-05/08/09), shadcn components and `VirtualList` (window-scrolled, fixed row height, arrow/Home/End keys), routes; `dev/` is the dev-only LocalDb harness. `screens/auth/`: `SignInController` (sign-in, sign-up, reset and link state outside React, over `SignInFlow`), `/signin` (also "Add account") and `/auth/callback` | |
 
 Screens read through `useLocalQuery(query)` (a stable callback; re-run whenever the session's
 `version` bumps: page applied, sync finished, edit queued) and write through the mutation API
@@ -101,6 +102,8 @@ names are `acct-<userId>`. Nothing reads across accounts, including matching.
 - `sync-perf.test.ts`: 10,000 imported contacts (~55,000 changes) initial sync under 90 s with the
   production page size (measured ~31 s), searches under 50 ms, matches of 100 contacts under 200 ms.
 - `local-search-bench.test.ts`: local load and search budget without the network.
+- `contact-list-bench.test.ts`: the whole contact list of a 10,000-contact org under 400 ms per
+  filter (measured ~135 ms unfiltered, under 60 ms filtered); the screen renders only visible rows.
 - `live.test.ts`: a change on one device appears on another within 3 s.
 - Playwright (`web/e2e`, part of `npm run check` since C2-01) covers the browser OPFS driver and
   the screens against the real backend. `e2e/world.ts` seeds users with the service role and puts a

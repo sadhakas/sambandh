@@ -13,4 +13,4 @@ export function migrateLocalSchema(db: LocalDb): Promise<number> {
 
 export { LOCAL_ONLY_TABLES, LOCAL_TABLES, localTable, type LocalTable, type Source } from './entities';
 export { deleteStatement, localUpsertStatement, toLocalRow, upsertStatement, type ServerRow } from './rows';
-export { matchQuery, phoneQuery, searchContacts, type SearchHit, type SearchOptions } from './search';
+export { matchQuery, phoneQuery, searchContacts, searchHits, type SearchHit, type SearchOptions } from './search';
