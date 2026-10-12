@@ -122,7 +122,25 @@ const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, strin
   invalid_order: 'the levels changed meanwhile, try again',
   invalid_target_level: 'the level to move contacts to no longer exists',
   level_in_use: 'contacts still have this level, choose where to move them or clear it',
+  invalid_level: 'the level no longer exists',
+  invalid_field: 'the field no longer exists',
+  invalid_value: 'the value does not fit the field',
+  field_archived: 'the field is archived',
+  batch_too_large: 'too many contacts at once',
 };
+
+const IMPORT_REASONS: Record<string, string> = {
+  duplicate: 'matches a contact already in the organisation',
+  invalid_level: 'the level no longer exists',
+  invalid_field: 'a field no longer exists',
+  invalid_value: 'a value does not fit its field',
+  field_archived: 'a field is archived',
+};
+
+/** Why the server skipped or refused one import row (§5.3, §5.5). */
+export function importReasonText(reason: string | null): string {
+  return reason ? (IMPORT_REASONS[reason] ?? 'the server refused the row') : 'the server refused the row';
+}
 
 /** Why the server refused one email of an invite batch (§1.6). */
 export function inviteRefusalText(code: AdminErrorCode): string {

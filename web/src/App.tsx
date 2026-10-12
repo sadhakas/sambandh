@@ -15,7 +15,7 @@ import {
 } from '@/screens/admin';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
-import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen } from '@/screens/contacts';
+import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen, ImportScreen } from '@/screens/contacts';
 import { LevelsScreen } from '@/screens/levels';
 import { RemindersScreen } from '@/screens/reminders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
@@ -49,6 +49,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <Route index element={<Navigate to="/contacts" replace />} />
                 <Route path="contacts" element={<ContactListScreen />} />
                 <Route path="contacts/new" element={<ContactNewScreen />} />
+                <Route path="contacts/import" element={<ImportScreen />} />
                 <Route path="contacts/:contactId" element={<ContactDetailScreen />} />
                 <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
                 <Route path="reminders" element={<RemindersScreen />} />

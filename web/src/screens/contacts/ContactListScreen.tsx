@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ListChecks, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/VirtualList';
@@ -19,6 +19,7 @@ import { BlankState, LoadingState } from '@/components/BlankState';
 import type { LocalDb } from '@/db/local';
 import { contactsBlank, scopeAccess } from '@/runtime';
 import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
+import { BulkEditPanel } from './BulkEditPanel';
 import { ContactFilters } from './ContactFilters';
 
 const ROW_HEIGHT = 64;
@@ -42,6 +43,33 @@ function ContactRow({ row, now }: { row: ContactListRow; now: Date }) {
     </Link>
   );
 }
+
+/** A row in select mode (§5.4): the whole row toggles, by pointer or by Space and Enter. */
+function SelectRow({ row, selected, onToggle }: { row: ContactListRow; selected: boolean; onToggle: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={selected}
+      onClick={() => onToggle(row.id)}
+      className="flex h-full w-full items-center gap-3 border-b border-border px-4 text-left hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2"
+    >
+      <span
+        aria-hidden
+        className={`flex size-5 shrink-0 items-center justify-center rounded border ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-neutral-400'}`}
+      >
+        {selected && <Check className="size-3.5" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium">{row.full_name}</span>
+        {row.phone && <span className="block truncate text-sm text-neutral-600">{row.phone}</span>}
+      </span>
+    </button>
+  );
+}
+
+const linkButton =
+  'inline-flex h-9 shrink-0 items-center gap-1.5 self-center rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
 
 /** §3.6: the current org's contacts from the local db, searched and filtered, virtualised. */
 export function ContactListScreen() {
@@ -69,6 +97,31 @@ export function ContactListScreen() {
     }
     lastOrg.current = orgId;
   }, [orgId, setParams]);
+
+  // Bulk selection (§5.4) holds contact ids; it survives filtering so a list can be built up.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const toggle = useCallback(
+    (id: string) =>
+      setSelected((s) => {
+        const next = new Set(s);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    [],
+  );
+  const stopSelecting = () => {
+    setSelecting(false);
+    setBulkOpen(false);
+    setSelected(new Set());
+  };
+  // Another org: its contacts were not selected (adjusted while rendering, not in an effect).
+  const [selectionOrg, setSelectionOrg] = useState(orgId);
+  if (selectionOrg !== orgId) {
+    setSelectionOrg(orgId);
+    stopSelecting();
+  }
 
   const [showFilters, setShowFilters] = useState(() => activeFilterCount(filter) > 0);
   const filtersOn = activeFilterCount(filter);
@@ -116,15 +169,46 @@ export function ContactListScreen() {
             </span>
           )}
           {canAdd && (
-            <Link
-              to="/contacts/new"
-              className="ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 self-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <Plus aria-hidden className="size-4" />
-              Add contact
-            </Link>
+            <div className="ml-auto flex flex-wrap justify-end gap-2">
+              <Link to="/contacts/import" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                <Upload aria-hidden className="size-4" />
+                <span className="sr-only sm:not-sr-only">Import</span>
+              </Link>
+              <Button variant="outline" size="sm" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                <ListChecks aria-hidden className="size-4 sm:mr-1.5" />
+                <span className="sr-only sm:not-sr-only">Select</span>
+              </Button>
+              <Link to="/contacts/new" className={`${linkButton} bg-primary text-primary-foreground hover:opacity-90`}>
+                <Plus aria-hidden className="size-4" />
+                Add contact
+              </Link>
+            </div>
           )}
         </div>
+        {selecting && !bulkOpen && (
+          <div role="toolbar" aria-label="Selection" className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 p-2 text-sm">
+            <span data-testid="selected-count" role="status" className="font-medium">
+              {selected.size} selected
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!rows || rows.length === 0}
+              onClick={() => setSelected((s) => new Set([...s, ...(rows ?? []).map((r) => r.id)]))}
+            >
+              Select all {rows?.length ?? 0} shown
+            </Button>
+            <Button variant="outline" size="sm" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
+              Clear
+            </Button>
+            <Button size="sm" className="ml-auto" disabled={selected.size === 0} onClick={() => setBulkOpen(true)}>
+              Change selected
+            </Button>
+            <Button variant="outline" size="sm" onClick={stopSelecting}>
+              Done
+            </Button>
+          </div>
+        )}
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" />
@@ -163,14 +247,21 @@ export function ContactListScreen() {
           </div>
         )}
       </div>
-      {!org ? (
-        <NoOrgState />
+      {bulkOpen ? (
+        <BulkEditPanel
+          orgId={org.id}
+          selected={selected}
+          onClose={(done) => (done ? stopSelecting() : setBulkOpen(false))}
+        />
       ) : rows === undefined ? (
         <LoadingState>Loading contacts…</LoadingState>
       ) : rows.length === 0 ? (
         <BlankState blank={contactsBlank(access, { narrowed, downloading: download.downloading, poolChosen: pool !== null })} />
       ) : (
-        <VirtualList items={rows} rowHeight={ROW_HEIGHT} label="Contacts" getKey={(r) => r.id} renderRow={(r) => <ContactRow row={r} now={now} />} />
+        <VirtualList items={rows} rowHeight={ROW_HEIGHT} label="Contacts" getKey={(r) => r.id} renderRow={(r) =>
+            selecting ? <SelectRow row={r} selected={selected.has(r.id)} onToggle={toggle} /> : <ContactRow row={r} now={now} />
+          }
+        />
       )}
     </section>
   );

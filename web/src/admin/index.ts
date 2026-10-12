@@ -9,6 +9,7 @@ export {
   type PoolRoleChoice,
   type PoolRoleGrant,
 } from './api';
+export type { ContactBulkApi } from './bulkApi';
 export { parseEmailList, type EmailList } from './emails';
 export { AdminError, adminError, messageCode, type AdminErrorCode } from './errors';
 export {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { contactBulkApi, type ContactBulkApi } from './bulkApi';
 import { AdminError, adminError, messageCode, type AdminErrorCode } from './errors';
 import { parseInvites, type InviteEntry, type InviteRoleChoice } from './invites';
 import { checkName, orgSettingsApi, type OrgSettingsApi, type Rpc } from './settingsApi';
@@ -44,7 +45,7 @@ export interface PoolChanges {
  * Org administration (§1.4, §1.6, §1.7, §1.12, §2.2, §2.4). These are online RPCs, not
  * pushable mutations; the database decides who may call them.
  */
-export interface AdminApi extends OrgSettingsApi {
+export interface AdminApi extends OrgSettingsApi, ContactBulkApi {
   listInvites(orgId: string): Promise<InviteEntry[]>;
   /** One invite per email, sent in batches; per-email refusals are results, not errors. */
   invite(request: InviteRequest): Promise<InviteResult[]>;
@@ -94,6 +95,7 @@ export function supabaseAdmin(client: SupabaseClient): AdminApi {
 
   return {
     ...orgSettingsApi(rpc),
+    ...contactBulkApi(rpc),
     async listInvites(orgId) {
       return parseInvites(await rpc('list_invites', { p_org_id: orgId }));
     },

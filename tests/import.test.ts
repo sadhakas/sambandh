@@ -347,6 +347,58 @@ describe('import_contacts', () => {
     expect(r.data).toMatchObject({ created: 1, invalid: 3 });
   });
 
+  it('imports a level and custom field values with the one imported event and no field edit events', async () => {
+    const fx = await fixtures();
+    const level = randomUUID();
+    const text = randomUUID();
+    const select = randomUUID();
+    const option = randomUUID();
+    must(await fx.clients.owner.rpc('create_level', { p_id: level, p_org_id: fx.orgA, p_name: `Lead ${unique()}` }));
+    must(await fx.clients.owner.rpc('create_field', { p_id: text, p_org_id: fx.orgA, p_name: `Notes ${unique()}`, p_type: 'text' }));
+    must(await fx.clients.owner.rpc('create_field', {
+      p_id: select, p_org_id: fx.orgA, p_name: `Kind ${unique()}`, p_type: 'select', p_options: [{ id: option, label: 'Vendor' }],
+    }));
+    const batch = randomUUID();
+    const row = rowOf('With fields', {
+      level_id: level,
+      fields: [{ field_id: text, value: 'met at fair' }, { field_id: select, value: option }],
+    });
+    const r = must(await fx.clients.poolEditor.rpc('import_contacts', { p_batch_id: batch, p_pool_id: fx.poolA1, p_rows: [row] }));
+    expect(r.data).toMatchObject({ created: 1, invalid: 0 });
+    const c = await admin().from('contacts').select('level_id').eq('id', row.id).single();
+    expect(c.data?.level_id).toBe(level);
+    const values = (await admin().from('contact_field_values').select('field_id, value').eq('contact_id', row.id)).data ?? [];
+    expect(Object.fromEntries(values.map((v) => [v.field_id as string, v.value]))).toEqual({ [text]: 'met at fair', [select]: option });
+    const events = (await admin().from('timeline_entries').select('event_type, bulk_operation_id').eq('contact_id', row.id)).data ?? [];
+    expect(events).toEqual([{ event_type: 'imported', bulk_operation_id: batch }]);
+  });
+
+  it('reports a row with a refused level or field value as invalid with its reason and creates nothing for it', async () => {
+    const fx = await fixtures();
+    const number = randomUUID();
+    const archived = randomUUID();
+    const otherLevel = randomUUID();
+    must(await fx.clients.owner.rpc('create_field', { p_id: number, p_org_id: fx.orgA, p_name: `Age ${unique()}`, p_type: 'number' }));
+    must(await fx.clients.owner.rpc('create_field', { p_id: archived, p_org_id: fx.orgA, p_name: `Old ${unique()}`, p_type: 'text' }));
+    must(await fx.clients.owner.rpc('set_field_archived', { p_field_id: archived, p_archived: true }));
+    must(await admin().from('levels').insert({ id: otherLevel, org_id: fx.orgB, name: `B ${unique()}`, position: 999 }));
+    onTestFinished(async () => { must(await admin().from('levels').delete().eq('id', otherLevel)); });
+    const rows = [
+      rowOf('Bad level', { level_id: otherLevel }),
+      rowOf('Bad number', { fields: [{ field_id: number, value: 'ten' }] }),
+      rowOf('Archived field', { fields: [{ field_id: archived, value: 'x' }] }),
+      rowOf('Unknown field', { fields: [{ field_id: randomUUID(), value: 'x' }] }),
+      rowOf('Good number', { fields: [{ field_id: number, value: 10 }] }),
+    ];
+    const r = must(await fx.clients.poolEditor.rpc('import_contacts', { p_batch_id: randomUUID(), p_pool_id: fx.poolA1, p_rows: rows }));
+    expect(r.data).toMatchObject({ created: 1, invalid: 4 });
+    const report = (r.data as { rows: { status: string; reason: string | null }[] }).rows;
+    expect(report.map((x) => x.reason)).toEqual(['invalid_level', 'invalid_value', 'field_archived', 'invalid_field', null]);
+    for (const row of rows.slice(0, 4)) expect(await countByName(fx.orgA, row.full_name)).toBe(0);
+    const stored = await admin().from('contact_field_values').select('value').eq('contact_id', rows[4]!.id).single();
+    expect(stored.data?.value).toBe(10);
+  });
+
   it('rejects archived pools, cross-org pools, oversize and non-array batches', async () => {
     const fx = await fixtures();
     const pool = randomUUID();
