@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Bell, Building2, Layers, Users } from 'lucide-react';
+import { Bell, Building2, Globe, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from './context';
 import { AccountSwitcher } from './AccountSwitcher';
@@ -14,10 +14,14 @@ const NAV = [
   { to: '/org', label: 'Organisation', icon: Building2 },
 ];
 
+/** Shown only to the account the server named global admin (§1.10); the database guards the calls. */
+const PLATFORM = { to: '/platform', label: 'Platform', icon: Globe };
+
 /** Mobile first: header and bottom tabs on phones, a side bar from `md` up. */
 export function Layout() {
-  const { session } = useSession();
+  const { session, state } = useSession();
   const { pathname } = useLocation();
+  const nav = state.globalAdmin ? [...NAV, PLATFORM] : NAV;
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <nav
@@ -26,7 +30,7 @@ export function Layout() {
       >
         <p className="hidden px-4 py-4 text-lg font-semibold md:block">Sambandh</p>
         <ul className="flex md:flex-col md:gap-1 md:px-2">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {nav.map(({ to, label, icon: Icon }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}

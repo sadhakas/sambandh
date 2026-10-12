@@ -127,6 +127,10 @@ const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, strin
   invalid_value: 'the value does not fit the field',
   field_archived: 'the field is archived',
   batch_too_large: 'too many contacts at once',
+  org_not_found: 'the organisation no longer exists',
+  not_promotable: 'only org admins can be made owners',
+  id_in_use: 'it was already saved under another name, reload and try again',
+  invalid_input: 'a value is missing or not valid',
 };
 
 const IMPORT_REASONS: Record<string, string> = {

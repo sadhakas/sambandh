@@ -115,6 +115,66 @@ describe('global admin RPCs', () => {
   });
 });
 
+describe('global_admin_orgs (console listing, §1.10)', () => {
+  describeMatrix(
+    'global_admin_orgs',
+    { ...Object.fromEntries(FIXTURE_NAMES.map((n) => [n, false])), globalAdmin: true } as never,
+    async (c) => {
+      const { error } = await c.rpc('global_admin_orgs', { p_search: '', p_limit: 1 });
+      return error === null;
+    },
+  );
+
+  it('lists an org with its owners and admins and its creator invites, never plain members or pools', async () => {
+    const fx = await fixtures();
+    const ga = fx.clients.globalAdmin;
+    const tag = randomUUID().slice(0, 8);
+    const orgId = randomUUID();
+    expect((await ga.rpc('create_org', { p_id: orgId, p_name: `Console ${tag}` })).error).toBeNull();
+    const inviteId = randomUUID();
+    const email = `creator-${tag}@example.test`;
+    expect((await ga.rpc('invite_org_creator', { p_id: inviteId, p_org_id: orgId, p_email: email })).error).toBeNull();
+    const [owner, admin, member] = await Promise.all([createUser('ga-o'), createUser('ga-a'), createUser('ga-m')]);
+    const { error } = await adminClient().from('org_members').insert([
+      { org_id: orgId, user_id: owner.id, role: 'owner' },
+      { org_id: orgId, user_id: admin.id, role: 'admin' },
+      { org_id: orgId, user_id: member.id, role: 'member' },
+    ]);
+    expect(error).toBeNull();
+    const { data, error: listError } = await ga.rpc('global_admin_orgs', { p_search: tag, p_limit: 50 });
+    expect(listError).toBeNull();
+    expect(data).toHaveLength(1);
+    const row = (data as Record<string, unknown>[])[0]!;
+    expect(Object.keys(row).sort()).toEqual(['admins', 'created_at', 'creator_invites', 'id', 'name']);
+    expect(row.id).toBe(orgId);
+    expect(row.name).toBe(`Console ${tag}`);
+    expect(row.admins).toEqual([
+      { user_id: owner.id, email: owner.email, role: 'owner' },
+      { user_id: admin.id, email: admin.email, role: 'admin' },
+    ]);
+    const invites = row.creator_invites as Record<string, unknown>[];
+    expect(invites.map((i) => [i.id, i.email, i.status])).toEqual([[inviteId, email, 'pending']]);
+  });
+
+  it('reports a lapsed creator invite as expired, matches the name literally, and caps the page', async () => {
+    const fx = await fixtures();
+    const ga = fx.clients.globalAdmin;
+    const tag = randomUUID().slice(0, 8);
+    const orgId = randomUUID();
+    await ga.rpc('create_org', { p_id: orgId, p_name: `100%_${tag}` });
+    const inviteId = randomUUID();
+    await ga.rpc('invite_org_creator', { p_id: inviteId, p_org_id: orgId, p_email: `late-${tag}@example.test` });
+    await adminClient().from('invites').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('id', inviteId);
+    const found = await ga.rpc('global_admin_orgs', { p_search: `0%_${tag}`, p_limit: 5 });
+    expect((found.data as { creator_invites: { status: string }[] }[]).map((r) => r.creator_invites[0]?.status)).toEqual(['expired']);
+    const literal = await ga.rpc('global_admin_orgs', { p_search: `1__%${tag}`, p_limit: 5 });
+    expect(literal.data).toEqual([]);
+    expect((await ga.rpc('global_admin_orgs', { p_search: '', p_limit: 2 })).data).toHaveLength(2);
+    expect((await ga.rpc('global_admin_orgs', { p_search: '', p_limit: 201 })).error).not.toBeNull();
+    expect((await ga.rpc('global_admin_orgs', { p_search: '', p_limit: 0 })).error).not.toBeNull();
+  });
+});
+
 describe('global admin has no implicit org data access', () => {
   const tables = ['orgs', 'org_members', 'pools', 'pool_members', 'invites'] as const;
   for (const table of tables) {

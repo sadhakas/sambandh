@@ -4526,6 +4526,40 @@ export interface paths {
       };
     };
   };
+  "/rpc/global_admin_orgs": {
+    get: {
+      parameters: {
+        query: {
+          p_search: string;
+          p_limit: number;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: int32 */
+            p_limit: number;
+            /** Format: text */
+            p_search: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/sync_protocol_supported": {
     get: {
       parameters: {

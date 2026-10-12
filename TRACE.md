@@ -25,7 +25,7 @@ A row with `-` as file is not covered by a server-side test; the third column sa
 | 1.7 | tests/invites.test.ts | create_invites (bulk); list_invites; pre-assigns pool roles, validates them against the org |
 | 1.8 | tests/invite-accept.test.ts | shows inviter, org and role, and does not consume the token; reports wrong_email without leaking org or inviter; rejects the wrong account and leaves the invite pending; rejects anon; adds the member with the invited role and pre-assigned pool roles; concurrent accepts apply once |
 | 1.9 | - | client-only: account switcher, per-account local DB. Server side has no cross-account matching endpoint (3.8) |
-| 1.10 | tests/global-admin.test.ts | global admin RPCs; create_org is idempotent; invite_org_creator lowercases |
+| 1.10 | tests/global-admin.test.ts | global admin RPCs; create_org is idempotent; invite_org_creator lowercases; lists an org with its owners and admins and its creator invites, never plain members or pools |
 | 1.11 | tests/invite-accept.test.ts | reports unverified_email for a session whose email is not confirmed |
 | 1.11 | tests/closed-signup.test.ts | requires email confirmation before a session exists; first sign-in link confirms the email |
 | 1.11 | tests/rate-limits.test.ts | limits resends per invite to 5 sends per hour; limits an actor to 200 sends per org per hour; declares per-IP auth limits; declares a minimum interval between emails. Auth-level per-IP/per-email limits are config only (config.toml), not exercised at runtime; the 6-digit code plus link mail content is Supabase template config |

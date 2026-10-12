@@ -89,6 +89,7 @@ const FUNCTIONS: Record<string, { kind: 'rpc' | 'helper'; anon?: true }> = {
   delete_timeline_entry: { kind: 'rpc' },
   edit_timeline_entry: { kind: 'rpc' },
   get_invite: { kind: 'rpc' },
+  global_admin_orgs: { kind: 'rpc' },
   import_contacts: { kind: 'rpc' },
   invite_org_creator: { kind: 'rpc' },
   is_global_admin: { kind: 'helper' },

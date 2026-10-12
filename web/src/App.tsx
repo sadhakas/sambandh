@@ -17,6 +17,7 @@ import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
 import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen, ImportScreen, PhoneImportScreen } from '@/screens/contacts';
 import { LevelsScreen } from '@/screens/levels';
+import { PlatformScreen } from '@/screens/platform';
 import { RemindersScreen } from '@/screens/reminders';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
@@ -55,6 +56,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
                 <Route path="reminders" element={<RemindersScreen />} />
                 <Route path="levels" element={<LevelsScreen />} />
+                <Route path="platform" element={<PlatformScreen />} />
                 <Route path="org" element={<AdminScreen />}>
                   <Route index element={<Navigate to="members" replace />} />
                   <Route path="members" element={<MembersTab />} />

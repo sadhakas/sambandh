@@ -28,6 +28,8 @@ import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import { AccountLease, LEASE_MS } from '@/lease';
 import { MutationError } from '@/mutations';
+import type { PlatformApi } from '@/platform';
+import { readGlobalAdmin } from '@/runtime/globalAdmin';
 import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/sync';
 import { VersionGate } from '@/version';
 
@@ -488,6 +490,52 @@ describe('AppRuntime', () => {
     expect(sync.live.request).toHaveBeenCalledTimes(1);
     expect(session.state.live.lastSyncAt).toBe('after-change');
     expect(session.state.version).toBeGreaterThan(version);
+  });
+
+  it('asks once per session after a sync whether the account is the global admin, and remembers it per account', async () => {
+    const store = memoryKv();
+    const first = track(setup({ store }));
+    first.runtime.start();
+    const session = await ready(first.runtime);
+    expect(session.state.globalAdmin).toBe(false);
+    const sync = first.syncs.made[0]!;
+    const isGlobalAdmin = vi.fn(async () => true);
+    sync.platform = { isGlobalAdmin } as unknown as PlatformApi;
+    sync.setLive({ lastSyncAt: 'one' });
+    await vi.waitFor(() => expect(session.state.globalAdmin).toBe(true));
+    sync.setLive({ lastSyncAt: 'two' });
+    expect(isGlobalAdmin).toHaveBeenCalledTimes(1);
+    expect(readGlobalAdmin(store, A)).toBe(true);
+    expect(readGlobalAdmin(store, B)).toBe(false);
+    await first.runtime.stop();
+
+    const second = track(setup({ store }));
+    second.runtime.start();
+    const again = await ready(second.runtime);
+    expect(again.state.globalAdmin).toBe(true);
+    const next = second.syncs.made[0]!;
+    const failing = vi.fn(async () => Promise.reject(new AdminError('offline')));
+    next.platform = { isGlobalAdmin: failing } as unknown as PlatformApi;
+    next.setLive({ lastSyncAt: 'one' });
+    await vi.waitFor(() => expect(failing).toHaveBeenCalledTimes(1));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(again.state.globalAdmin).toBe(true);
+    next.platform = { isGlobalAdmin: vi.fn(async () => false) } as unknown as PlatformApi;
+    next.setLive({ lastSyncAt: 'two' });
+    await vi.waitFor(() => expect(again.state.globalAdmin).toBe(false));
+    expect(readGlobalAdmin(store, A)).toBe(false);
+  });
+
+  it('runs console calls online only', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    await expect(session.platformCall((p) => p.listOrgs(''))).rejects.toEqual(new AdminError('offline'));
+    sync.platform = { listOrgs: vi.fn(async () => []) } as unknown as PlatformApi;
+    expect(await session.platformCall((p) => p.listOrgs(''))).toEqual([]);
+    sync.setLive({ network: 'offline' });
+    await expect(session.platformCall((p) => p.listOrgs(''))).rejects.toEqual(new AdminError('offline'));
   });
 
   it('refuses org admin calls offline or without an online stack, and a refused change syncs nothing', async () => {

@@ -4,12 +4,14 @@ import type { KvStore } from '@/auth/kv';
 import type { PhotoTransport } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import type { AccountLease } from '@/lease';
+import type { PlatformApi } from '@/platform';
 import { editableContact, MutationError, type MutationContext } from '@/mutations';
 import type { MatchMarks } from '@/matching';
 import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
 import type { Notices } from './notices';
 import { readFormGroups, writeFormGroups } from './formGroups';
+import { readGlobalAdmin, writeGlobalAdmin } from './globalAdmin';
 import { readPendingCall, writePendingCall, type PendingCall } from './pendingCall';
 import { readSelection, writeSelection, type Selection } from './selection';
 import { accountLockName, type Release, type TabLock } from './tabLock';
@@ -27,6 +29,8 @@ export interface SessionSync {
   photos?: PhotoTransport;
   /** Org administration: invites, members, pools (online RPCs, not pushable). */
   admin?: AdminApi;
+  /** The global admin console (online RPCs, gated by the database). */
+  platform?: PlatformApi;
 }
 
 export type SyncFactory = (accountId: string, db: LocalDb, onSynced: (startedAt: Date) => void) => SessionSync;
@@ -51,6 +55,8 @@ export interface SessionState {
   selection: Selection;
   /** A call to log (§6.3); `waiting` while this tab has not seen the user come back from it. */
   pendingCall: (PendingCall & { waiting: boolean }) | null;
+  /** The server said this account is the global admin (§1.3); shows the console. UX only. */
+  globalAdmin: boolean;
 }
 
 export interface AccountSessionOptions {
@@ -112,6 +118,7 @@ export class AccountSession {
   private unsubs: (() => void)[] = [];
   private readonly progress = new Map<string, Progress>();
   private orgNames = new Map<string, string>();
+  private globalAdminChecked = false;
   private readonly unlistenLease: () => void;
 
   constructor(private readonly opts: AccountSessionOptions) {
@@ -123,6 +130,7 @@ export class AccountSession {
       version: 0,
       selection: readSelection(opts.store, opts.account.id),
       pendingCall: pendingAtStart(opts.store, opts.account.id),
+      globalAdmin: readGlobalAdmin(opts.store, opts.account.id),
     };
     this.unlistenLease = opts.lease.subscribe((id) => {
       if (id === this.accountId) this.set({ locked: this.leaseLocked() });
@@ -250,6 +258,13 @@ export class AccountSession {
     await this.nextSync();
     this.touch();
     return result;
+  }
+
+  /** A global admin console call (§1.10): needs a connection; nothing it returns is synced. */
+  async platformCall<T>(call: (api: PlatformApi) => Promise<T>): Promise<T> {
+    const api = this.sync?.platform;
+    if (!api || this.current.live.network === 'offline') throw new AdminError('offline');
+    return call(api);
   }
 
   /** Chips last chosen on the entry form in an org (§4.3), on this device. */
@@ -395,7 +410,27 @@ export class AccountSession {
       progress: live.syncing ? this.current.progress : null,
       version: synced ? this.current.version + 1 : this.current.version,
     });
-    if (synced) void this.loadOrgNames();
+    if (synced) {
+      void this.loadOrgNames();
+      void this.checkGlobalAdmin();
+    }
+  }
+
+  /** Asks the server once per session, after the first completed sync (so it is online). */
+  private async checkGlobalAdmin(): Promise<void> {
+    const api = this.sync?.platform;
+    if (this.globalAdminChecked || !api) return;
+    this.globalAdminChecked = true;
+    let value: boolean;
+    try {
+      value = await api.isGlobalAdmin();
+    } catch {
+      this.globalAdminChecked = false;
+      return;
+    }
+    if (this.stopped) return;
+    writeGlobalAdmin(this.opts.store, this.accountId, value);
+    if (value !== this.current.globalAdmin) this.set({ globalAdmin: value });
   }
 
   private onPull(e: PullEvent): void {
