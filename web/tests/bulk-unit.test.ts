@@ -262,6 +262,13 @@ describe('import preview', () => {
     expect(copy!.match).toEqual({ kind: 'file', row: 2 });
   });
 
+  it('does not take a row with two spellings of one number for a duplicate of itself', () => {
+    const table = parseCsv('Name,Phone\nRavi,"98450 80002; +91 98450 80002"\nRavi Copy,098450 80002');
+    const p = prepareImport(table, ['full_name', 'phone'], SCHEMA, new Map());
+    expect(p.rows.map((r) => r.match)).toEqual([null, { kind: 'file', row: 2 }]);
+    expect(p.matches).toBe(1);
+  });
+
   it('plans the ready rows in batches with client ids, in the server row shape', () => {
     const table = { headers: ['Name', 'Phone'], rows: [...Array.from({ length: IMPORT_BATCH + 1 }, (_, i) => [`P${i}`, '98450 00000']), ['', '']] };
     const p = prepareImport(table, ['full_name', 'phone'], SCHEMA, new Map());

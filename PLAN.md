@@ -50,7 +50,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C3-01 Org admin: members, invites (single and pasted bulk, role picker, pre-assign pools, status list, resend, revoke), pool management and pool roles.
 - [x] C3-02 Fields, groups and levels admin (stable option ids, archive, move-or-clear on level delete).
 - [x] C3-03 CSV import with column mapping, preview, row validation, duplicate summary with add-existing option (§5.3, §5.5); bulk select and bulk tag, field, level with counts and overwrite confirmation (§5.4).
-- [ ] C3-04 Add from phone via Contact Picker where supported, with the "uploads other people's details" notice; hidden on iOS (§5.1).
+- [x] C3-04 Add from phone via Contact Picker where supported, with the "uploads other people's details" notice; hidden on iOS (§5.1).
 - [ ] C3-05 Global admin console (§1.10): create org, invite creator, promote owner.
 - [ ] C3-06 Archive, restore, purge (owner) and pool archive screens.
 - [ ] C3-07 PWA: manifest, icons, service worker, offline shell, update prompt, install guidance, Web Push subscription flow (`register_push_subscription`).

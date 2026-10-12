@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { LoadingState } from '@/components/BlankState';
@@ -15,23 +15,17 @@ import {
   STANDARD_TARGETS,
   fieldTarget,
   type CsvTable,
-  type ImportPreview,
   type ImportReport,
   type ImportRequest,
   type ImportSetup,
   type ImportTarget,
-  type PreparedRow,
 } from '@/bulk';
 import type { LocalDb } from '@/db/local';
-import { importReasonText } from '@/runtime';
 import { NoOrgState, useLocalQuery, useScope } from '@/shell';
 import { Field, OfflineNote, selectClass } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
+import { AddExistingChoice, fileRows, ImportSummary, plural, PoolPicker, PreviewPanel, UploadNotice } from './ImportParts';
 
-/** Rows listed per section of the preview and the summary; the counts cover them all. */
-const SHOWN = 100;
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 interface LoadedFile {
   name: string;
@@ -139,25 +133,15 @@ function ImportFlow({ setup, startPool }: { setup: ImportSetup; startPool: strin
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  if (report && preview) return <ImportSummary report={report} preview={preview} poolName={poolName} onAgain={again} />;
+  if (report && preview)
+    return (
+      <ImportSummary report={report} preview={preview} poolName={poolName} wording={fileRows} againLabel="Import another file" onAgain={again} />
+    );
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-neutral-600">
-        Importing uploads these people&apos;s details to the organisation. A row with the phone or email of a contact already in the
-        organisation is skipped; existing contacts are never changed.
-      </p>
-      <Field label="Import into pool">
-        {(id) => (
-          <select id={id} className={selectClass} value={poolId} onChange={(e) => setPoolId(e.target.value)}>
-            {setup.pools.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <UploadNotice />
+      <PoolPicker pools={setup.pools} value={poolId} onChange={setPoolId} />
       <Field label="CSV file" hint="The first row names the columns. Comma, semicolon and tab separated files work.">
         {(id, hintId) => (
           <input
@@ -188,11 +172,8 @@ function ImportFlow({ setup, startPool }: { setup: ImportSetup; startPool: strin
       )}
       {preview && (
         <>
-          <PreviewPanel preview={preview} />
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5 size-4" checked={addExisting} onChange={(e) => setAddExisting(e.target.checked)} />
-            <span>Add contacts that already exist to {poolName} (their details stay as they are)</span>
-          </label>
+          <PreviewPanel preview={preview} wording={fileRows} />
+          <AddExistingChoice poolName={poolName} checked={addExisting} onChange={setAddExisting} />
           {!online && <OfflineNote>You are offline. Importing needs a connection.</OfflineNote>}
           <div className="flex flex-wrap gap-2">
             <Button disabled={!online || busy || preview.ready === 0} onClick={() => void startImport()}>
@@ -256,148 +237,5 @@ function MappingTable({
         ))}
       </ul>
     </fieldset>
-  );
-}
-
-function matchText(row: PreparedRow): string {
-  if (row.match?.kind === 'existing') return `Same phone or email as ${row.match.name}`;
-  if (row.match?.kind === 'file') return `Same phone or email as row ${row.match.row}`;
-  return '';
-}
-
-function PreviewPanel({ preview }: { preview: ImportPreview }) {
-  const problems = preview.rows.filter((r) => r.problems.length > 0);
-  const matches = preview.rows.filter((r) => r.problems.length === 0 && r.match);
-  const titleId = useId();
-  return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-base font-semibold">
-        Preview
-      </h2>
-      <p role="status" data-testid="import-counts" className="text-sm">
-        {plural(preview.rows.length, 'row')}: {preview.ready} ready, {plural(preview.withProblems, 'row')} with problems
-        {preview.withProblems > 0 ? ' (left out)' : ''}, {preview.matches} likely already in the organisation.
-      </p>
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full text-left text-sm">
-          <caption className="sr-only">First rows as they will be imported</caption>
-          <thead className="bg-muted/50 text-xs">
-            <tr>
-              <th className="px-2 py-1">Row</th>
-              <th className="px-2 py-1">Name</th>
-              <th className="px-2 py-1">Phones</th>
-              <th className="px-2 py-1">Emails</th>
-            </tr>
-          </thead>
-          <tbody>
-            {preview.rows.slice(0, 5).map((r) => (
-              <tr key={r.row} className="border-t border-border">
-                <td className="px-2 py-1">{r.row}</td>
-                <td className="px-2 py-1">{r.values.fullName}</td>
-                <td className="px-2 py-1">{r.values.phones.join(', ')}</td>
-                <td className="px-2 py-1">{r.values.emails.join(', ')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {problems.length > 0 && (
-        <RowList title="Rows with problems" total={problems.length}>
-          {problems.slice(0, SHOWN).map((r) => (
-            <li key={r.row}>
-              <span className="font-medium">Row {r.row}</span>
-              {r.values.fullName ? ` (${r.values.fullName})` : ''}: {r.problems.join('; ')}.
-            </li>
-          ))}
-        </RowList>
-      )}
-      {matches.length > 0 && (
-        <RowList title="Likely already in the organisation" total={matches.length}>
-          {matches.slice(0, SHOWN).map((r) => (
-            <li key={r.row}>
-              <span className="font-medium">Row {r.row}</span> ({r.values.fullName}): {matchText(r)}.
-            </li>
-          ))}
-        </RowList>
-      )}
-    </section>
-  );
-}
-
-function RowList({ title, total, children }: { title: string; total: number; children: ReactNode }) {
-  const id = useId();
-  return (
-    <div>
-      <h3 id={id} className="text-sm font-medium">
-        {title} ({total})
-      </h3>
-      <ul aria-labelledby={id} className="mt-1 flex flex-col gap-1 text-sm text-neutral-700">
-        {children}
-      </ul>
-      {total > SHOWN && <p className="mt-1 text-xs text-neutral-600">and {total - SHOWN} more</p>}
-    </div>
-  );
-}
-
-function ImportSummary({
-  report,
-  preview,
-  poolName,
-  onAgain,
-}: {
-  report: ImportReport;
-  preview: ImportPreview;
-  poolName: string;
-  onAgain: () => void;
-}) {
-  const skipped = report.rows.filter((r) => r.status === 'skipped');
-  const refused = report.rows.filter((r) => r.status === 'invalid');
-  return (
-    <section aria-label="Import summary" className="flex flex-col gap-3">
-      <ul role="status" data-testid="import-summary" className="flex flex-col gap-1 text-sm">
-        <li>Imported into {poolName}: {plural(report.created, 'contact')}.</li>
-        <li>
-          Skipped as already in the organisation: {report.skipped}
-          {report.addedToPool > 0 ? ` (${report.addedToPool} of them added to ${poolName})` : ''}.
-        </li>
-        {report.invalid > 0 && <li>Refused by the server: {plural(report.invalid, 'row')}.</li>}
-        {preview.withProblems > 0 && <li>Left out with problems: {plural(preview.withProblems, 'row')}.</li>}
-      </ul>
-      {skipped.length > 0 && (
-        <RowList title="Skipped rows" total={skipped.length}>
-          {skipped.slice(0, SHOWN).map((r) => (
-            <li key={r.row}>
-              <span className="font-medium">Row {r.row}</span> ({r.name}): {importReasonText(r.reason)}
-              {r.addedToPool ? `, added to ${poolName}` : ''}.{' '}
-              {r.matchedContactId && (
-                <Link className="underline" to={`/contacts/${r.matchedContactId}`}>
-                  Open the existing contact
-                </Link>
-              )}
-            </li>
-          ))}
-        </RowList>
-      )}
-      {refused.length > 0 && (
-        <RowList title="Refused rows" total={refused.length}>
-          {refused.slice(0, SHOWN).map((r) => (
-            <li key={r.row}>
-              <span className="font-medium">Row {r.row}</span> ({r.name}): {importReasonText(r.reason)}.
-            </li>
-          ))}
-        </RowList>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to="/contacts"
-          className="inline-flex h-10 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Done
-        </Link>
-        <Button variant="outline" onClick={onAgain}>
-          Import another file
-        </Button>
-      </div>
-    </section>
   );
 }

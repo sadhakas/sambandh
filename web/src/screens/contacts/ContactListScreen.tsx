@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, ListChecks, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
+import { Check, ListChecks, Plus, Search, SlidersHorizontal, Smartphone, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/VirtualList';
@@ -15,6 +15,7 @@ import {
   type ContactFilter,
   type ContactListRow,
 } from '@/contacts';
+import { contactPickerSupport } from '@/bulk';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import type { LocalDb } from '@/db/local';
 import { contactsBlank, scopeAccess } from '@/runtime';
@@ -142,6 +143,8 @@ export function ContactListScreen() {
   // UX only (§7.1): creating needs editor or admin in the chosen pool, or in any of the org's pools.
   const access = scopeAccess(org, pool);
   const canAdd = access.canCreateContact;
+  // §0.2: the Contact Picker where the browser has it; never on iPhone or iPad (CSV there).
+  const fromPhone = useMemo(() => contactPickerSupport() === 'available', []);
   const download = useDownload();
   const narrowed = Boolean(filter.text.trim()) || filtersOn > 0;
   const n = rows?.length;
@@ -170,6 +173,12 @@ export function ContactListScreen() {
           )}
           {canAdd && (
             <div className="ml-auto flex flex-wrap justify-end gap-2">
+              {fromPhone && (
+                <Link to="/contacts/from-phone" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                  <Smartphone aria-hidden className="size-4" />
+                  <span className="sr-only sm:not-sr-only">From phone</span>
+                </Link>
+              )}
               <Link to="/contacts/import" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
                 <Upload aria-hidden className="size-4" />
                 <span className="sr-only sm:not-sr-only">Import</span>

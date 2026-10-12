@@ -98,17 +98,19 @@ export async function loadImportSetup(db: LocalDbOps, orgId: string): Promise<Im
   };
 }
 
+export const emptyValues = (): ImportValues => ({
+  fullName: '',
+  address: '',
+  sourceRef: null,
+  phones: [],
+  emails: [],
+  tags: [],
+  levelId: null,
+  fields: [],
+});
+
 function rowValues(cells: readonly string[], mapping: readonly ImportTarget[], schema: ImportSchema) {
-  const values: ImportValues = {
-    fullName: '',
-    address: '',
-    sourceRef: null,
-    phones: [],
-    emails: [],
-    tags: [],
-    levelId: null,
-    fields: [],
-  };
+  const values = emptyValues();
   const problems: string[] = [];
   const names: string[] = [];
   mapping.forEach((target, i) => {
@@ -168,23 +170,25 @@ function matchKeys(values: ImportValues, country: string | null): string[] {
   ].filter((k): k is string => k !== null);
 }
 
-/** Every row of the file read through the mapping, with its problems and likely duplicate. */
-export function prepareImport(
-  table: CsvTable,
-  mapping: readonly ImportTarget[],
-  schema: ImportSchema,
-  index: MatchIndex,
-): ImportPreview {
+/** Rows read from a file or a picker, before their likely duplicates are found. */
+export interface ReadRow {
+  row: number;
+  values: ImportValues;
+  problems: string[];
+}
+
+/** Marks each ready row's likely duplicate: a contact on this device, or an earlier row. */
+export function findMatches(read: readonly ReadRow[], schema: ImportSchema, index: MatchIndex): ImportPreview {
   const seen = new Map<string, number>();
   let ready = 0;
   let matches = 0;
-  const rows = table.rows.map((cells, i): PreparedRow => {
-    const row = i + 2;
-    const { values, problems } = rowValues(cells, mapping, schema);
+  const rows = read.map(({ row, values, problems }): PreparedRow => {
     let match: ImportMatch = null;
     if (problems.length === 0) {
       ready++;
-      for (const k of matchKeys(values, schema.country)) {
+      // Two values of one row that normalise alike do not make it a duplicate of itself.
+      const keys = new Set(matchKeys(values, schema.country));
+      for (const k of keys) {
         const existing = index.get(k);
         const earlier = seen.get(k);
         match ??= existing
@@ -192,11 +196,25 @@ export function prepareImport(
           : earlier !== undefined
             ? { kind: 'file', row: earlier }
             : null;
-        if (!seen.has(k)) seen.set(k, row);
       }
+      for (const k of keys) if (!seen.has(k)) seen.set(k, row);
       if (match) matches++;
     }
     return { row, values, problems, match };
   });
   return { rows, ready, withProblems: rows.length - ready, matches };
+}
+
+/** Every row of the file read through the mapping, with its problems and likely duplicate. */
+export function prepareImport(
+  table: CsvTable,
+  mapping: readonly ImportTarget[],
+  schema: ImportSchema,
+  index: MatchIndex,
+): ImportPreview {
+  return findMatches(
+    table.rows.map((cells, i) => ({ row: i + 2, ...rowValues(cells, mapping, schema) })),
+    schema,
+    index,
+  );
 }

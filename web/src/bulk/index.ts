@@ -10,6 +10,18 @@ export {
   type ImportTarget,
 } from './mapping';
 export {
+  contactPickerSupport,
+  pickPhoneContacts,
+  preparePicked,
+  type ContactsManager,
+  type PickedAddress,
+  type PickedContact,
+  type PickerEnv,
+  type PickerSupport,
+} from './phone';
+export {
+  emptyValues,
+  findMatches,
   loadImportSetup,
   loadMatchIndex,
   MAX_IMPORT_ROWS,
@@ -21,6 +33,7 @@ export {
   type ImportValues,
   type MatchIndex,
   type PreparedRow,
+  type ReadRow,
 } from './prepare';
 export {
   addBatchReport,
