@@ -6,6 +6,8 @@ import {
   noTabLock,
   readSelection,
   actionErrorText,
+  adminErrorText,
+  inviteRefusalText,
   markErrorText,
   photoErrorText,
   readFormGroups,
@@ -18,6 +20,7 @@ import {
   type SessionSync,
   type TabLock,
 } from '@/runtime';
+import { AdminError, type AdminApi } from '@/admin';
 import { AccountManager, authClientFactory, memoryKv, type KvStore } from '@/auth';
 import { writeRegistry } from '@/auth/registry';
 import type { LocalDb, LocalDbDriver } from '@/db/local';
@@ -465,6 +468,50 @@ describe('AppRuntime', () => {
     );
     expect(photoErrorText(new MutationError('contact_archived'))).toBe('The photo was not saved: the contact is archived.');
     expect(saveErrorText(new MutationError('forbidden'))).toBe('The contact was not saved: you do not have permission for this.');
+  });
+
+  it('runs org admin changes online, then waits for a sync before refreshing the screens', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    const api = { listInvites: vi.fn(async () => []), removeMember: vi.fn(async () => undefined) };
+    sync.admin = api as unknown as AdminApi;
+    vi.mocked(sync.live.request).mockImplementation(() => queueMicrotask(() => sync.setLive({ lastSyncAt: 'after-change' })));
+
+    expect(await session.adminCall((a) => a.listInvites(ORG1))).toEqual([]);
+    expect(sync.live.request).not.toHaveBeenCalled();
+
+    const version = session.state.version;
+    await session.adminChange((a) => a.removeMember(ORG1, B));
+    expect(api.removeMember).toHaveBeenCalledWith(ORG1, B);
+    expect(sync.live.request).toHaveBeenCalledTimes(1);
+    expect(session.state.live.lastSyncAt).toBe('after-change');
+    expect(session.state.version).toBeGreaterThan(version);
+  });
+
+  it('refuses org admin calls offline or without an online stack, and a refused change syncs nothing', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    await expect(session.adminCall((a) => a.listInvites(ORG1))).rejects.toEqual(new AdminError('offline'));
+    sync.admin = { removeMember: vi.fn(async () => Promise.reject(new AdminError('last_owner'))) } as unknown as AdminApi;
+    await expect(session.adminChange((a) => a.removeMember(ORG1, B))).rejects.toEqual(new AdminError('last_owner'));
+    expect(sync.live.request).not.toHaveBeenCalled();
+    sync.setLive({ network: 'offline' });
+    await expect(session.adminChange((a) => a.removeMember(ORG1, B))).rejects.toEqual(new AdminError('offline'));
+
+    expect(adminErrorText('Removing the member', new AdminError('offline'))).toBe(
+      'Removing the member needs a connection. Try again when you are online.',
+    );
+    expect(adminErrorText('Removing the member', new AdminError('last_owner'))).toBe(
+      'Removing the member failed: an organisation must keep at least one owner.',
+    );
+    expect(adminErrorText('Inviting', new AdminError('server'))).toBe('Inviting failed. Try again later.');
+    expect(adminErrorText('Inviting', new Error('boom'))).toBe('Inviting failed. Try again later.');
+    expect(inviteRefusalText('already_member')).toBe('Already a member of this organisation.');
+    expect(inviteRefusalText('server')).toBe('The server refused it.');
   });
 
   it('remembers form group chips per account and org on this device, and forgets them with the account', async () => {

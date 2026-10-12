@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Bell, Layers, Users } from 'lucide-react';
+import { Bell, Building2, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useSession } from './context';
 import { AccountSwitcher } from './AccountSwitcher';
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/contacts', label: 'Contacts', icon: Users },
   { to: '/reminders', label: 'Reminders', icon: Bell },
   { to: '/levels', label: 'Levels', icon: Layers },
+  { to: '/org', label: 'Organisation', icon: Building2 },
 ];
 
 /** Mobile first: header and bottom tabs on phones, a side bar from `md` up. */

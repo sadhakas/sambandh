@@ -1,3 +1,4 @@
+import { supabaseAdmin } from '@/admin';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
 import { opfsDriver } from '@/db/local/opfs';
@@ -43,6 +44,7 @@ export function createBrowserRuntime(): AppRuntime {
         ...sync,
         marks: new MatchMarks({ db, transport: supabaseMarks(client), pull: () => sync.pull.pullMarks() }),
         photos: supabasePhotos(client),
+        admin: supabaseAdmin(client),
         photoUrl: async (path) => {
           const { data } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, PHOTO_LINK_SECONDS);
           return data?.signedUrl ?? null;

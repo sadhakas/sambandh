@@ -47,7 +47,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C2-10 Role-aware UI: viewer, editor and admin affordances, rejected-mutation notices, empty and loading states, mobile and desktop layouts reviewed with screenshots.
 
 ## Phase C3: admin and extras
-- [ ] C3-01 Org admin: members, invites (single and pasted bulk, role picker, pre-assign pools, status list, resend, revoke), pool management and pool roles.
+- [x] C3-01 Org admin: members, invites (single and pasted bulk, role picker, pre-assign pools, status list, resend, revoke), pool management and pool roles.
 - [ ] C3-02 Fields, groups and levels admin (stable option ids, archive, move-or-clear on level delete).
 - [ ] C3-03 CSV import with column mapping, preview, row validation, duplicate summary with add-existing option (§5.3, §5.5); bulk select and bulk tag, field, level with counts and overwrite confirmation (§5.4).
 - [ ] C3-04 Add from phone via Contact Picker where supported, with the "uploads other people's details" notice; hidden on iOS (§5.1).

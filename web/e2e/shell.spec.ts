@@ -144,5 +144,7 @@ test('works on a phone-sized screen with the bottom tab bar', async ({ page }) =
   await nav.getByRole('link', { name: 'Levels' }).click();
   await expect(page.getByRole('heading', { name: 'Levels' })).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(nav.getByRole('link', { name: 'Organisation' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(org(page)).toBeFocused();
 });

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import type { AppRuntime } from '@/runtime';
+import { AdminScreen, InvitesTab, MembersTab, PoolScreen, PoolsTab } from '@/screens/admin';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
 import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen } from '@/screens/contacts';
@@ -41,6 +42,13 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
                 <Route path="reminders" element={<RemindersScreen />} />
                 <Route path="levels" element={<LevelsScreen />} />
+                <Route path="org" element={<AdminScreen />}>
+                  <Route index element={<Navigate to="members" replace />} />
+                  <Route path="members" element={<MembersTab />} />
+                  <Route path="invites" element={<InvitesTab />} />
+                  <Route path="pools" element={<PoolsTab />} />
+                  <Route path="pools/:poolId" element={<PoolScreen />} />
+                </Route>
                 <Route path="*" element={<NotFoundScreen />} />
               </Route>
             </Route>

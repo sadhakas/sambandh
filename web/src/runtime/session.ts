@@ -1,3 +1,4 @@
+import { AdminError, type AdminApi } from '@/admin';
 import type { Account } from '@/auth';
 import type { KvStore } from '@/auth/kv';
 import type { PhotoTransport } from '@/contacts';
@@ -24,6 +25,8 @@ export interface SessionSync {
   photoUrl?: (path: string) => Promise<string | null>;
   /** Photo uploads and changes (online RPCs, not pushable). */
   photos?: PhotoTransport;
+  /** Org administration: invites, members, pools (online RPCs, not pushable). */
+  admin?: AdminApi;
 }
 
 export type SyncFactory = (accountId: string, db: LocalDb, onSynced: (startedAt: Date) => void) => SessionSync;
@@ -233,6 +236,22 @@ export class AccountSession {
     sync.live.request();
   }
 
+  /** An org admin call whose result is not synced data (invites live on the server only). */
+  async adminCall<T>(call: (api: AdminApi) => Promise<T>): Promise<T> {
+    return call(this.adminApi());
+  }
+
+  /**
+   * An org admin change (§1.7, §2.2, §2.4): needs a connection. Members and pools reach the
+   * device through sync, so the change is followed by one before the screens refresh.
+   */
+  async adminChange<T>(call: (api: AdminApi) => Promise<T>): Promise<T> {
+    const result = await call(this.adminApi());
+    await this.nextSync();
+    this.touch();
+    return result;
+  }
+
   /** Chips last chosen on the entry form in an org (§4.3), on this device. */
   formGroups(orgId: string): string[] {
     return readFormGroups(this.opts.store, this.accountId, orgId);
@@ -274,6 +293,12 @@ export class AccountSession {
   /** Tells the screens that local data changed. */
   touch(): void {
     this.set({ version: this.current.version + 1 });
+  }
+
+  private adminApi(): AdminApi {
+    const api = this.sync?.admin;
+    if (!api || this.current.live.network === 'offline') throw new AdminError('offline');
+    return api;
   }
 
   private async untilOnServer(db: LocalDb, contactId: string): Promise<void> {

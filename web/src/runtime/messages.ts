@@ -1,3 +1,4 @@
+import { AdminError, type AdminErrorCode } from '@/admin';
 import { MutationError } from '@/mutations';
 import { SyncError, type DiscardedMutation, type RejectedMutation } from '@/sync';
 
@@ -99,4 +100,35 @@ export function saveErrorText(error: unknown): string {
 export function actionErrorText(type: string, error: unknown): string {
   if (error instanceof MutationError) return `${actionText(type)} was not saved: ${reasonText(error.code)}.`;
   return `${actionText(type)} was not saved. Try again.`;
+}
+
+const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, string> = {
+  forbidden: 'you do not have permission for this',
+  role_not_allowed: 'you cannot give that role',
+  invalid_email: 'the email is not valid',
+  already_member: 'already a member of this organisation',
+  pending_invite: 'an invite for this email is already pending',
+  invalid_pool_roles: 'a chosen pool no longer exists',
+  cannot_resend: 'only pending or expired invites can be resent',
+  cannot_revoke: 'only pending invites can be revoked',
+  rate_limited: 'too many invites were sent, try again in an hour',
+  last_owner: 'an organisation must keep at least one owner',
+  not_found: 'they are no longer a member',
+  pool_archived: 'the pool is archived',
+  not_org_member: 'they are not a member of this organisation',
+  invalid_name: 'a pool needs a name',
+};
+
+/** Why the server refused one email of an invite batch (§1.6). */
+export function inviteRefusalText(code: AdminErrorCode): string {
+  const reason = code === 'offline' || code === 'server' ? 'the server refused it' : ADMIN_REASONS[code];
+  return reason.charAt(0).toUpperCase() + reason.slice(1) + '.';
+}
+
+/** An org admin action is online only (§1.7, §2.4): say why it did not happen. */
+export function adminErrorText(what: string, error: unknown): string {
+  const code = error instanceof AdminError ? error.code : 'server';
+  if (code === 'offline') return `${what} needs a connection. Try again when you are online.`;
+  if (code === 'server') return `${what} failed. Try again later.`;
+  return `${what} failed: ${ADMIN_REASONS[code]}.`;
 }
