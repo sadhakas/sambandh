@@ -1,7 +1,9 @@
 import type { Account, AccountManager } from '@/auth';
 import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
+import type { InstallPrompt } from '@/pwa';
 import type { ForegroundTarget, GateState, ServiceWorkerUpdates, VersionGate } from '@/version';
+import type { WebPush } from '@/webpush';
 import { Notices } from './notices';
 import { writeSelection } from './selection';
 import { AccountSession, type SyncFactory } from './session';
@@ -31,6 +33,10 @@ export interface AppRuntimeOptions {
   watchVersion?: () => () => void;
   /** Checks the account's session with the server; a revoked one is purged (§1.9). */
   verify?: (accountId: string) => Promise<unknown>;
+  /** How this device installs the app (§0.2). */
+  install?: InstallPrompt;
+  /** Web Push per account (§6.5). */
+  push?: WebPush;
 }
 
 /**
@@ -65,6 +71,14 @@ export class AppRuntime {
     return this.opts.manager;
   }
 
+  get install(): InstallPrompt | undefined {
+    return this.opts.install;
+  }
+
+  get push(): WebPush | undefined {
+    return this.opts.push;
+  }
+
   get snapshot(): AppSnapshot {
     return this.current;
   }
@@ -77,9 +91,11 @@ export class AppRuntime {
   start(): void {
     if (this.started) return;
     this.started = true;
-    const { manager, gate, sw, target } = this.opts;
+    const { manager, gate, sw, target, install } = this.opts;
     const onVisibility = () => {
-      if (target?.visibilityState === 'visible') this.current.session?.resume();
+      if (target?.visibilityState !== 'visible') return;
+      this.current.session?.resume();
+      this.refreshPush();
     };
     target?.addEventListener('visibilitychange', onVisibility);
     this.stops = [
@@ -88,6 +104,7 @@ export class AppRuntime {
       sw?.subscribe((s) => this.set({ updateAvailable: s.available })) ?? (() => undefined),
       () => target?.removeEventListener('visibilitychange', onVisibility),
       this.opts.watchVersion?.() ?? (() => undefined),
+      install?.start() ?? (() => undefined),
     ];
     this.guard.start();
     this.onAccounts();
@@ -106,10 +123,14 @@ export class AppRuntime {
   /**
    * Signs the account out on this device and purges only its data (§1.9). The active
    * account's sync is stopped and its db let go first; the next account then opens.
+   * Its push registration is removed while the session can still do it.
    */
   signOut(id: string): Promise<void> {
     const session = this.current.session;
-    const out = () => this.opts.manager.signOut(id);
+    const out = async () => {
+      await this.opts.push?.release(id);
+      await this.opts.manager.signOut(id);
+    };
     return session?.accountId === id && session.opened ? session.suspendFor(out) : out();
   }
 
@@ -130,6 +151,7 @@ export class AppRuntime {
   private onAccounts(): void {
     if (!this.started) return;
     const { manager } = this.opts;
+    void this.opts.push?.reconcile(manager.accounts().map((a) => a.id));
     const active = manager.active();
     const previous = this.current.session;
     if (previous?.accountId === active?.id) {
@@ -142,6 +164,12 @@ export class AppRuntime {
     if (!session || !active) return;
     void session.start();
     void this.opts.verify?.(active.id).catch(() => undefined);
+    this.refreshPush();
+  }
+
+  private refreshPush(): void {
+    const active = this.current.active;
+    if (active) void this.opts.push?.refresh(active.id);
   }
 
   private createSession(account: Account): AccountSession {

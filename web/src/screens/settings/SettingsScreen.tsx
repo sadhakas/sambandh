@@ -1,0 +1,36 @@
+import { Button } from '@/components/ui/button';
+import { config } from '@/lib/env';
+import { useApp, useRuntime } from '@/shell';
+import { InstallSection } from './InstallSection';
+import { NotificationsSection } from './NotificationsSection';
+
+/** Settings of this device and the active account. */
+export function SettingsScreen() {
+  const runtime = useRuntime();
+  const { updateAvailable } = useApp();
+  return (
+    <section className="mx-auto flex max-w-2xl flex-col gap-6 p-4 pb-6" aria-labelledby="settings-title">
+      <h1 id="settings-title" className="text-lg font-semibold">
+        Settings
+      </h1>
+      <InstallSection />
+      <NotificationsSection />
+      <section aria-labelledby="about-title" className="flex flex-col gap-2">
+        <h2 id="about-title" className="text-base font-semibold">
+          About
+        </h2>
+        <p className="text-sm text-neutral-700">Version {config.appVersion()}</p>
+        <p className="text-sm text-neutral-600">
+          {updateAvailable
+            ? 'A new version is ready. Reloading keeps your data and unsent changes on this device.'
+            : 'Updates are checked each time the app comes to the foreground.'}
+        </p>
+        {updateAvailable && (
+          <Button className="self-start" onClick={() => void runtime.applyUpdate()}>
+            Update and reload
+          </Button>
+        )}
+      </section>
+    </section>
+  );
+}

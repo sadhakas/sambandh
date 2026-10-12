@@ -8,11 +8,13 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "tests", "e2e", "scripts", "*.ts", "*.config.js"]
+  "include": ["src", "tests", "e2e", "scripts", "*.ts", "*.config.js"],
+  "exclude": ["src/sw"]
 }

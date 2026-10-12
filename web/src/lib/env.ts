@@ -8,4 +8,6 @@ export const config = {
   supabaseAnonKey: () => required('VITE_SUPABASE_ANON_KEY', import.meta.env.VITE_SUPABASE_ANON_KEY),
   /** This build's version (web package.json), checked against the server minimum (§9.1). */
   appVersion: () => required('VITE_APP_VERSION', import.meta.env.VITE_APP_VERSION),
+  /** The server's Web Push public key (VAPID); null until the server-side sender is set up (§6.5). */
+  pushServerKey: (): string | null => import.meta.env.VITE_VAPID_PUBLIC_KEY || null,
 };

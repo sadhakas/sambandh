@@ -29,6 +29,7 @@ import {
 import { LevelsScreen } from '@/screens/levels';
 import { PlatformScreen } from '@/screens/platform';
 import { RemindersScreen } from '@/screens/reminders';
+import { SettingsScreen } from '@/screens/settings';
 import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
@@ -69,6 +70,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <Route path="reminders" element={<RemindersScreen />} />
                 <Route path="levels" element={<LevelsScreen />} />
                 <Route path="platform" element={<PlatformScreen />} />
+                <Route path="settings" element={<SettingsScreen />} />
                 <Route path="org" element={<AdminScreen />}>
                   <Route index element={<Navigate to="members" replace />} />
                   <Route path="members" element={<MembersTab />} />

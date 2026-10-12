@@ -1,3 +1,4 @@
+import { isIos } from '@/pwa/platform';
 import { emptyValues, findMatches, type ImportPreview, type ImportSchema, type MatchIndex, type ReadRow } from './prepare';
 import { isEmail, isPhone } from './values';
 
@@ -38,10 +39,8 @@ export type PickerSupport = 'available' | 'ios' | 'unsupported';
 const browserEnv = (): PickerEnv => ({ navigator: navigator as PickerEnv['navigator'] });
 
 export function contactPickerSupport(env: PickerEnv = browserEnv()): PickerSupport {
-  const nav = env.navigator;
-  const ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
-  if (ios) return 'ios';
-  return typeof nav.contacts?.select === 'function' ? 'available' : 'unsupported';
+  if (isIos(env)) return 'ios';
+  return typeof env.navigator.contacts?.select === 'function' ? 'available' : 'unsupported';
 }
 
 /** The photo is never asked for: only what a contact row holds. */

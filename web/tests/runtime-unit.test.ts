@@ -31,7 +31,9 @@ import { MutationError } from '@/mutations';
 import type { PlatformApi } from '@/platform';
 import { readGlobalAdmin } from '@/runtime/globalAdmin';
 import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/sync';
-import { VersionGate } from '@/version';
+import { VersionGate, type ForegroundTarget } from '@/version';
+import type { InstallPrompt } from '@/pwa';
+import type { WebPush } from '@/webpush';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -228,6 +230,9 @@ interface Setup {
   accounts?: string[];
   tabLock?: TabLock;
   now?: () => number;
+  push?: WebPush;
+  install?: InstallPrompt;
+  target?: ForegroundTarget;
 }
 
 function setup(opts: Setup = {}) {
@@ -247,7 +252,17 @@ function setup(opts: Setup = {}) {
   });
   const lease = new AccountLease({ store, now: opts.now });
   const syncs = fakeSyncs();
-  const runtime = new AppRuntime({ store, manager, gate, lease, sync: syncs.factory, tabLock: opts.tabLock ?? noTabLock });
+  const runtime = new AppRuntime({
+    store,
+    manager,
+    gate,
+    lease,
+    sync: syncs.factory,
+    tabLock: opts.tabLock ?? noTabLock,
+    push: opts.push,
+    install: opts.install,
+    target: opts.target,
+  });
   return { store, driver, manager, lease, runtime, syncs };
 }
 
@@ -712,5 +727,79 @@ describe('AppRuntime', () => {
     expect(runtime.snapshot.session).toBeNull();
     expect(runtime.snapshot.active).toBeNull();
     expect(syncs.made[0]!.started).toBe(false);
+  });
+
+  describe('Web Push and install (§6.5, §0.2)', () => {
+    function fakePush(accounts: () => string[]) {
+      const calls: string[] = [];
+      const push = {
+        release: vi.fn(async (id: string) => void calls.push(`release ${id} known=${accounts().includes(id)}`)),
+        reconcile: vi.fn(async (ids: readonly string[]) => void calls.push(`reconcile ${ids.join(',')}`)),
+        refresh: vi.fn(async (id: string) => void calls.push(`refresh ${id}`)),
+      };
+      return { calls, push, asPush: push as unknown as WebPush };
+    }
+
+    function foreground() {
+      const listeners = new Set<() => void>();
+      const target = {
+        visibilityState: 'visible' as DocumentVisibilityState,
+        addEventListener: (_: 'visibilitychange', l: () => void) => void listeners.add(l),
+        removeEventListener: (_: 'visibilitychange', l: () => void) => void listeners.delete(l),
+      };
+      return { target, show: () => listeners.forEach((l) => l()) };
+    }
+
+    it('removes the push registration while the account is still signed in, then signs out', async () => {
+      let ids = () => [] as string[];
+      const fake = fakePush(() => ids());
+      const s = track(setup({ push: fake.asPush }));
+      ids = () => s.manager.accounts().map((a) => a.id);
+      s.runtime.start();
+      await ready(s.runtime);
+      await s.runtime.signOut(A);
+      expect(fake.calls).toContain(`release ${A} known=true`);
+      expect(fake.calls.indexOf(`release ${A} known=true`)).toBeLessThan(fake.calls.lastIndexOf(`reconcile ${B}`));
+      expect(s.manager.accounts().map((a) => a.id)).toEqual([B]);
+    });
+
+    it('drops the device subscription of an account that left the device by any path', async () => {
+      const fake = fakePush(() => []);
+      const s = track(setup({ push: fake.asPush }));
+      s.runtime.start();
+      await ready(s.runtime);
+      expect(fake.push.reconcile).toHaveBeenLastCalledWith([A, B]);
+      await s.manager.purge(B);
+      expect(fake.push.reconcile).toHaveBeenLastCalledWith([A]);
+    });
+
+    it('checks the active account on start, on switch and on every foreground', async () => {
+      const fake = fakePush(() => []);
+      const fg = foreground();
+      const s = track(setup({ push: fake.asPush, target: fg.target }));
+      s.runtime.start();
+      await ready(s.runtime);
+      expect(fake.push.refresh).toHaveBeenLastCalledWith(A);
+      s.manager.switchTo(B);
+      await ready(s.runtime);
+      expect(fake.push.refresh).toHaveBeenLastCalledWith(B);
+      const before = fake.push.refresh.mock.calls.length;
+      fg.show();
+      expect(fake.push.refresh.mock.calls.length).toBe(before + 1);
+      fg.target.visibilityState = 'hidden';
+      fg.show();
+      expect(fake.push.refresh.mock.calls.length).toBe(before + 1);
+    });
+
+    it('listens for the install prompt from start to stop', async () => {
+      const stop = vi.fn();
+      const install = { start: vi.fn(() => stop) } as unknown as InstallPrompt;
+      const s = setup({ install });
+      expect(s.runtime.install).toBe(install);
+      s.runtime.start();
+      expect(install.start).toHaveBeenCalledTimes(1);
+      await s.runtime.stop();
+      expect(stop).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -4,10 +4,13 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vite';
+import { manifest } from './src/pwa/manifest.ts';
 
 // The sandbox exposes SUPABASE_*; the client only ever sees VITE_* names.
 const url = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '';
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY ?? '';
+// Public half of the Web Push key pair; the private half belongs to the server-side sender.
+const pushKey = process.env.VITE_VAPID_PUBLIC_KEY ?? process.env.VAPID_PUBLIC_KEY ?? '';
 // The build version sent as x-client-version and to check_version (§9.1).
 const { version } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
 
@@ -17,7 +20,16 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      manifest: { name: 'Sambandh', short_name: 'Sambandh', display: 'standalone', start_url: '/' },
+      strategies: 'injectManifest',
+      srcDir: 'src/sw',
+      filename: 'sw.ts',
+      manifest,
+      includeAssets: ['icons/apple-touch-icon.png'],
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,wasm}'],
+        // The SQLite build is the largest file and the app cannot open offline without it.
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+      },
     }),
   ],
   // sqlite-wasm resolves its .wasm relative to its own module; pre-bundling breaks that.
@@ -28,5 +40,6 @@ export default defineConfig({
     'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(url),
     'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(anonKey),
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
+    'import.meta.env.VITE_VAPID_PUBLIC_KEY': JSON.stringify(pushKey),
   },
 });

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, LogOut, UserPlus } from 'lucide-react';
+import { Check, ChevronDown, LogOut, Settings, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useApp, useLocalQuery, useRuntime, useSession } from './context';
 import { countPending } from './SyncIndicator';
@@ -118,6 +118,10 @@ export function AccountSwitcher() {
                 ))}
               </ul>
               <div className="my-1 border-t border-border" />
+              <Link to="/settings" className={itemClass} onClick={() => setOpen(false)}>
+                <Settings aria-hidden className="size-4" />
+                Settings
+              </Link>
               <Link to="/signin" className={itemClass} onClick={() => setOpen(false)}>
                 <UserPlus aria-hidden className="size-4" />
                 Add account

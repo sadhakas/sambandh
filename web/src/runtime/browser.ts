@@ -9,6 +9,8 @@ import { MatchMarks, supabaseMarks } from '@/matching';
 import { accountSync, browserNetwork } from '@/sync';
 import { ServiceWorkerUpdates, VersionGate, supabaseVersionCheck, watchVersion } from '@/version';
 import { pwaRegistrar } from '@/version/pwa';
+import { InstallPrompt, browserPlatform } from '@/pwa';
+import { WebPush, browserHasPush, browserPushDevice, pushSupport, supabasePush } from '@/webpush';
 import { AppRuntime } from './runtime';
 import { webTabLock } from './tabLock';
 
@@ -28,6 +30,15 @@ export function createBrowserRuntime(): AppRuntime {
   const gate = new VersionGate({ appVersion, check: supabaseVersionCheck(createClient(null), { appVersion }), store });
   const sw = new ServiceWorkerUpdates(pwaRegistrar);
   const network = browserNetwork();
+  const platform = browserPlatform();
+  const serverKey = config.pushServerKey();
+  const push = new WebPush({
+    store,
+    device: browserPushDevice(),
+    api: (id) => supabasePush(manager.client(id)),
+    support: pushSupport({ ...platform, hasPush: browserHasPush(), serverKey }),
+    serverKey,
+  });
   return new AppRuntime({
     store,
     manager,
@@ -38,6 +49,8 @@ export function createBrowserRuntime(): AppRuntime {
     target: document,
     watchVersion: () => watchVersion({ gate, sw, target: document }),
     verify: (id) => manager.verify(id),
+    install: new InstallPrompt(platform, window),
+    push,
     sync: (id, db, onSynced) => {
       const client = manager.client(id);
       const sync = accountSync(client, db, { clientVersion: appVersion, network, gate, onSynced });

@@ -1,3 +1,4 @@
+import { PushError, type PushErrorCode } from '@/webpush';
 import { AdminError, type AdminErrorCode } from '@/admin';
 import { MutationError } from '@/mutations';
 import { SyncError, type DiscardedMutation, type RejectedMutation } from '@/sync';
@@ -160,4 +161,19 @@ export function adminErrorText(what: string, error: unknown): string {
   if (code === 'offline') return `${what} needs a connection. Try again when you are online.`;
   if (code === 'server') return `${what} failed. Try again later.`;
   return `${what} failed: ${ADMIN_REASONS[code]}.`;
+}
+
+const PUSH_REASONS: Record<PushErrorCode, string> = {
+  unsupported: 'this browser cannot show notifications',
+  not_configured: 'notifications are not set up on this server yet',
+  install_first: 'on iPhone and iPad, install Sambandh to the Home Screen first',
+  denied: 'notifications are not allowed for this site; allow them in the browser’s site settings',
+  offline: 'it needs a connection. Try again when you are online',
+  forbidden: 'you are not signed in any more',
+  failed: 'the browser or the server did not accept it. Try again later',
+};
+
+export function pushErrorText(what: string, error: unknown): string {
+  const code = error instanceof PushError ? error.code : 'failed';
+  return `${what} failed: ${PUSH_REASONS[code]}.`;
 }
