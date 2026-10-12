@@ -8,7 +8,10 @@ export interface AdminTabs {
   pools: boolean;
 }
 
-/** Invites are for org owners and admins (§1.7); pools for them and for pool admins (§1.4, §2.4). */
+/**
+ * Invites are for org owners and admins (§1.7); pools for them and for pool admins (§1.4, §2.4).
+ * Fields, groups and levels show to every member, read-only unless an org owner or admin (§2.4).
+ */
 export function adminTabs(org: OrgEntry | null): AdminTabs {
   const orgAdmin = org?.role === 'owner' || org?.role === 'admin';
   return { invites: orgAdmin, pools: orgAdmin || (org?.pools.some((p) => p.role === 'admin') ?? false) };
@@ -17,7 +20,7 @@ export function adminTabs(org: OrgEntry | null): AdminTabs {
 const tab =
   'inline-flex h-9 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
 
-/** Org administration: members, invites and pools of the current org. */
+/** Org administration: members, invites, pools, fields, field groups and levels of the current org. */
 export function AdminScreen() {
   const { org } = useScope();
   const tabs = adminTabs(org);
@@ -41,6 +44,9 @@ export function AdminScreen() {
               { to: 'members', label: 'Members', show: true },
               { to: 'invites', label: 'Invites', show: tabs.invites },
               { to: 'pools', label: 'Pools', show: tabs.pools },
+              { to: 'fields', label: 'Fields', show: true },
+              { to: 'groups', label: 'Groups', show: true },
+              { to: 'levels', label: 'Levels', show: true },
             ]
               .filter((t) => t.show)
               .map((t) => (

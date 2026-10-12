@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AdminError, adminError, messageCode, type AdminErrorCode } from './errors';
 import { parseInvites, type InviteEntry, type InviteRoleChoice } from './invites';
+import { checkName, orgSettingsApi, type OrgSettingsApi, type Rpc } from './settingsApi';
 
 export type PoolRoleChoice = 'viewer' | 'editor' | 'admin';
 
@@ -43,7 +44,7 @@ export interface PoolChanges {
  * Org administration (§1.4, §1.6, §1.7, §1.12, §2.2, §2.4). These are online RPCs, not
  * pushable mutations; the database decides who may call them.
  */
-export interface AdminApi {
+export interface AdminApi extends OrgSettingsApi {
   listInvites(orgId: string): Promise<InviteEntry[]>;
   /** One invite per email, sent in batches; per-email refusals are results, not errors. */
   invite(request: InviteRequest): Promise<InviteResult[]>;
@@ -62,15 +63,8 @@ export interface AdminApi {
 /** `create_invites` takes at most this many emails per call. */
 export const INVITE_BATCH = 200;
 
-function checkName(name: string | undefined): string | undefined {
-  if (name === undefined) return undefined;
-  const trimmed = name.trim();
-  if (!trimmed) throw new AdminError('invalid_name');
-  return trimmed;
-}
-
 export function supabaseAdmin(client: SupabaseClient): AdminApi {
-  async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+  const rpc: Rpc = async (fn, args) => {
     let res: Awaited<ReturnType<typeof client.rpc>>;
     try {
       res = await client.rpc(fn, args);
@@ -79,7 +73,7 @@ export function supabaseAdmin(client: SupabaseClient): AdminApi {
     }
     if (res.error) throw adminError(res.error);
     return res.data;
-  }
+  };
 
   async function inviteBatch(req: InviteRequest, emails: readonly string[]): Promise<InviteResult[]> {
     const items = emails.map((email) => ({ id: crypto.randomUUID(), email }));
@@ -99,6 +93,7 @@ export function supabaseAdmin(client: SupabaseClient): AdminApi {
   }
 
   return {
+    ...orgSettingsApi(rpc),
     async listInvites(orgId) {
       return parseInvites(await rpc('list_invites', { p_org_id: orgId }));
     },

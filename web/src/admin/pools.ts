@@ -19,12 +19,12 @@ export interface PoolList {
   pools: PoolSummary[];
 }
 
-async function orgRole(db: LocalDbOps, orgId: string, userId: string): Promise<OrgRoleName | null> {
+export async function orgRole(db: LocalDbOps, orgId: string, userId: string): Promise<OrgRoleName | null> {
   const [row] = await db.query<{ role: OrgRoleName }>('SELECT role FROM org_members WHERE org_id = ? AND user_id = ?', [orgId, userId]);
   return row?.role ?? null;
 }
 
-const isOrgAdmin = (role: OrgRoleName | null) => role === 'owner' || role === 'admin';
+export const isOrgAdmin = (role: OrgRoleName | null) => role === 'owner' || role === 'admin';
 
 /** Pools this account can manage, active first, by name. */
 export async function loadPools(db: LocalDbOps, orgId: string, userId: string): Promise<PoolList> {

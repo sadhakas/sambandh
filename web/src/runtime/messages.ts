@@ -116,7 +116,12 @@ const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, strin
   not_found: 'they are no longer a member',
   pool_archived: 'the pool is archived',
   not_org_member: 'they are not a member of this organisation',
-  invalid_name: 'a pool needs a name',
+  invalid_name: 'a name is needed',
+  invalid_options: 'only select and multi-select fields have options',
+  unknown_field: 'a chosen field is not in this organisation',
+  invalid_order: 'the levels changed meanwhile, try again',
+  invalid_target_level: 'the level to move contacts to no longer exists',
+  level_in_use: 'contacts still have this level, choose where to move them or clear it',
 };
 
 /** Why the server refused one email of an invite batch (§1.6). */

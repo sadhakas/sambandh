@@ -14,6 +14,11 @@ export type AdminErrorCode =
   | 'pool_archived'
   | 'not_org_member'
   | 'invalid_name'
+  | 'invalid_options'
+  | 'unknown_field'
+  | 'invalid_order'
+  | 'invalid_target_level'
+  | 'level_in_use'
   | 'offline'
   | 'server';
 
@@ -24,7 +29,7 @@ export class AdminError extends Error {
   }
 }
 
-/** Server messages of the invite, member and pool functions (migrations 9, 10, 13, 15, 16). */
+/** Server messages of the invite, member, pool, field and level functions (migrations 9, 10, 13, 15, 16, 18). */
 const MESSAGES: [RegExp, AdminErrorCode][] = [
   [/^forbidden$/, 'forbidden'],
   [/^use leave_org$/, 'forbidden'],
@@ -40,7 +45,12 @@ const MESSAGES: [RegExp, AdminErrorCode][] = [
   [/^member not found$/, 'not_found'],
   [/^pool_archived$/, 'pool_archived'],
   [/^not_org_member$/, 'not_org_member'],
-  [/pools_name_check/, 'invalid_name'],
+  [/^invalid_options$/, 'invalid_options'],
+  [/^unknown_field$/, 'unknown_field'],
+  [/^invalid_order$/, 'invalid_order'],
+  [/^invalid_target_level$/, 'invalid_target_level'],
+  [/^level_in_use$/, 'level_in_use'],
+  [/(pools|field_definitions|field_groups|levels)_name_check|field_options_label_check/, 'invalid_name'],
 ];
 
 /** A message with a Postgres code is a server answer; one without is a failed request. */

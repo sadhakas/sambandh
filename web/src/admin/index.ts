@@ -24,3 +24,23 @@ export {
 } from './invites';
 export { canLeaveOrg, canRemoveMember, loadMembers, type MemberEntry, type MemberList } from './members';
 export { loadPoolAdmin, loadPools, type PoolAdmin, type PoolList, type PoolMemberEntry, type PoolSummary } from './pools';
+export {
+  FIELD_TYPES,
+  fieldTypeLabel,
+  hasOptions,
+  labelTaken,
+  loadField,
+  loadFields,
+  loadGroups,
+  loadLevelList,
+  moveInOrder,
+  parseOptionLabels,
+  type FieldEntry,
+  type FieldList,
+  type GroupEntry,
+  type GroupList,
+  type LevelEntry,
+  type LevelList,
+  type SettingsOption,
+} from './settings';
+export type { FieldType, LevelDelete, NewField, OptionChange, OrgSettingsApi } from './settingsApi';
