@@ -383,6 +383,39 @@ describe('AppRuntime', () => {
     expect(session.state.version).toBe(version + 1);
   });
 
+  it('during a sync, pages refresh the screens at most every 2 s, so their reads do not hold up the next page; the end of the sync always refreshes', async () => {
+    const { runtime, syncs } = track(setup());
+    runtime.start();
+    const session = await ready(runtime);
+    const sync = syncs.made[0]!;
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      sync.setLive({ syncing: true });
+      const start = session.state.version;
+      const page = (cursor: number) => sync.emitPull({ type: 'progress', stream: `org:${ORG1}`, start: 0, cursor, head: 1000 });
+      page(100);
+      expect(session.state.version).toBe(start + 1);
+      now += 500;
+      page(200);
+      now += 1000;
+      page(300);
+      expect(session.state.version).toBe(start + 1);
+      expect(session.state.progress).toBe(0.3);
+      now += 600;
+      page(400);
+      expect(session.state.version).toBe(start + 2);
+      now += 100;
+      page(500);
+      sync.setLive({ syncing: false, lastSyncAt: '2026-01-01T00:00:00.000Z' });
+      expect(session.state.version).toBe(start + 3);
+      sync.emitPull({ type: 'discarded', reason: 'access_revoked', mutations: [{ id: 'x', org_id: ORG1, type: 'add_note', contact_id: 'c1' }] });
+      expect(session.state.version).toBe(start + 4);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('the mutation context requests a sync and refreshes screens', async () => {
     const { runtime, syncs } = track(setup());
     runtime.start();

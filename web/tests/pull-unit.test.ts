@@ -3,6 +3,7 @@ import type { LocalDb } from '@/db/local';
 import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import {
+  APPLY_CHANGES,
   PullEngine,
   SyncError,
   orgStream,
@@ -154,6 +155,85 @@ describe('pull engine (unit)', () => {
     });
     await expect(offline.sync()).rejects.toEqual(new SyncError('offline'));
     expect(await db.query('SELECT id FROM contacts')).toEqual([{ id: 'a' }]);
+  });
+});
+
+/** `pages` pages of `size` new contacts each, cursor = number of changes so far. */
+function contactPages(pages: number, size: number): Record<number, PullPage> {
+  const out: Record<number, PullPage> = {};
+  const head = pages * size;
+  for (let p = 0; p < pages; p++) {
+    const from = p * size;
+    out[from] = {
+      changes: Array.from({ length: size }, (_, k) => upsert(from + k + 1, 'contacts', [`c${from + k}`], contactRow(`c${from + k}`, `Person ${from + k}`))),
+      next_cursor: from + size,
+      head,
+      has_more: p < pages - 1,
+    };
+  }
+  return out;
+}
+
+describe('pull engine batching (OPFS pays per transaction, C3-09)', () => {
+  it(`commits consecutive pages together up to ${APPLY_CHANGES} changes, fetches the next page while a batch applies, and reports each page`, async () => {
+    const db = await localDb();
+    const size = APPLY_CHANGES / 4;
+    const { transport } = fakeTransport(contactPages(10, size));
+    const log: string[] = [];
+    const watched: SyncTransport = {
+      ...transport,
+      pull: (org, cursor, limit) => {
+        log.push(`fetch ${cursor}`);
+        return transport.pull(org, cursor, limit);
+      },
+    };
+    const transaction = db.transaction.bind(db);
+    db.transaction = async (fn) => {
+      log.push('commit');
+      return transaction(fn);
+    };
+    const engine = new PullEngine({ db, transport: watched });
+    const events: PullEvent[] = [];
+    engine.subscribe((e) => events.push(e));
+    await engine.pullOrg(ORG);
+
+    const at = (n: number) => `fetch ${n * size}`;
+    expect(log).toEqual([at(0), at(1), at(2), at(3), at(4), 'commit', at(5), at(6), at(7), at(8), 'commit', at(9), 'commit']);
+    expect(await db.query('SELECT count(*) AS n FROM contacts')).toEqual([{ n: 10 * size }]);
+    expect(await readCursor(db, orgStream(ORG))).toBe(10 * size);
+    expect(events.map((e) => (e.type === 'progress' ? e.cursor : e.type))).toEqual(Array.from({ length: 10 }, (_, p) => (p + 1) * size));
+  });
+
+  it('a failed fetch keeps the pages that arrived before it, and the next pull resumes from there', async () => {
+    const db = await localDb();
+    const pages = contactPages(3, 10);
+    const { transport } = fakeTransport(pages);
+    const flaky: SyncTransport = {
+      ...transport,
+      pull: (org, cursor, limit) => (cursor === 20 ? Promise.reject(new SyncError('offline')) : transport.pull(org, cursor, limit)),
+    };
+    await expect(new PullEngine({ db, transport: flaky }).pullOrg(ORG)).rejects.toEqual(new SyncError('offline'));
+    expect(await db.query('SELECT count(*) AS n FROM contacts')).toEqual([{ n: 20 }]);
+    expect(await readCursor(db, orgStream(ORG))).toBe(20);
+    const { transport: rest, calls } = fakeTransport(pages);
+    await new PullEngine({ db, transport: rest }).pullOrg(ORG);
+    expect(calls.pull).toEqual([20]);
+    expect(await db.query('SELECT count(*) AS n FROM contacts')).toEqual([{ n: 30 }]);
+  });
+
+  it('stops at a page that removes the org from the account, and wipes it', async () => {
+    const db = await localDb();
+    const pages = contactPages(1, 5);
+    pages[0] = { ...pages[0]!, has_more: true };
+    pages[5] = { changes: [{ seq: 6, entity: 'org', key: [ORG], op: 'access_revoked', data: null }], next_cursor: 6, head: 9, has_more: true };
+    const { transport, calls } = fakeTransport(pages);
+    const engine = new PullEngine({ db, transport });
+    const events: PullEvent[] = [];
+    engine.subscribe((e) => events.push(e));
+    expect(await engine.pullOrg(ORG)).toBe('removed');
+    expect(calls.pull).toEqual([0, 5]);
+    expect(await db.query('SELECT count(*) AS n FROM contacts')).toEqual([{ n: 0 }]);
+    expect(events).toEqual([{ type: 'org_removed', org: ORG }]);
   });
 });
 

@@ -45,6 +45,8 @@ export interface OrgSettingsApi {
   /** Every level of the org, in the new order. */
   reorderLevels(orgId: string, levelIds: readonly string[]): Promise<void>;
   deleteLevel(levelId: string, choice: LevelDelete): Promise<void>;
+  /** The country phones without a country code are read in (§3.8); null clears it. */
+  setDefaultCountry(orgId: string, country: string | null): Promise<void>;
 }
 
 export function checkName(name: string | undefined): string | undefined {
@@ -94,6 +96,9 @@ export function orgSettingsApi(rpc: Rpc): OrgSettingsApi {
     },
     async deleteLevel(levelId, choice) {
       await rpc('delete_level', { p_level_id: levelId, p_move_to: choice.moveTo, p_clear: choice.moveTo === null && choice.clear });
+    },
+    async setDefaultCountry(orgId, country) {
+      await rpc('set_org_default_country', { p_org_id: orgId, p_country: country ? country.trim().toUpperCase() : null });
     },
   };
 }

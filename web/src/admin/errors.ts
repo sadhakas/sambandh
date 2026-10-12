@@ -30,6 +30,7 @@ export type AdminErrorCode =
   | 'invalid_input'
   | 'contact_not_found'
   | 'contact_not_archived'
+  | 'invalid_country'
   | 'offline'
   | 'server';
 
@@ -73,6 +74,7 @@ const MESSAGES: [RegExp, AdminErrorCode][] = [
   [/^invalid arguments$/, 'invalid_input'],
   [/^not_found$/, 'contact_not_found'],
   [/^contact_not_archived$/, 'contact_not_archived'],
+  [/^invalid_country$/, 'invalid_country'],
   [/(pools|field_definitions|field_groups|levels)_name_check|field_options_label_check/, 'invalid_name'],
 ];
 

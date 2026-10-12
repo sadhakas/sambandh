@@ -7,9 +7,14 @@ const env = { VITE_VAPID_PUBLIC_KEY: E2E_PUSH_KEY };
 export default defineConfig({
   testDir: 'e2e',
   projects: [
-    { name: 'app', testIgnore: /pwa\.spec\.ts/, use: { baseURL: 'http://localhost:5173' } },
+    { name: 'app', testIgnore: /(pwa|pwa-audit|perf|opfs-bench)\.spec\.ts/, use: { baseURL: 'http://localhost:5173' } },
     // The service worker exists only in a production build; the headless shell cannot show notifications.
-    { name: 'pwa', testMatch: /pwa\.spec\.ts/, use: { baseURL: 'http://localhost:4173', channel: 'chromium' } },
+    { name: 'pwa', testMatch: /pwa(-audit)?\.spec\.ts/, use: { baseURL: 'http://localhost:4173', channel: 'chromium' } },
+    // Timing budgets run one at a time after the other projects: sharing the machine with parallel
+    // workers doubled the measured times.
+    { name: 'bench', testMatch: /opfs-bench\.spec\.ts/, dependencies: ['app', 'pwa'], use: { baseURL: 'http://localhost:5173' } },
+    // Budgets at 10,000 contacts are measured on the production build, as users get it.
+    { name: 'perf', testMatch: /perf\.spec\.ts/, dependencies: ['bench'], use: { baseURL: 'http://localhost:4173' } },
   ],
   webServer: [
     { command: 'npm run dev -- --port 5173', url: 'http://localhost:5173', reuseExistingServer: true, env },

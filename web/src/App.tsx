@@ -31,7 +31,7 @@ import { AppLockGate } from '@/screens/lock';
 import { PlatformScreen } from '@/screens/platform';
 import { RemindersScreen } from '@/screens/reminders';
 import { SettingsScreen } from '@/screens/settings';
-import { AppShell, NotFoundScreen, RuntimeProvider } from '@/shell';
+import { AppShell, NotFoundScreen, RuntimeProvider, useDocumentTitle } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
   ? lazy(() => import('@/dev/LocalDbPage').then((m) => ({ default: m.LocalDbPage })))
@@ -48,6 +48,7 @@ function AccountScreens() {
 }
 
 export function App({ runtime }: { runtime: AppRuntime }) {
+  useDocumentTitle();
   return (
     <RuntimeProvider runtime={runtime}>
       <BrowserRouter>

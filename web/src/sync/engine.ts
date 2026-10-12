@@ -5,10 +5,11 @@ import { MARKS_STREAM, orgStream, readCursor, writeCursor } from './cursor';
 import { SyncError } from './errors';
 import { wipeOrg, type DiscardedMutation } from './purge';
 import { coalesced } from './serial';
+import type { PullPage } from './protocol';
 import type { OrgMembership, SyncTransport } from './transport';
 
 export type PullEvent =
-  /** After each applied page; `start` is where this pull began, so progress = (cursor - start) / (head - start). */
+  /** For each page once it is committed; `start` is where this pull began, so progress = (cursor - start) / (head - start). */
   | { type: 'progress'; stream: string; start: number; cursor: number; head: number }
   /** Queued edits dropped because their data left the account's view; the user must be told (§8.4). */
   | { type: 'discarded'; reason: 'access_revoked'; mutations: DiscardedMutation[] }
@@ -39,8 +40,17 @@ function table(name: string): LocalTable {
 const list = (n: number) => Array.from({ length: n }, () => '?').join(', ');
 
 /**
+ * Changes committed in one transaction during a pull. The browser's OPFS storage pays for every
+ * database page a transaction touches, so a first sync commits consecutive pages together:
+ * 10,000 contacts apply in ~22 s instead of ~60 s (C3-09, `src/dev/syncBench.ts`).
+ */
+export const APPLY_CHANGES = 2_000;
+
+const revokesOrg = (page: PullPage) => page.changes.some((c) => c.op === 'access_revoked' && c.entity === 'org');
+
+/**
  * Pulls every org of one account into its local db (§8.1, §8.4): membership refresh, per-org
- * paged pulls with each page and its cursor committed together, access loss purges, a fresh
+ * paged pulls with pages and their cursor committed together, access loss purges, a fresh
  * pull from cursor 0 when access was gained, and the per-user match-mark stream.
  */
 export class PullEngine {
@@ -96,27 +106,78 @@ export class PullEngine {
     return summary;
   }
 
-  /** Pulls one org to its head. Returns 'removed' if the account left it (the org is wiped). */
+  /**
+   * Pulls one org to its head. Returns 'removed' if the account left it (the org is wiped).
+   * Consecutive pages are committed together up to APPLY_CHANGES, and the next page is fetched
+   * while a batch is applied.
+   */
   async pullOrg(org: string): Promise<'ok' | 'removed'> {
     const stream = orgStream(org);
     const start = await readCursor(this.db, stream);
-    for (let cursor = start; ; ) {
-      const page = await this.opts.transport.pull(org, cursor, this.pageSize);
-      const applied = await this.db.transaction(async (tx) => {
-        const result = await applyChanges(tx, 'sync', page.changes);
-        if (result.orgRevoked) result.discarded.push(...(await wipeOrg(tx, org)));
-        else await writeCursor(tx, stream, page.next_cursor);
-        return result;
-      });
-      this.report(applied);
-      if (applied.orgRevoked) {
-        this.emit({ type: 'org_removed', org });
-        return 'removed';
+    const fetch = (cursor: number) => {
+      const page = this.opts.transport.pull(org, cursor, this.pageSize);
+      // Awaited below unless the pull stops first (error, org removed); never left unhandled.
+      page.catch(() => undefined);
+      return page;
+    };
+    let next: Promise<PullPage> | null = fetch(start);
+    while (next) {
+      const pages: PullPage[] = [];
+      let size = 0;
+      let failure: { error: unknown } | null = null;
+      while (next && size < APPLY_CHANGES) {
+        try {
+          const page: PullPage = await next;
+          pages.push(page);
+          size += page.changes.length;
+          next = page.has_more && !revokesOrg(page) ? fetch(page.next_cursor) : null;
+        } catch (error) {
+          if (!pages.length) throw error;
+          // Keep what arrived before the failure.
+          failure = { error };
+          next = null;
+        }
       }
-      cursor = page.next_cursor;
-      this.emit({ type: 'progress', stream, start, cursor, head: page.head });
-      if (!page.has_more) return 'ok';
+      if ((await this.commitPages(org, stream, start, pages)) === 'removed') return 'removed';
+      if (failure) throw failure.error;
     }
+    return 'ok';
+  }
+
+  /** Commits pages together; if that fails, one by one, so the pages before a bad one are kept. */
+  private async commitPages(org: string, stream: string, start: number, pages: readonly PullPage[]): Promise<'ok' | 'removed'> {
+    let applied: Applied | null = null;
+    try {
+      applied = await this.commit(org, stream, pages);
+    } catch (e) {
+      if (pages.length === 1) throw e;
+    }
+    if (applied) return this.committed(org, stream, start, pages, applied);
+    for (const page of pages) {
+      if (this.committed(org, stream, start, [page], await this.commit(org, stream, [page])) === 'removed') return 'removed';
+    }
+    return 'ok';
+  }
+
+  /** Applies pages and the cursor after the last one in one transaction, or nothing. */
+  private commit(org: string, stream: string, pages: readonly PullPage[]): Promise<Applied> {
+    const last = pages[pages.length - 1]!;
+    return this.db.transaction(async (tx) => {
+      const result = await applyChanges(tx, 'sync', pages.flatMap((p) => p.changes));
+      if (result.orgRevoked) result.discarded.push(...(await wipeOrg(tx, org)));
+      else await writeCursor(tx, stream, last.next_cursor);
+      return result;
+    });
+  }
+
+  private committed(org: string, stream: string, start: number, pages: readonly PullPage[], applied: Applied): 'ok' | 'removed' {
+    this.report(applied);
+    if (applied.orgRevoked) {
+      this.emit({ type: 'org_removed', org });
+      return 'removed';
+    }
+    for (const page of pages) this.emit({ type: 'progress', stream, start, cursor: page.next_cursor, head: page.head });
+    return 'ok';
   }
 
   /** Pulls this account's match marks (one stream across orgs). */

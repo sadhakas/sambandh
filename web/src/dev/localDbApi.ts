@@ -49,3 +49,5 @@ export async function opfsEntries(): Promise<string[]> {
   for await (const name of (root as FileSystemDirectoryHandle & { keys(): AsyncIterable<string> }).keys()) names.push(name);
   return names;
 }
+
+export { applyBench } from './syncBench';

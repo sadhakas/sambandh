@@ -55,7 +55,7 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C3-06 Archive, restore, purge (owner) and pool archive screens.
 - [x] C3-07 PWA: manifest, icons, service worker, offline shell, update prompt, install guidance, Web Push subscription flow (`register_push_subscription`).
 - [x] C3-08 App lock (PIN, WebAuthn where supported) and lease UI (§8.5), documented PWA storage limits.
-- [ ] C3-09 Settings, accessibility pass, performance pass at 10,000 contacts, Lighthouse PWA check.
+- [x] C3-09 Settings, accessibility pass, performance pass at 10,000 contacts, Lighthouse PWA check.
 - [ ] C3-10 `CLIENT-TRACE.md`: each client-side spec requirement to its test; list what is left for the native Android phase.
 
 ## Phase C4: Android app and GitHub Releases (after C1–C3 are reviewed)

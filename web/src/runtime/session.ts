@@ -95,6 +95,8 @@ function pendingAtStart(store: KvStore, accountId: string): SessionState['pendin
 
 /** At most this many refused edits get a notice each; more are summed up in one. */
 const REJECTED_ONE_BY_ONE = 3;
+/** How often pull progress may refresh the screens during a sync. */
+const PROGRESS_REFRESH_MS = 2_000;
 
 interface Progress {
   start: number;
@@ -117,6 +119,7 @@ export class AccountSession {
   private sync: SessionSync | null = null;
   private unsubs: (() => void)[] = [];
   private readonly progress = new Map<string, Progress>();
+  private progressTouchedAt = 0;
   private orgNames = new Map<string, string>();
   private globalAdminChecked = false;
   private readonly unlistenLease: () => void;
@@ -443,7 +446,13 @@ export class AccountSession {
         total += Math.max(0, p.head - p.start);
       }
       this.set({ progress: total > 0 ? Math.min(1, done / total) : null });
-      this.touch();
+      // Screens re-read on each refresh, in the same worker the next page waits for: during a
+      // long first sync refresh only now and then; the end of the sync refreshes anyway.
+      const now = Date.now();
+      if (now - this.progressTouchedAt >= PROGRESS_REFRESH_MS) {
+        this.progressTouchedAt = now;
+        this.touch();
+      }
     } else if (e.type === 'discarded') {
       this.opts.notices.push({ kind: 'warning', text: discardedText(e.mutations) });
       this.touch();

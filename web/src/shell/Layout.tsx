@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Bell, Building2, Globe, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,6 +7,7 @@ import { AccountSwitcher } from './AccountSwitcher';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LeaseBanner } from './LeaseBanner';
 import { OrgPoolSwitcher } from './OrgPoolSwitcher';
+import { useRouteFocus } from './pageFocus';
 import { SyncIndicator } from './SyncIndicator';
 
 const NAV = [
@@ -23,8 +25,23 @@ export function Layout() {
   const { session, state } = useSession();
   const { pathname } = useLocation();
   const nav = state.globalAdmin ? [...NAV, PLATFORM] : NAV;
+  const main = useRef<HTMLElement>(null);
+  const announcement = useRouteFocus(main, pathname);
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          main.current?.focus();
+        }}
+        className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:outline-2"
+      >
+        Skip to content
+      </a>
+      <p role="status" aria-live="polite" data-testid="page-announcer" className="sr-only">
+        {announcement}
+      </p>
       <nav
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background md:static md:w-52 md:border-t-0 md:border-r"
@@ -58,7 +75,7 @@ export function Layout() {
           </div>
         </header>
         <LeaseBanner />
-        <main className="flex-1">
+        <main id="main" ref={main} tabIndex={-1} className="flex-1 outline-none">
           <ErrorBoundary resetKey={pathname}>
             <Outlet />
           </ErrorBoundary>

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
-import { AdminError, loadFields, loadGroups, loadLevelList, moveInOrder, supabaseAdmin, type AdminApi } from '@/admin';
+import { AdminError, loadFields, loadGroups, loadLevelList, loadOrgProfile, moveInOrder, supabaseAdmin, type AdminApi } from '@/admin';
 import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import { PullEngine, supabaseTransport } from '@/sync';
@@ -204,5 +204,24 @@ describe('fields, groups and levels admin against the backend', () => {
     expect((await loadFields(ownerDevice.db, w.org, w.users.owner.id)).fields.filter((f) => f.id === field)).toHaveLength(1);
     expect((await loadGroups(ownerDevice.db, w.org, w.users.owner.id)).groups.filter((g) => g.id === group)).toHaveLength(1);
     expect((await loadLevelList(ownerDevice.db, w.org, w.users.owner.id)).levels.filter((l) => l.id === level)).toHaveLength(1);
+  });
+});
+
+describe('org default country from Settings against the backend (§3.8)', () => {
+  it('an org admin sets and clears it, each device sees it after a pull; a member is refused by the database', async () => {
+    const w = await world();
+    const memberDevice = await device(w.clients.member);
+    await memberDevice.pull.sync();
+    expect((await loadOrgProfile(memberDevice.db, w.org, w.users.member.id))?.country).toBeNull();
+
+    await w.api.admin.setDefaultCountry(w.org, 'in');
+    await memberDevice.pull.sync();
+    expect(await loadOrgProfile(memberDevice.db, w.org, w.users.member.id)).toMatchObject({ country: 'IN', role: 'member', manage: false });
+
+    await expect(w.api.member.setDefaultCountry(w.org, 'GB')).rejects.toEqual(new AdminError('forbidden'));
+    await expect(w.api.owner.setDefaultCountry(w.org, 'ZZ')).rejects.toEqual(new AdminError('invalid_country'));
+    await w.api.owner.setDefaultCountry(w.org, null);
+    await memberDevice.pull.sync();
+    expect((await loadOrgProfile(memberDevice.db, w.org, w.users.member.id))?.country).toBeNull();
   });
 });

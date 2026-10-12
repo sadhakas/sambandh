@@ -1,10 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { config } from '@/lib/env';
 import { useApp, useRuntime } from '@/shell';
+import { AccountSection } from './AccountSection';
 import { AppLockSection } from './AppLockSection';
 import { DataSection } from './DataSection';
 import { InstallSection } from './InstallSection';
 import { NotificationsSection } from './NotificationsSection';
+import { OrgSection } from './OrgSection';
 
 /** Settings of this device and the active account. */
 export function SettingsScreen() {
@@ -15,6 +17,8 @@ export function SettingsScreen() {
       <h1 id="settings-title" className="text-lg font-semibold">
         Settings
       </h1>
+      <AccountSection />
+      <OrgSection />
       <InstallSection />
       <NotificationsSection />
       <AppLockSection />

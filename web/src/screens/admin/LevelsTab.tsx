@@ -8,7 +8,7 @@ import { Field, OfflineNote, fieldClass, selectClass } from './parts';
 import { RenameForm } from './RenameForm';
 import { useAdminAction, useOnline } from './useAdminAction';
 
-type Moved = MutableRefObject<{ id: string; delta: -1 | 1 } | null>;
+type Moved = MutableRefObject<{ id: string; delta: -1 | 1; from: number } | null>;
 
 const contactsText = (n: number) => (n === 1 ? '1 contact' : `${n} contacts`);
 
@@ -94,11 +94,11 @@ function LevelRow({
   const first = index === 0;
   const last = index === data.levels.length - 1;
 
-  // The row moved in the list: once its buttons are enabled again, put focus back on the one
-  // that moved it (or the other one at an end).
+  // The row moved in the list: once the sync has brought the new order and its buttons are enabled
+  // again, put focus back on the one that moved it (or the other one at an end).
   useEffect(() => {
     const m = movedRef.current;
-    if (m?.id !== level.id || busy) return;
+    if (m?.id !== level.id || m.from === index || busy) return;
     movedRef.current = null;
     const target = m.delta < 0 ? (first ? down : up) : last ? up : down;
     target.current?.focus();
@@ -110,7 +110,7 @@ function LevelRow({
       level.id,
       delta,
     );
-    movedRef.current = { id: level.id, delta };
+    movedRef.current = { id: level.id, delta, from: index };
     const ok = await run('Moving the level', (api) => api.reorderLevels(orgId, order));
     if (!ok) movedRef.current = null;
   };

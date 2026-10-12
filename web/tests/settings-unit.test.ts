@@ -3,11 +3,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   AdminError,
   adminError,
+  countryChoices,
   labelTaken,
   loadField,
   loadFields,
   loadGroups,
   loadLevelList,
+  loadOrgProfile,
   moveInOrder,
   parseOptionLabels,
   supabaseAdmin,
@@ -230,5 +232,41 @@ describe('settings helpers', () => {
     expect(moveInOrder([L1, L2, L3], L2, 1)).toEqual([L1, L3, L2]);
     expect(moveInOrder([L1, L2, L3], L1, -1)).toEqual([L1, L2, L3]);
     expect(moveInOrder([L1, L2, L3], L3, 1)).toEqual([L1, L2, L3]);
+  });
+});
+
+describe('org profile in Settings (§3.8 default country)', () => {
+  it('reads the org name, default country and the account\'s role; only owners and admins change the country', async () => {
+    const db = await freshDb();
+    await seed(db);
+    await db.run("UPDATE orgs SET default_country = 'IN' WHERE id = ?", [ORG]);
+    expect(await loadOrgProfile(db, ORG, ME)).toEqual({ id: ORG, name: 'Seva', country: 'IN', role: 'admin', manage: true });
+    expect(await loadOrgProfile(db, ORG, MEMBER)).toEqual({ id: ORG, name: 'Seva', country: 'IN', role: 'member', manage: false });
+    expect(await loadOrgProfile(db, ORG2, ME)).toEqual({ id: ORG2, name: 'Other', country: null, role: null, manage: false });
+    expect(await loadOrgProfile(db, 'missing', ME)).toBeNull();
+  });
+
+  it('offers every country the server normalises, by name, with its calling code', () => {
+    const choices = countryChoices('en');
+    expect(choices).toHaveLength(45);
+    expect(choices).toContainEqual({ iso: 'IN', label: 'India (+91)' });
+    expect(choices).toContainEqual({ iso: 'GB', label: 'United Kingdom (+44)' });
+    const labels = choices.map((c) => c.label);
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, 'en')));
+  });
+
+  it('sets and clears the default country through set_org_default_country, upper-cased', async () => {
+    const { client, rpc } = fakeClient();
+    const api = supabaseAdmin(client);
+    await api.setDefaultCountry(ORG, 'in');
+    await api.setDefaultCountry(ORG, null);
+    expect(rpc.mock.calls).toEqual([
+      ['set_org_default_country', { p_org_id: ORG, p_country: 'IN' }],
+      ['set_org_default_country', { p_org_id: ORG, p_country: null }],
+    ]);
+    expect(adminError({ message: 'invalid_country', code: '22023' }).code).toBe('invalid_country');
+    expect(adminErrorText('Saving the country', new AdminError('invalid_country'))).toBe(
+      'Saving the country failed: this country is not supported for phone numbers.',
+    );
   });
 });

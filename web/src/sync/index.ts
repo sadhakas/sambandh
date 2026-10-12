@@ -1,7 +1,7 @@
 export { accountSync, type AccountSync, type AccountSyncOptions } from './account';
 export { applyChanges, type Applied } from './apply';
 export { MARKS_STREAM, orgStream, readCursor } from './cursor';
-export { PullEngine, type PullEngineOptions, type PullEvent, type SyncSummary } from './engine';
+export { APPLY_CHANGES, PullEngine, type PullEngineOptions, type PullEvent, type SyncSummary } from './engine';
 export { SyncError, type SyncErrorCode } from './errors';
 export { LiveSync, defaultRetryMs, type LiveState, type LiveSyncOptions, type SyncGate } from './live';
 export { alwaysOnline, browserNetwork, type NetworkMonitor } from './network';

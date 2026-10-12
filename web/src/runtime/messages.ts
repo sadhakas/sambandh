@@ -134,6 +134,7 @@ const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, strin
   invalid_input: 'a value is missing or not valid',
   contact_not_found: 'the contact is gone, or only an org owner can do this',
   contact_not_archived: 'the contact is no longer archived',
+  invalid_country: 'this country is not supported for phone numbers',
 };
 
 const IMPORT_REASONS: Record<string, string> = {
