@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/admin';
+import { AppLock, browserAuthenticator } from '@/applock';
 import { supabasePlatform } from '@/platform';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
@@ -39,8 +40,10 @@ export function createBrowserRuntime(): AppRuntime {
     support: pushSupport({ ...platform, hasPush: browserHasPush(), serverKey }),
     serverKey,
   });
-  return new AppRuntime({
+  const appLock = new AppLock({ store, authenticator: browserAuthenticator(), erase: () => runtime.signOutAll() });
+  const runtime: AppRuntime = new AppRuntime({
     store,
+    appLock,
     manager,
     gate,
     sw,
@@ -67,4 +70,5 @@ export function createBrowserRuntime(): AppRuntime {
       };
     },
   });
+  return runtime;
 }

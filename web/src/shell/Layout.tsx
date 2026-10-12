@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { useSession } from './context';
 import { AccountSwitcher } from './AccountSwitcher';
 import { ErrorBoundary } from './ErrorBoundary';
+import { LeaseBanner } from './LeaseBanner';
 import { OrgPoolSwitcher } from './OrgPoolSwitcher';
 import { SyncIndicator } from './SyncIndicator';
 
@@ -56,6 +57,7 @@ export function Layout() {
             <AccountSwitcher key={session.accountId} />
           </div>
         </header>
+        <LeaseBanner />
         <main className="flex-1">
           <ErrorBoundary resetKey={pathname}>
             <Outlet />

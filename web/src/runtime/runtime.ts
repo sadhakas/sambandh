@@ -1,3 +1,4 @@
+import type { AppLock } from '@/applock';
 import type { Account, AccountManager } from '@/auth';
 import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
@@ -37,6 +38,8 @@ export interface AppRuntimeOptions {
   install?: InstallPrompt;
   /** Web Push per account (§6.5). */
   push?: WebPush;
+  /** Optional device-wide app lock (§8.5). */
+  appLock?: AppLock;
 }
 
 /**
@@ -79,6 +82,14 @@ export class AppRuntime {
     return this.opts.push;
   }
 
+  get lease(): AccountLease {
+    return this.opts.lease;
+  }
+
+  get appLock(): AppLock | undefined {
+    return this.opts.appLock;
+  }
+
   get snapshot(): AppSnapshot {
     return this.current;
   }
@@ -91,7 +102,7 @@ export class AppRuntime {
   start(): void {
     if (this.started) return;
     this.started = true;
-    const { manager, gate, sw, target, install } = this.opts;
+    const { manager, gate, sw, target, install, appLock } = this.opts;
     const onVisibility = () => {
       if (target?.visibilityState !== 'visible') return;
       this.current.session?.resume();
@@ -105,6 +116,7 @@ export class AppRuntime {
       () => target?.removeEventListener('visibilitychange', onVisibility),
       this.opts.watchVersion?.() ?? (() => undefined),
       install?.start() ?? (() => undefined),
+      (target && appLock?.watch(target)) || (() => undefined),
     ];
     this.guard.start();
     this.onAccounts();
@@ -134,6 +146,11 @@ export class AppRuntime {
     return session?.accountId === id && session.opened ? session.suspendFor(out) : out();
   }
 
+  /** Signs out of every account on this device, one after the other (forgotten app lock PIN). */
+  async signOutAll(): Promise<void> {
+    for (const { id } of this.opts.manager.accounts()) await this.signOut(id);
+  }
+
   /** The account joined an org (invite accepted, §1.8): show that org and sync now so it arrives. */
   joinedOrg(accountId: string, orgId: string): void {
     const selection = { orgId, poolId: null };
@@ -152,6 +169,8 @@ export class AppRuntime {
     if (!this.started) return;
     const { manager } = this.opts;
     void this.opts.push?.reconcile(manager.accounts().map((a) => a.id));
+    // The lock guards the accounts on the device; with none left there is nothing to guard.
+    if (manager.accounts().length === 0) this.opts.appLock?.clear();
     const active = manager.active();
     const previous = this.current.session;
     if (previous?.accountId === active?.id) {

@@ -34,6 +34,7 @@ import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/syn
 import { VersionGate, type ForegroundTarget } from '@/version';
 import type { InstallPrompt } from '@/pwa';
 import type { WebPush } from '@/webpush';
+import { AppLock } from '@/applock';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -233,6 +234,7 @@ interface Setup {
   push?: WebPush;
   install?: InstallPrompt;
   target?: ForegroundTarget;
+  appLock?: (store: KvStore, erase: () => Promise<void>) => AppLock;
 }
 
 function setup(opts: Setup = {}) {
@@ -252,7 +254,8 @@ function setup(opts: Setup = {}) {
   });
   const lease = new AccountLease({ store, now: opts.now });
   const syncs = fakeSyncs();
-  const runtime = new AppRuntime({
+  const appLock = opts.appLock?.(store, () => runtime.signOutAll());
+  const runtime: AppRuntime = new AppRuntime({
     store,
     manager,
     gate,
@@ -262,8 +265,9 @@ function setup(opts: Setup = {}) {
     push: opts.push,
     install: opts.install,
     target: opts.target,
+    appLock,
   });
-  return { store, driver, manager, lease, runtime, syncs };
+  return { store, driver, manager, lease, runtime, syncs, appLock };
 }
 
 async function ready(runtime: AppRuntime): Promise<AccountSession> {
@@ -727,6 +731,56 @@ describe('AppRuntime', () => {
     expect(runtime.snapshot.session).toBeNull();
     expect(runtime.snapshot.active).toBeNull();
     expect(syncs.made[0]!.started).toBe(false);
+  });
+
+  describe('app lock (§8.5, Appendix B)', () => {
+    const withLock = (store: KvStore, erase: () => Promise<void>) => new AppLock({ store, erase });
+
+    it('a forgotten PIN signs out every account on the device, then the lock is gone', async () => {
+      const s = track(setup({ appLock: withLock }));
+      await s.appLock!.enable('1357');
+      s.runtime.start();
+      await ready(s.runtime);
+      expect(s.runtime.appLock).toBe(s.appLock);
+      await s.appLock!.forget();
+      expect(s.manager.accounts()).toEqual([]);
+      expect(s.runtime.snapshot.session).toBeNull();
+      expect(s.appLock!.state.enabled).toBe(false);
+    });
+
+    it('is removed when the last account leaves the device, kept while one is left', async () => {
+      const s = track(setup({ appLock: withLock }));
+      await s.appLock!.enable('1357');
+      s.runtime.start();
+      await ready(s.runtime);
+      await s.runtime.signOut(A);
+      expect(s.appLock!.state.enabled).toBe(true);
+      await s.manager.purge(B);
+      expect(s.appLock!.state.enabled).toBe(false);
+    });
+
+    it('locks again from the background through the runtime’s foreground signal until stopped', async () => {
+      const listeners = new Set<() => void>();
+      const target = {
+        visibilityState: 'visible' as DocumentVisibilityState,
+        addEventListener: (_: 'visibilitychange', l: () => void) => void listeners.add(l),
+        removeEventListener: (_: 'visibilitychange', l: () => void) => void listeners.delete(l),
+      };
+      const flip = (v: DocumentVisibilityState) => {
+        target.visibilityState = v;
+        listeners.forEach((l) => l());
+      };
+      const s = setup({ appLock: withLock, target });
+      await s.appLock!.enable('1357');
+      s.appLock!.setRelock(0);
+      s.runtime.start();
+      await ready(s.runtime);
+      flip('hidden');
+      flip('visible');
+      expect(s.appLock!.state.locked).toBe(true);
+      await s.runtime.stop();
+      expect(listeners.size).toBe(0);
+    });
   });
 
   describe('Web Push and install (§6.5, §0.2)', () => {

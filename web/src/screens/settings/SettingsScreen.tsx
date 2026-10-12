@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { config } from '@/lib/env';
 import { useApp, useRuntime } from '@/shell';
+import { AppLockSection } from './AppLockSection';
+import { DataSection } from './DataSection';
 import { InstallSection } from './InstallSection';
 import { NotificationsSection } from './NotificationsSection';
 
@@ -15,6 +17,8 @@ export function SettingsScreen() {
       </h1>
       <InstallSection />
       <NotificationsSection />
+      <AppLockSection />
+      <DataSection />
       <section aria-labelledby="about-title" className="flex flex-col gap-2">
         <h2 id="about-title" className="text-base font-semibold">
           About
