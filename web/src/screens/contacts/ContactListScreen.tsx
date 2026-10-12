@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Check, ListChecks, Plus, Search, SlidersHorizontal, Smartphone, Upload, X } from 'lucide-react';
+import { Archive, Check, ListChecks, Plus, Search, SlidersHorizontal, Smartphone, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/VirtualList';
@@ -171,28 +171,34 @@ export function ContactListScreen() {
               {n} {n === 1 ? 'contact' : 'contacts'}
             </span>
           )}
-          {canAdd && (
-            <div className="ml-auto flex flex-wrap justify-end gap-2">
-              {fromPhone && (
-                <Link to="/contacts/from-phone" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
-                  <Smartphone aria-hidden className="size-4" />
-                  <span className="sr-only sm:not-sr-only">From phone</span>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <Link to="/contacts/archive" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+              <Archive aria-hidden className="size-4" />
+              <span className="sr-only sm:not-sr-only">Archive</span>
+            </Link>
+            {canAdd && (
+              <>
+                {fromPhone && (
+                  <Link to="/contacts/from-phone" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                    <Smartphone aria-hidden className="size-4" />
+                    <span className="sr-only sm:not-sr-only">From phone</span>
+                  </Link>
+                )}
+                <Link to="/contacts/import" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                  <Upload aria-hidden className="size-4" />
+                  <span className="sr-only sm:not-sr-only">Import</span>
                 </Link>
-              )}
-              <Link to="/contacts/import" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
-                <Upload aria-hidden className="size-4" />
-                <span className="sr-only sm:not-sr-only">Import</span>
+                <Button variant="outline" size="sm" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                  <ListChecks aria-hidden className="size-4 sm:mr-1.5" />
+                  <span className="sr-only sm:not-sr-only">Select</span>
+                </Button>
+                <Link to="/contacts/new" className={`${linkButton} bg-primary text-primary-foreground hover:opacity-90`}>
+                  <Plus aria-hidden className="size-4" />
+                  Add contact
               </Link>
-              <Button variant="outline" size="sm" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
-                <ListChecks aria-hidden className="size-4 sm:mr-1.5" />
-                <span className="sr-only sm:not-sr-only">Select</span>
-              </Button>
-              <Link to="/contacts/new" className={`${linkButton} bg-primary text-primary-foreground hover:opacity-90`}>
-                <Plus aria-hidden className="size-4" />
-                Add contact
-              </Link>
-            </div>
-          )}
+              </>
+            )}
+          </div>
         </div>
         {selecting && !bulkOpen && (
           <div role="toolbar" aria-label="Selection" className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 p-2 text-sm">

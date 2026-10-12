@@ -58,3 +58,16 @@ export {
   type LevelContacts,
   type LevelOption,
 } from './levels';
+export {
+  canPurge,
+  loadArchive,
+  loadArchivedPool,
+  loadArchiveState,
+  type ArchivedContact,
+  type ArchivedContactPool,
+  type ArchivedPoolContact,
+  type ArchivedPoolSummary,
+  type ArchivedPoolView,
+  type ArchiveList,
+  type ArchiveState,
+} from './archive';

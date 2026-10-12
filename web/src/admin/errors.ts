@@ -28,6 +28,8 @@ export type AdminErrorCode =
   | 'not_promotable'
   | 'id_in_use'
   | 'invalid_input'
+  | 'contact_not_found'
+  | 'contact_not_archived'
   | 'offline'
   | 'server';
 
@@ -38,7 +40,7 @@ export class AdminError extends Error {
   }
 }
 
-/** Server messages of the global admin, invite, member, pool, field, level, import and bulk functions (migrations 7, 9, 10, 13, 15, 16, 18, 22, 31, 55). */
+/** Server messages of the global admin, invite, member, pool, field, level, import and bulk functions (migrations 7, 9, 10, 13, 15, 16, 18, 22, 31, 48, 55). */
 const MESSAGES: [RegExp, AdminErrorCode][] = [
   [/^forbidden$/, 'forbidden'],
   [/^use leave_org$/, 'forbidden'],
@@ -69,6 +71,8 @@ const MESSAGES: [RegExp, AdminErrorCode][] = [
   [/^only org admins can be promoted$/, 'not_promotable'],
   [/^id already in use$/, 'id_in_use'],
   [/^invalid arguments$/, 'invalid_input'],
+  [/^not_found$/, 'contact_not_found'],
+  [/^contact_not_archived$/, 'contact_not_archived'],
   [/(pools|field_definitions|field_groups|levels)_name_check|field_options_label_check/, 'invalid_name'],
 ];
 

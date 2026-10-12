@@ -59,6 +59,8 @@ export interface AdminApi extends OrgSettingsApi, ContactBulkApi {
   setPoolArchived(poolId: string, archived: boolean): Promise<void>;
   setPoolMember(poolId: string, userId: string, role: PoolRoleChoice): Promise<void>;
   removePoolMember(poolId: string, userId: string): Promise<void>;
+  /** Permanently erases an archived contact (§3.3); org owners only. */
+  purgeContact(contactId: string): Promise<void>;
 }
 
 /** `create_invites` takes at most this many emails per call. */
@@ -145,6 +147,9 @@ export function supabaseAdmin(client: SupabaseClient): AdminApi {
     },
     async removePoolMember(poolId, userId) {
       await rpc('remove_pool_member', { p_pool_id: poolId, p_user_id: userId });
+    },
+    async purgeContact(contactId) {
+      await rpc('purge_contact', { p_contact_id: contactId });
     },
   };
 }

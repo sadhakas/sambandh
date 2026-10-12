@@ -131,6 +131,8 @@ const ADMIN_REASONS: Record<Exclude<AdminErrorCode, 'offline' | 'server'>, strin
   not_promotable: 'only org admins can be made owners',
   id_in_use: 'it was already saved under another name, reload and try again',
   invalid_input: 'a value is missing or not valid',
+  contact_not_found: 'the contact is gone, or only an org owner can do this',
+  contact_not_archived: 'the contact is no longer archived',
 };
 
 const IMPORT_REASONS: Record<string, string> = {

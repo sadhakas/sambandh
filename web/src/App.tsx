@@ -15,7 +15,17 @@ import {
 } from '@/screens/admin';
 import { AuthCallbackScreen, SignInScreen } from '@/screens/auth';
 import { InviteScreen } from '@/screens/invite';
-import { CallLogPrompt, ContactDetailScreen, ContactEditScreen, ContactListScreen, ContactNewScreen, ImportScreen, PhoneImportScreen } from '@/screens/contacts';
+import {
+  ArchivedPoolScreen,
+  ArchiveScreen,
+  CallLogPrompt,
+  ContactDetailScreen,
+  ContactEditScreen,
+  ContactListScreen,
+  ContactNewScreen,
+  ImportScreen,
+  PhoneImportScreen,
+} from '@/screens/contacts';
 import { LevelsScreen } from '@/screens/levels';
 import { PlatformScreen } from '@/screens/platform';
 import { RemindersScreen } from '@/screens/reminders';
@@ -52,6 +62,8 @@ export function App({ runtime }: { runtime: AppRuntime }) {
                 <Route path="contacts/new" element={<ContactNewScreen />} />
                 <Route path="contacts/import" element={<ImportScreen />} />
                 <Route path="contacts/from-phone" element={<PhoneImportScreen />} />
+                <Route path="contacts/archive" element={<ArchiveScreen />} />
+                <Route path="contacts/archive/pools/:poolId" element={<ArchivedPoolScreen />} />
                 <Route path="contacts/:contactId" element={<ContactDetailScreen />} />
                 <Route path="contacts/:contactId/edit" element={<ContactEditScreen />} />
                 <Route path="reminders" element={<RemindersScreen />} />

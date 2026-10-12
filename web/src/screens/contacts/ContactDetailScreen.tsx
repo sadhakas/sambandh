@@ -6,8 +6,10 @@ import { LoadingState } from '@/components/BlankState';
 import {
   fieldDateText,
   lastContactedText,
+  loadArchiveState,
   loadContactDetail,
   telHref,
+  type ArchiveState,
   type ContactDetail,
   type DetailField,
   type DetailPool,
@@ -16,6 +18,7 @@ import type { LocalDb } from '@/db/local';
 import { unifiedContact, type MatchSource, type UnifiedContact, type UnifiedValue } from '@/matching';
 import { markErrorText, roleLabel } from '@/runtime';
 import { useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
+import { ArchiveActions } from './ArchiveActions';
 import { ContactPhoto } from './ContactPhoto';
 import { Section } from './Section';
 import { ContactReminders } from '../reminders/ContactReminders';
@@ -202,7 +205,25 @@ function Matches({ detail, unified }: { detail: ContactDetail; unified: UnifiedC
   );
 }
 
-function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedContact | null }) {
+function ArchiveSection({ detail, archive }: { detail: ContactDetail; archive: ArchiveState }) {
+  const navigate = useNavigate();
+  if (!archive.canArchive && !archive.canRestore && !archive.canPurge) return null;
+  return (
+    <Section title="Archive">
+      {archive.archived && archive.archivedAt === null && (
+        <p className="mb-2 text-sm text-neutral-600">The archive reaches the server with the next sync.</p>
+      )}
+      <ArchiveActions
+        contactId={detail.id}
+        name={detail.fullName}
+        choices={archive}
+        onPurged={() => navigate('/contacts/archive', { replace: true })}
+      />
+    </Section>
+  );
+}
+
+function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: UnifiedContact | null; archive: ArchiveState | null }) {
   const otherNames = unified ? fromOthers(unified.names) : [];
   const otherAddresses = unified ? fromOthers(unified.addresses) : [];
   const otherPhones = unified ? fromOthers(unified.phones) : [];
@@ -350,6 +371,8 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
 
       {unified && unified.matches.length > 0 && <Matches detail={detail} unified={unified} />}
 
+      {archive && <ArchiveSection detail={detail} archive={archive} />}
+
       {detail.source === 'imported' && (
         <p className="border-t border-border px-4 py-3 text-xs text-neutral-600">
           Imported{detail.sourceRef ? ` from ${detail.sourceRef}` : ''}
@@ -362,6 +385,7 @@ function Detail({ detail, unified }: { detail: ContactDetail; unified: UnifiedCo
 function ContactDetailView({ contactId }: { contactId: string }) {
   const { pool } = useScope();
   const poolId = pool?.id;
+  const userId = useSession().session.accountId;
   const navigate = useNavigate();
   const location = useLocation();
   const query = useCallback(
@@ -369,9 +393,10 @@ function ContactDetailView({ contactId }: { contactId: string }) {
       const detail = await loadContactDetail(db, contactId);
       if (!detail) return null;
       const unified = await unifiedContact(db, contactId, poolId ? { poolId } : {});
-      return { detail, unified };
+      const archive = await loadArchiveState(db, contactId, userId);
+      return { detail, unified, archive };
     },
-    [contactId, poolId],
+    [contactId, poolId, userId],
   );
   const { data } = useLocalQuery(query);
   // Back keeps the list's search and filters (they live in its address).
@@ -393,7 +418,7 @@ function ContactDetailView({ contactId }: { contactId: string }) {
           <p>This contact is not on this device. It may have been removed, or you may no longer have access to it.</p>
         </div>
       ) : (
-        <Detail detail={data.detail} unified={data.unified} />
+        <Detail detail={data.detail} unified={data.unified} archive={data.archive} />
       )}
     </article>
   );
