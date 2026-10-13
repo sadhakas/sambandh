@@ -35,8 +35,9 @@ export function LevelsScreen() {
   useEffect(() => {
     if (text === q) return;
     setParams(
-      (p) => {
-        const next = new URLSearchParams(p);
+      () => {
+        // The live address, not this render's params: a view change may already be in the address but not yet rendered.
+        const next = new URLSearchParams(window.location.search);
         if (text) next.set('q', text);
         else next.delete('q');
         return next;
