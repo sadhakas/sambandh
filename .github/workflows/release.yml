@@ -1,0 +1,166 @@
+name: release
+
+# Builds a release (C4-06): one web bundle, shipped both inside the APK and as the
+# over-the-air update, plus the `latest.json` the app checks on start and foreground
+# (SPEC §0.3, §9.1). Push a tag `v<version>` matching web/package.json to publish;
+# run it by hand to prove it builds without publishing anything.
+#
+# Secrets and variables this needs are listed in docs/RELEASES.md. Nothing it needs is
+# in the repository: no keystore, no signing key, no Firebase config.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install the web dependencies
+        run: npm ci --prefix web
+
+      - name: Work out the release version
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./web/package.json').version")
+          NATIVE_VERSION=$(tr -d '[:space:]' < android/native-version.txt)
+          case "$NATIVE_VERSION" in
+            ''|*[!0-9]*) echo "android/native-version.txt must hold a whole number" >&2; exit 1 ;;
+          esac
+          if [ "${GITHUB_REF_TYPE:-}" = tag ] && [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "tag $GITHUB_REF_NAME does not match web/package.json version $VERSION" >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/release"
+          {
+            echo "VERSION=$VERSION"
+            echo "NATIVE_VERSION=$NATIVE_VERSION"
+            echo "RELEASE_DIR=$RUNNER_TEMP/release"
+            echo "BASE_URL=https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION"
+          } >> "$GITHUB_ENV"
+          echo "Sambandh $VERSION, native version $NATIVE_VERSION"
+
+      - name: Build the web bundle
+        env:
+          VITE_NATIVE_VERSION: ${{ env.NATIVE_VERSION }}
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          # The half of the bundle signing key the app verifies updates with.
+          VITE_BUNDLE_PUBLIC_KEY: ${{ vars.BUNDLE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          : "${VITE_SUPABASE_URL:?set the repository variable SUPABASE_URL}"
+          : "${VITE_SUPABASE_ANON_KEY:?set the repository secret SUPABASE_ANON_KEY}"
+          : "${VITE_BUNDLE_PUBLIC_KEY:?set the repository variable BUNDLE_PUBLIC_KEY}"
+          npm --prefix web run build
+
+      - name: Make the web bundle zip
+        run: |
+          set -euo pipefail
+          (cd web/dist && zip -qr "$RELEASE_DIR/sambandh-web-$VERSION.zip" .)
+
+      - name: Write the keystore from the Actions secret
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          : "${ANDROID_KEYSTORE_BASE64:?set the repository secret ANDROID_KEYSTORE_BASE64}"
+          # Outside the checkout, readable only by this job, and deleted in the last step.
+          install -m 600 /dev/null "$RUNNER_TEMP/release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build the release APK
+        env:
+          SAMBANDH_KEYSTORE_FILE: ${{ env.KEYSTORE }}
+          SAMBANDH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SAMBANDH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SAMBANDH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SAMBANDH_VERSION_CODE: ${{ env.NATIVE_VERSION }}
+          SAMBANDH_VERSION_NAME: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          (cd web && npx cap sync android)
+          (cd android && ./gradlew --no-daemon assembleRelease)
+          cp android/app/build/outputs/apk/release/app-release.apk "$RELEASE_DIR/sambandh-$VERSION.apk"
+
+      - name: Sign latest.json
+        env:
+          BUNDLE_SIGNING_KEY: ${{ secrets.BUNDLE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/release/cli.ts sign \
+            --version "$VERSION" \
+            --native-version "$NATIVE_VERSION" \
+            --bundle "$RELEASE_DIR/sambandh-web-$VERSION.zip" \
+            --bundle-url "$BASE_URL/sambandh-web-$VERSION.zip" \
+            --apk "$RELEASE_DIR/sambandh-$VERSION.apk" \
+            --apk-url "$BASE_URL/sambandh-$VERSION.apk" \
+            --out "$RELEASE_DIR/latest.json"
+
+      - name: Verify what was built
+        env:
+          BUNDLE_PUBLIC_KEY: ${{ vars.BUNDLE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/release/cli.ts verify \
+            --manifest "$RELEASE_DIR/latest.json" \
+            --bundle "$RELEASE_DIR/sambandh-web-$VERSION.zip" \
+            --apk "$RELEASE_DIR/sambandh-$VERSION.apk" \
+            --public-key "$BUNDLE_PUBLIC_KEY"
+          # The APK has to carry the release certificate, or no phone will take it as an update.
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$RELEASE_DIR/sambandh-$VERSION.apk"
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Sambandh $VERSION" \
+            --notes "Web version $VERSION, native version $NATIVE_VERSION.
+
+          The app finds this release at
+          https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json
+          and checks the bundle against the signature in it before applying the update." \
+            "$RELEASE_DIR/sambandh-$VERSION.apk" \
+            "$RELEASE_DIR/sambandh-web-$VERSION.zip" \
+            "$RELEASE_DIR/latest.json"
+
+      - name: Keep the files for a run without a tag
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sambandh-release
+          path: ${{ env.RELEASE_DIR }}
+          retention-days: 7
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"

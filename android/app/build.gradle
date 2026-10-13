@@ -7,8 +7,11 @@ android {
         applicationId "app.sambandh"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // C4-06: the release build takes both from the environment (see scripts/release and
+        // .github/workflows/release.yml); versionCode is the native version in
+        // android/native-version.txt, which is also what the app sends as x-native-version.
+        versionCode System.getenv("SAMBANDH_VERSION_CODE") ? System.getenv("SAMBANDH_VERSION_CODE").toInteger() : 1
+        versionName System.getenv("SAMBANDH_VERSION_NAME") ?: "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +19,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // C4-06: the upload keystore comes from Actions secrets at build time and is never in the
+    // repository. Without it (any local build) the release type stays unsigned and the debug
+    // build is untouched, so `npm run android:debug` needs no key.
+    signingConfigs {
+        release {
+            if (System.getenv("SAMBANDH_KEYSTORE_FILE")) {
+                storeFile file(System.getenv("SAMBANDH_KEYSTORE_FILE"))
+                storePassword System.getenv("SAMBANDH_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SAMBANDH_KEY_ALIAS")
+                keyPassword System.getenv("SAMBANDH_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("SAMBANDH_KEYSTORE_FILE")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

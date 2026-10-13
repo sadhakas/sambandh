@@ -13,8 +13,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # The native build identifies itself to the server as a specific native version (§9.1). The owner
-# bumps VITE_NATIVE_VERSION on each native release; it defaults to 1 for the local debug build.
-: "${VITE_NATIVE_VERSION:=1}"
+# bumps android/native-version.txt on each native release; the release workflow reads the same
+# file, so a debug build reports the version the next release will carry.
+: "${VITE_NATIVE_VERSION:=$(tr -d "[:space:]" < android/native-version.txt)}"
 export VITE_NATIVE_VERSION
 
 echo "==> Building web bundle (native mode, VITE_NATIVE_VERSION=$VITE_NATIVE_VERSION)"

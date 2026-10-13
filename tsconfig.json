@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["tests", "vitest.config.ts", "eslint.config.js", "supabase/functions/send-reminder-push/logic.ts"]
+  "include": ["tests", "scripts/release", "vitest.config.ts", "eslint.config.js", "supabase/functions/send-reminder-push/logic.ts"]
 }
