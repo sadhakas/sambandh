@@ -15,6 +15,7 @@ export { ErrorBoundary } from './ErrorBoundary';
 export { NotFoundScreen } from './screens';
 export { syncStatus } from './SyncIndicator';
 export { NoOrgState } from './NoOrgState';
+export { useDeviceHints } from './useDeviceHints';
 export { useDownload } from './useDownload';
 export { LeaseBanner, leaseWarningText } from './LeaseBanner';
 export { useLeaseNow, useLeaseState } from './useLease';

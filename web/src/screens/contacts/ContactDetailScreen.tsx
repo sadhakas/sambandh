@@ -17,7 +17,7 @@ import {
 import type { LocalDb } from '@/db/local';
 import { unifiedContact, type MatchSource, type UnifiedContact, type UnifiedValue } from '@/matching';
 import { markErrorText, roleLabel } from '@/runtime';
-import { useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
+import { useDeviceHints, useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
 import { ArchiveActions } from './ArchiveActions';
 import { ContactPhoto } from './ContactPhoto';
 import { Section } from './Section';
@@ -97,11 +97,14 @@ function PhoneRow({
   value,
   label,
   from,
+  onPhone,
 }: {
   contactId: string;
   value: string;
   label?: string;
   from: MatchSource | null;
+  /** §5.2: the name this phone has for the number, read-only and never uploaded. */
+  onPhone?: string | null;
 }) {
   const { session } = useSession();
   return (
@@ -110,6 +113,7 @@ function PhoneRow({
         <span className="block">{value}</span>
         {label && <span className="block text-xs text-neutral-600">{label}</span>}
         {from && <FromLabel from={from} />}
+        {onPhone && <span className="block text-xs text-neutral-600">On your phone as {onPhone}</span>}
       </span>
       <a
         href={telHref(value)}
@@ -224,6 +228,7 @@ function ArchiveSection({ detail, archive }: { detail: ContactDetail; archive: A
 }
 
 function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: UnifiedContact | null; archive: ArchiveState | null }) {
+  const deviceHint = useDeviceHints(detail.country);
   const otherNames = unified ? fromOthers(unified.names) : [];
   const otherAddresses = unified ? fromOthers(unified.addresses) : [];
   const otherPhones = unified ? fromOthers(unified.phones) : [];
@@ -297,10 +302,10 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
         ) : (
           <ul aria-label="Phone numbers">
             {detail.phones.map((p) => (
-              <PhoneRow key={p.id} contactId={detail.id} value={p.value} label={p.label} from={null} />
+              <PhoneRow key={p.id} contactId={detail.id} value={p.value} label={p.label} from={null} onPhone={deviceHint(p.value)} />
             ))}
             {otherPhones.map((p) => (
-              <PhoneRow key={`${p.from.id}-${p.value}`} contactId={p.from.id} value={p.value} from={p.from} />
+              <PhoneRow key={`${p.from.id}-${p.value}`} contactId={p.from.id} value={p.value} from={p.from} onPhone={deviceHint(p.value)} />
             ))}
           </ul>
         )}

@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- SPEC §5.1: asked for at import only, never on start. §5.2 reads it once it is granted. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 </manifest>

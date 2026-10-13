@@ -15,9 +15,9 @@ import {
   type ContactFilter,
   type ContactListRow,
 } from '@/contacts';
-import { contactPickerSupport } from '@/bulk';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import type { LocalDb } from '@/db/local';
+import { phoneImportMode } from '@/device';
 import { contactsBlank, scopeAccess } from '@/runtime';
 import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
 import { BulkEditPanel } from './BulkEditPanel';
@@ -143,8 +143,12 @@ export function ContactListScreen() {
   // UX only (§7.1): creating needs editor or admin in the chosen pool, or in any of the org's pools.
   const access = scopeAccess(org, pool);
   const canAdd = access.canCreateContact;
-  // §0.2: the Contact Picker where the browser has it; never on iPhone or iPad (CSV there).
-  const fromPhone = useMemo(() => contactPickerSupport() === 'available', []);
+  // §0.2: the phone's address book in the Android app, the Contact Picker where the browser
+  // has it; never on iPhone or iPad (CSV there).
+  const fromPhone = useMemo(() => {
+    const mode = phoneImportMode();
+    return mode === 'native' || mode === 'picker';
+  }, []);
   const download = useDownload();
   const narrowed = Boolean(filter.text.trim()) || filtersOn > 0;
   const n = rows?.length;

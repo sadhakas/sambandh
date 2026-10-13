@@ -31,6 +31,8 @@ export interface ContactDetail {
   id: string;
   orgId: string;
   orgName: string;
+  /** The org's default country, for reading national phone numbers (§3.8, §5.2). */
+  country: string | null;
   fullName: string;
   address: string;
   photoPath: string | null;
@@ -90,6 +92,7 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
     id: string;
     org_id: string;
     org_name: string | null;
+    country: string | null;
     full_name: string;
     address: string;
     photo_path: string | null;
@@ -100,7 +103,7 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
     level_name: string | null;
     last_contacted: string | null;
   }>(
-    `SELECT c.id, c.org_id, o.name AS org_name, c.full_name, c.address, c.photo_path, c.archived, c.source, c.source_ref,
+    `SELECT c.id, c.org_id, o.name AS org_name, o.default_country AS country, c.full_name, c.address, c.photo_path, c.archived, c.source, c.source_ref,
        l.id AS level_id, l.name AS level_name,
        (SELECT t.occurred_at FROM timeline_entries t
         WHERE t.contact_id = c.id AND t.kind IN ('note', 'call') AND t.deleted_at IS NULL
@@ -152,6 +155,7 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
     id: c.id,
     orgId: c.org_id,
     orgName: c.org_name ?? '',
+    country: c.country,
     fullName: c.full_name,
     address: c.address,
     photoPath: c.photo_path,

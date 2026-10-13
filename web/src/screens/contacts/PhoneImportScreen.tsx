@@ -4,7 +4,6 @@ import { ArrowLeft, Contact } from 'lucide-react';
 import { LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import {
-  contactPickerSupport,
   loadImportSetup,
   pickPhoneContacts,
   planImport,
@@ -15,24 +14,30 @@ import {
   type PickedContact,
 } from '@/bulk';
 import type { LocalDb } from '@/db/local';
+import { phoneImportMode } from '@/device';
 import { NoOrgState, useLocalQuery, useScope } from '@/shell';
 import { OfflineNote } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
+import { DeviceChooser } from './DeviceChooser';
 import { AddExistingChoice, ImportSummary, plural, PoolPicker, PreviewPanel, UploadNotice, type RowWording } from './ImportParts';
 
-/** §5.1: contacts picked from the phone's address book (Contact Picker) into a chosen pool. */
+/**
+ * §5.1: contacts taken from the phone's address book into a chosen pool. The Android app reads
+ * the address book itself (permission asked only here); the PWA uses the browser's Contact
+ * Picker. Both go through the same preview, duplicate and import path.
+ */
 export function PhoneImportScreen() {
   const { org, pool } = useScope();
   const orgId = org?.id ?? null;
   const query = useCallback((db: LocalDb) => (orgId ? loadImportSetup(db, orgId) : Promise.resolve(null)), [orgId]);
   const { data: setup } = useLocalQuery(query);
-  const support = useMemo(() => contactPickerSupport(), []);
+  const mode = useMemo(() => phoneImportMode(), []);
 
-  if (support !== 'available')
+  if (mode !== 'native' && mode !== 'picker')
     return (
       <Frame>
         <p className="text-sm text-neutral-600">
-          {support === 'ios'
+          {mode === 'ios'
             ? 'Adding from the phone is not available on iPhone and iPad.'
             : 'This browser cannot open your phone’s contacts. Chrome on Android can.'}{' '}
           Export your contacts to a CSV file and{' '}
@@ -61,7 +66,7 @@ export function PhoneImportScreen() {
   const startPool = pool && setup.pools.some((p) => p.id === pool.id) ? pool.id : setup.pools[0]!.id;
   return (
     <Frame>
-      <PhoneFlow key={org.id} setup={setup} startPool={startPool} />
+      <PhoneFlow key={org.id} mode={mode} setup={setup} startPool={startPool} />
     </Frame>
   );
 }
@@ -81,7 +86,7 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function PhoneFlow({ setup, startPool }: { setup: ImportSetup; startPool: string }) {
+function PhoneFlow({ mode, setup, startPool }: { mode: 'native' | 'picker'; setup: ImportSetup; startPool: string }) {
   const [poolId, setPoolId] = useState(startPool);
   const [picked, setPicked] = useState<PickedContact[] | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
@@ -103,15 +108,17 @@ function PhoneFlow({ setup, startPool }: { setup: ImportSetup; startPool: string
     };
   }, [preview]);
 
+  // Choosing nothing keeps what was chosen before (the picker is closed, the list cancelled).
+  const choose = (chosen: PickedContact[]) => {
+    if (chosen.length === 0) return;
+    setPicked(chosen);
+    setReport(null);
+  };
+
   const pick = async () => {
     setPickError(null);
     try {
-      const chosen = await pickPhoneContacts();
-      // Closing the picker keeps what was picked before.
-      if (chosen.length > 0) {
-        setPicked(chosen);
-        setReport(null);
-      }
+      choose(await pickPhoneContacts());
     } catch (e) {
       setPickError(e instanceof Error ? e.message : String(e));
     }
@@ -145,17 +152,23 @@ function PhoneFlow({ setup, startPool }: { setup: ImportSetup; startPool: string
     <div className="flex flex-col gap-4">
       <UploadNotice />
       <p className="text-sm text-neutral-600">
-        Only the contacts you pick are read, once. Nothing is kept in step with your phone afterwards.
+        Only the contacts you choose are read, once. Nothing is kept in step with your phone afterwards.
       </p>
       <PoolPicker pools={setup.pools} value={poolId} onChange={setPoolId} />
-      <Button variant={picked ? 'outline' : 'default'} className="self-start" disabled={busy} onClick={() => void pick()}>
-        <Contact aria-hidden className="mr-1.5 size-4" />
-        {picked ? 'Pick again' : 'Pick contacts'}
-      </Button>
-      {pickError && (
-        <p role="alert" className="text-sm text-red-700">
-          {pickError}
-        </p>
+      {mode === 'native' ? (
+        <DeviceChooser chosen={picked !== null} disabled={busy} onChosen={choose} />
+      ) : (
+        <>
+          <Button variant={picked ? 'outline' : 'default'} className="self-start" disabled={busy} onClick={() => void pick()}>
+            <Contact aria-hidden className="mr-1.5 size-4" />
+            {picked ? 'Pick again' : 'Pick contacts'}
+          </Button>
+          {pickError && (
+            <p role="alert" className="text-sm text-red-700">
+              {pickError}
+            </p>
+          )}
+        </>
       )}
       {preview && (
         <>
