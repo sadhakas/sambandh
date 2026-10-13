@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { DeviceSubscription } from './device';
+import type { DeviceSubscription, PushPlatform } from './device';
 
 export type PushErrorCode = 'unsupported' | 'not_configured' | 'install_first' | 'denied' | 'offline' | 'forbidden' | 'failed';
 
@@ -13,6 +13,8 @@ export class PushError extends Error {
 export interface PushRegistration extends DeviceSubscription {
   id: string;
   deviceId: string;
+  /** `web` for a Web Push endpoint, `fcm` for the Android app's token (migration 44). */
+  platform: PushPlatform;
 }
 
 /** The account's push rows on the server (migration 44); online only. */
@@ -33,7 +35,7 @@ export function supabasePush(client: SupabaseClient): PushApi {
     register: async (sub) => {
       const { error } = await client.rpc('register_push_subscription', {
         p_id: sub.id,
-        p_platform: 'web',
+        p_platform: sub.platform,
         p_device_id: sub.deviceId,
         p_endpoint: sub.endpoint,
         p_keys: sub.keys,

@@ -7,11 +7,12 @@ import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
 import { config } from '@/lib/env';
 import { MatchMarks, supabaseMarks } from '@/matching';
+import { ReminderNotifications, appNotifier } from '@/notify';
 import { accountSync, browserNetwork } from '@/sync';
 import { ServiceWorkerUpdates, VersionGate, supabaseVersionCheck, watchVersion } from '@/version';
 import { pwaRegistrar } from '@/version/pwa';
 import { InstallPrompt, browserPlatform } from '@/pwa';
-import { WebPush, browserHasPush, browserPushDevice, pushSupport, supabasePush } from '@/webpush';
+import { DevicePush, appPushDevice, browserHasPush, supabasePush } from '@/push';
 import { AppRuntime } from './runtime';
 import { webTabLock } from './tabLock';
 
@@ -37,14 +38,21 @@ export function createBrowserRuntime(): AppRuntime {
   const sw = new ServiceWorkerUpdates(pwaRegistrar);
   const network = browserNetwork();
   const platform = browserPlatform();
-  const serverKey = config.pushServerKey();
-  const push = new WebPush({
-    store,
-    device: browserPushDevice(),
-    api: (id) => supabasePush(manager.client(id)),
-    support: pushSupport({ ...platform, hasPush: browserHasPush(), serverKey }),
-    serverKey,
+  const { device: pushDevice, support: pushSupported } = appPushDevice({
+    ...platform,
+    hasPush: browserHasPush(),
+    serverKey: config.pushServerKey(),
   });
+  const push = new DevicePush({
+    store,
+    device: pushDevice,
+    api: (id) => supabasePush(manager.client(id)),
+    support: pushSupported,
+  });
+  const notifier = appNotifier();
+  const notifications = notifier
+    ? new ReminderNotifications({ store, notifier, open: (url) => openPath(url) })
+    : undefined;
   const appLock = new AppLock({ store, authenticator: browserAuthenticator(), erase: () => runtime.signOutAll() });
   const runtime: AppRuntime = new AppRuntime({
     store,
@@ -59,6 +67,7 @@ export function createBrowserRuntime(): AppRuntime {
     verify: (id) => manager.verify(id),
     install: new InstallPrompt(platform, window),
     push,
+    notifications,
     sync: (id, db, onSynced) => {
       const client = manager.client(id);
       const sync = accountSync(client, db, { clientVersion: appVersion, nativeVersion, network, gate, onSynced });
@@ -76,4 +85,10 @@ export function createBrowserRuntime(): AppRuntime {
     },
   });
   return runtime;
+}
+
+/** A tapped reminder notification opens the contact inside the running app, without a reload. */
+function openPath(url: string): void {
+  history.pushState({}, '', url);
+  dispatchEvent(new PopStateEvent('popstate'));
 }

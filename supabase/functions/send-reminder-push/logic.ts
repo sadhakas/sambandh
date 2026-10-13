@@ -35,7 +35,10 @@ export interface Deps {
   due(now: Date, limit: number): Promise<DueRow[]>;
   mark(reminderId: string, kind: 'due' | 'done'): Promise<void>;
   dropSubscription(id: string): Promise<void>;
-  sendWeb(device: Device, message: PushMessage): Promise<SendResult>;
+  /** Web Push (VAPID); absent when the server has no key pair, which skips web devices. */
+  sendWeb?(device: Device, message: PushMessage): Promise<SendResult>;
+  /** FCM for the Android app; absent without a service account, which skips its devices. */
+  sendFcm?(device: Device, message: PushMessage): Promise<SendResult>;
 }
 
 export interface Summary {
@@ -57,10 +60,16 @@ export function messageFor(row: DueRow): PushMessage {
     : { title: row.title, body: 'Marked done', url, tag: `${row.reminder_id}-done` };
 }
 
+/** The sender for a device, or undefined when it cannot be sent to (no keys, no configuration). */
+function senderFor(deps: Deps, device: Device): ((d: Device, m: PushMessage) => Promise<SendResult>) | undefined {
+  if (device.platform === 'fcm') return deps.sendFcm?.bind(deps);
+  return device.keys?.p256dh && device.keys.auth ? deps.sendWeb?.bind(deps) : undefined;
+}
+
 /**
  * Sends every due notification once. A reminder is marked notified when it reached a device, when
- * it has nothing left to try (no devices, gone endpoints, FCM which C4 adds), or when it is a day
- * past due; only transient web failures leave it for the next run.
+ * it has nothing left to try (no devices, gone endpoints, a platform this server cannot send to),
+ * or when it is a day past due; only transient failures leave it for the next run.
  */
 export async function processDue(deps: Deps, limit = 200): Promise<Summary> {
   const now = deps.now();
@@ -71,11 +80,12 @@ export async function processDue(deps: Deps, limit = 200): Promise<Summary> {
     let sent = 0;
     let retry = 0;
     for (const device of row.devices) {
-      if (device.platform !== 'web' || !device.keys?.p256dh || !device.keys.auth) {
+      const send = senderFor(deps, device);
+      if (!send) {
         s.skipped += 1;
         continue;
       }
-      const r = await deps.sendWeb(device, message);
+      const r = await send(device, message);
       if (r.ok) {
         sent += 1;
         s.sent += 1;

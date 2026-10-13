@@ -62,7 +62,8 @@ captures/
 .cxx/
 
 # Google Services (e.g. APIs or Firebase)
-# google-services.json
+# C4-04: never commit the Firebase config; the build works without it and push stays off.
+google-services.json
 
 # Freeline
 freeline.py

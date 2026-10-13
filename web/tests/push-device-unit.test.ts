@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { memoryKv, type KvStore } from '@/auth';
 import { pushErrorText } from '@/runtime';
 import {
+  DevicePush,
   PushError,
-  WebPush,
+  appPushDevice,
+  nativePushDevice,
   pushSupport,
   supabasePush,
   type DeviceSubscription,
@@ -13,7 +15,8 @@ import {
   type PushPermission,
   type PushRegistration,
   type PushSupport,
-} from '@/webpush';
+} from '@/push';
+import { fakeNativePush } from '@/push/fake';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -36,6 +39,7 @@ interface FakeDevice extends PushDevice {
 function fakeDevice(perm: PushPermission = 'default'): FakeDevice {
   let n = 0;
   const d: FakeDevice = {
+    platform: 'web',
     perm,
     answer: 'granted',
     sub: null,
@@ -45,8 +49,7 @@ function fakeDevice(perm: PushPermission = 'default'): FakeDevice {
     permission: () => d.perm,
     requestPermission: async () => (d.perm = d.answer),
     current: async () => d.sub,
-    subscribe: async (key) => {
-      expect(key).toBe(KEY);
+    subscribe: async () => {
       if (d.failSubscribe) throw new Error('push service error');
       d.subscribed++;
       return (d.sub = sub(++n));
@@ -90,20 +93,19 @@ function fakeServer(): FakeServer {
   return s;
 }
 
-function setup(opts: { support?: PushSupport; perm?: PushPermission; store?: KvStore; key?: string | null } = {}) {
+function setup(opts: { support?: PushSupport; perm?: PushPermission; store?: KvStore; device?: PushDevice } = {}) {
   const store = opts.store ?? memoryKv();
-  const device = fakeDevice(opts.perm);
+  const device = opts.device ?? fakeDevice(opts.perm);
   const server = fakeServer();
   let n = 0;
-  const push = new WebPush({
+  const push = new DevicePush({
     store,
     device,
     api: server.api,
     support: opts.support ?? 'available',
-    serverKey: opts.key === undefined ? KEY : opts.key,
     newId: () => `id-${++n}`,
   });
-  return { store, device, server, push };
+  return { store, device: device as FakeDevice, server, push };
 }
 
 describe('pushSupport', () => {
@@ -134,7 +136,7 @@ describe('pushSupport', () => {
   });
 });
 
-describe('WebPush', () => {
+describe('DevicePush', () => {
   it('asks for permission, subscribes the browser and registers it for the account', async () => {
     const { push, device, server, store } = setup();
     expect(push.status(A)).toEqual({ kind: 'off' });
@@ -142,7 +144,7 @@ describe('WebPush', () => {
     expect(device.perm).toBe('granted');
     expect(device.subscribed).toBe(1);
     const row = server.rows.get('id-2')!;
-    expect(row).toEqual({ id: 'id-2', deviceId: 'id-1', user: A, ...sub(1) });
+    expect(row).toEqual({ id: 'id-2', deviceId: 'id-1', user: A, platform: 'web', ...sub(1) });
     expect(push.status(A)).toEqual({ kind: 'on' });
     expect(JSON.parse(store.getItem('sambandh.push')!)).toEqual({ accountId: A, id: 'id-2', endpoint: sub(1).endpoint });
     expect(store.getItem('sambandh.device')).toBe('id-1');
@@ -178,8 +180,6 @@ describe('WebPush', () => {
       await expect(push.enable(A)).rejects.toEqual(new PushError(support));
       expect(server.calls).toEqual([]);
     }
-    const { push } = setup({ key: null });
-    await expect(push.enable(A)).rejects.toEqual(new PushError('not_configured'));
   });
 
   it('a browser that cannot subscribe or a server that cannot be reached leaves it off', async () => {
@@ -307,11 +307,19 @@ describe('supabasePush', () => {
 
   it('calls register_push_subscription and remove_push_subscription with the web platform and keys', async () => {
     const { rpc, api } = client(null);
-    await api.register({ id: 'i', deviceId: 'd', ...sub(1) });
+    await api.register({ id: 'i', deviceId: 'd', platform: 'web', ...sub(1) });
     await api.remove('i');
     expect(rpc.mock.calls).toEqual([
       ['register_push_subscription', { p_id: 'i', p_platform: 'web', p_device_id: 'd', p_endpoint: sub(1).endpoint, p_keys: sub(1).keys }],
       ['remove_push_subscription', { p_id: 'i' }],
+    ]);
+  });
+
+  it('registers an FCM token under the fcm platform, with no keys', async () => {
+    const { rpc, api } = client(null);
+    await api.register({ id: 'i', deviceId: 'd', platform: 'fcm', endpoint: 'fcm-token-1', keys: null });
+    expect(rpc.mock.calls).toEqual([
+      ['register_push_subscription', { p_id: 'i', p_platform: 'fcm', p_device_id: 'd', p_endpoint: 'fcm-token-1', p_keys: null }],
     ]);
   });
 
@@ -329,5 +337,93 @@ describe('supabasePush', () => {
       'Turning notifications off failed: it needs a connection. Try again when you are online.',
     );
     expect(pushErrorText('Turning notifications on', new Error('x'))).toContain('did not accept it');
+  });
+});
+
+describe('nativePushDevice (Android, FCM)', () => {
+  it('registers for FCM and hands the token back as the endpoint, with no keys', async () => {
+    const plugin = fakeNativePush({ permission: 'granted' });
+    const device = nativePushDevice(plugin);
+    expect(device.platform).toBe('fcm');
+    await device.sync?.();
+    expect(device.permission()).toBe('granted');
+    expect(await device.current()).toBeNull();
+    expect(await device.subscribe()).toEqual({ endpoint: 'fcm-token-1', keys: null });
+    expect(plugin.registered).toBe(1);
+    expect(await device.current()).toEqual({ endpoint: 'fcm-token-1', keys: null });
+  });
+
+  it('asks for the notification permission and reads a refusal back', async () => {
+    const plugin = fakeNativePush();
+    const device = nativePushDevice(plugin);
+    await device.sync?.();
+    expect(device.permission()).toBe('default');
+    plugin.answer = 'denied';
+    expect(await device.requestPermission()).toBe('denied');
+    expect(device.permission()).toBe('denied');
+  });
+
+  it('a build without Firebase configuration fails the registration instead of hanging', async () => {
+    const plugin = fakeNativePush({ permission: 'granted', token: null });
+    const device = nativePushDevice(plugin);
+    await expect(device.subscribe()).rejects.toThrow('SERVICE_NOT_AVAILABLE');
+    expect(await device.current()).toBeNull();
+  });
+
+  it('a registration the phone refuses outright fails at once, not after the wait', async () => {
+    const plugin = fakeNativePush({ permission: 'denied' });
+    const device = nativePushDevice(plugin);
+    await expect(device.subscribe()).rejects.toThrow('permission denied');
+  });
+
+  it('follows a token FCM replaced on its own', async () => {
+    const plugin = fakeNativePush({ permission: 'granted' });
+    const device = nativePushDevice(plugin);
+    await device.subscribe();
+    plugin.rotate('fcm-token-2');
+    expect(await device.current()).toEqual({ endpoint: 'fcm-token-2', keys: null });
+  });
+
+  it('unsubscribing deletes the token, so the endpoint the server holds stops receiving', async () => {
+    const plugin = fakeNativePush({ permission: 'granted' });
+    const device = nativePushDevice(plugin);
+    await device.subscribe();
+    await device.unsubscribe();
+    expect(plugin.unregistered).toBe(1);
+    expect(await device.current()).toBeNull();
+  });
+
+  it('turns on for an account through the same DevicePush as the browser', async () => {
+    const plugin = fakeNativePush();
+    const { push, server } = setup({ device: nativePushDevice(plugin) });
+    await push.enable(A);
+    expect(push.status(A)).toEqual({ kind: 'on' });
+    expect([...server.rows.values()].map((r) => [r.platform, r.endpoint, r.keys])).toEqual([['fcm', 'fcm-token-1', null]]);
+  });
+
+  it('refresh follows a notification permission taken back in the Android settings', async () => {
+    const plugin = fakeNativePush();
+    const { push } = setup({ device: nativePushDevice(plugin) });
+    await push.enable(A);
+    plugin.permission = 'denied';
+    await push.refresh(A);
+    expect(push.status(A)).toEqual({ kind: 'blocked' });
+  });
+});
+
+describe('appPushDevice', () => {
+  const webEnv = () => ({
+    navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile', platform: 'Linux', maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+    hasPush: true,
+  });
+
+  it('uses FCM in the app and Web Push in the browser', () => {
+    expect(appPushDevice({ ...webEnv(), serverKey: KEY }, true).device.platform).toBe('fcm');
+    expect(appPushDevice({ ...webEnv(), serverKey: KEY }, true).support).toBe('available');
+    const web = appPushDevice({ ...webEnv(), serverKey: KEY }, false);
+    expect(web.device.platform).toBe('web');
+    expect(web.support).toBe('available');
+    expect(appPushDevice({ ...webEnv(), serverKey: null }, false).support).toBe('not_configured');
   });
 });

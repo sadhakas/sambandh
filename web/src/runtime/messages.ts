@@ -1,4 +1,4 @@
-import { PushError, type PushErrorCode } from '@/webpush';
+import { PushError, type PushErrorCode } from '@/push';
 import { AdminError, type AdminErrorCode } from '@/admin';
 import { MutationError } from '@/mutations';
 import { SyncError, type DiscardedMutation, type RejectedMutation } from '@/sync';

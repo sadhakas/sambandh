@@ -1,18 +1,25 @@
-/** A push subscription of this browser, as `register_push_subscription` takes it. */
+/** Where the server sends to: a Web Push endpoint, or the app's FCM token. */
+export type PushPlatform = 'web' | 'fcm';
+
+/** A push registration of this device, as `register_push_subscription` takes it. */
 export interface DeviceSubscription {
   endpoint: string;
-  keys: { p256dh: string; auth: string };
+  /** Web Push encryption keys; null for FCM, whose token needs none. */
+  keys: { p256dh: string; auth: string } | null;
 }
 
 export type PushPermission = 'default' | 'granted' | 'denied';
 
-/** The browser's notification permission and push subscription (`PushManager`), faked in tests. */
+/** How one device registers for push: the browser's `PushManager`, or FCM in the app. Faked in tests. */
 export interface PushDevice {
+  platform: PushPlatform;
+  /** Reads the device's permission state into `permission()`; called on start and foreground. */
+  sync?(): Promise<void>;
   permission(): PushPermission;
   requestPermission(): Promise<PushPermission>;
   current(): Promise<DeviceSubscription | null>;
-  /** Subscribes with the server's public key, replacing a subscription made with another key. */
-  subscribe(serverKey: string): Promise<DeviceSubscription>;
+  /** Registers this device, replacing a registration made for another server key. */
+  subscribe(): Promise<DeviceSubscription>;
   unsubscribe(): Promise<void>;
 }
 
@@ -33,17 +40,18 @@ function toDevice(sub: PushSubscription): DeviceSubscription | null {
   return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 }
 
-/** The real browser: Notification and the service worker's PushManager. */
-export function browserPushDevice(): PushDevice {
+/** The real browser: Notification and the service worker's PushManager, subscribed with the VAPID public key. */
+export function browserPushDevice(serverKey: string): PushDevice {
   const manager = async () => (await navigator.serviceWorker.ready).pushManager;
   return {
+    platform: 'web',
     permission: () => Notification.permission,
     requestPermission: () => Notification.requestPermission(),
     current: async () => {
       const sub = await (await manager()).getSubscription();
       return sub ? toDevice(sub) : null;
     },
-    subscribe: async (serverKey) => {
+    subscribe: async () => {
       const pm = await manager();
       const key = base64UrlBytes(serverKey);
       const existing = await pm.getSubscription();

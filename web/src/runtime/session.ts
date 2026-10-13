@@ -7,6 +7,7 @@ import type { AccountLease } from '@/lease';
 import type { PlatformApi } from '@/platform';
 import { editableContact, MutationError, type MutationContext } from '@/mutations';
 import type { MatchMarks } from '@/matching';
+import type { ReminderNotifications } from '@/notify';
 import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
 import type { Notices } from './notices';
@@ -72,6 +73,8 @@ export interface AccountSessionOptions {
   tabLock: TabLock;
   notices: Notices;
   store: KvStore;
+  /** The phone's reminder alarms (§0.2); absent in the PWA, which has none. */
+  notifications?: ReminderNotifications;
 }
 
 const IDLE: LiveState = {
@@ -92,6 +95,9 @@ function pendingAtStart(store: KvStore, accountId: string): SessionState['pendin
   const call = readPendingCall(store, accountId);
   return call && { ...call, waiting: false };
 }
+
+/** Local changes come in bursts (a sync, a bulk edit); the phone's alarms follow once they settle. */
+const NOTIFY_SETTLE_MS = 1_500;
 
 /** At most this many refused edits get a notice each; more are summed up in one. */
 const REJECTED_ONE_BY_ONE = 3;
@@ -122,6 +128,7 @@ export class AccountSession {
   private progressTouchedAt = 0;
   private orgNames = new Map<string, string>();
   private globalAdminChecked = false;
+  private notifyTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly unlistenLease: () => void;
 
   constructor(private readonly opts: AccountSessionOptions) {
@@ -311,6 +318,17 @@ export class AccountSession {
   /** Tells the screens that local data changed. */
   touch(): void {
     this.set({ version: this.current.version + 1 });
+    this.renotify();
+  }
+
+  /** Reschedules the phone's reminder alarms once the current burst of changes has settled. */
+  private renotify(): void {
+    if (!this.opts.notifications || this.notifyTimer) return;
+    this.notifyTimer = setTimeout(() => {
+      this.notifyTimer = null;
+      const db = this.db;
+      if (db) void this.opts.notifications?.refresh(db, this.accountId);
+    }, NOTIFY_SETTLE_MS);
   }
 
   private adminApi(): AdminApi {
@@ -393,10 +411,13 @@ export class AccountSession {
     ];
     await this.loadOrgNames();
     this.set({ status: 'ready', live: sync.live.state, version: this.current.version + 1 });
+    void this.opts.notifications?.refresh(db, this.accountId);
     sync.live.start();
   }
 
   private detach(): void {
+    if (this.notifyTimer) clearTimeout(this.notifyTimer);
+    this.notifyTimer = null;
     for (const u of this.unsubs) u();
     this.unsubs = [];
     this.sync?.live.stop();

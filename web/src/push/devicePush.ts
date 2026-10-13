@@ -4,8 +4,9 @@ import type { DeviceSubscription, PushDevice } from './device';
 import type { PushSupport } from './support';
 
 /**
- * Notifications for one account on this device. `other_account`: the browser has a single push
- * subscription, and the server keeps one owner per endpoint, so it notifies one account at a time.
+ * Notifications for one account on this device. `other_account`: a device has a single push
+ * registration (one browser subscription, one FCM token), and the server keeps one owner per
+ * endpoint, so it notifies one account at a time.
  */
 export type PushStatus =
   | { kind: 'on' }
@@ -24,22 +25,24 @@ const HOLDER_KEY = 'sambandh.push';
 const DEVICE_KEY = 'sambandh.device';
 const RELEASE_WAIT_MS = 5000;
 
-export interface WebPushOptions {
+export interface DevicePushOptions {
   store: KvStore;
   device: PushDevice;
   api: (accountId: string) => PushApi;
   support: PushSupport;
-  serverKey: string | null;
   newId?: () => string;
 }
 
-/** Turns Web Push on and off per account (§6.5) and keeps the server's row in step with the browser. */
-export class WebPush {
+/**
+ * Turns push on and off per account (§6.5) and keeps the server's row in step with this device's
+ * registration: Web Push in the browser, FCM in the Android app, behind one `PushDevice`.
+ */
+export class DevicePush {
   private readonly listeners = new Set<() => void>();
   private chain: Promise<unknown> = Promise.resolve();
   private readonly newId: () => string;
 
-  constructor(private readonly opts: WebPushOptions) {
+  constructor(private readonly opts: DevicePushOptions) {
     this.newId = opts.newId ?? (() => crypto.randomUUID());
   }
 
@@ -57,24 +60,24 @@ export class WebPush {
     return () => this.listeners.delete(listener);
   }
 
-  /** Asks for permission (needs a tap), subscribes the browser and registers it for the account. Online only. */
+  /** Asks for permission (needs a tap), registers this device and claims it for the account. Online only. */
   enable(accountId: string): Promise<void> {
     return this.serial(async () => {
-      const { support, device, serverKey } = this.opts;
-      if (support !== 'available' || !serverKey) throw new PushError(support === 'available' ? 'not_configured' : support);
+      const { support, device } = this.opts;
+      if (support !== 'available') throw new PushError(support);
       let permission = device.permission();
       if (permission === 'default') permission = await device.requestPermission().catch(() => 'default' as const);
       if (permission !== 'granted') throw new PushError('denied');
-      const sub = await this.browserSubscription(serverKey);
+      const sub = await this.deviceSubscription();
       const deviceId = this.deviceId();
       const holder = this.holder();
       const id = holder?.accountId === accountId ? holder.id : this.newId();
-      await this.opts.api(accountId).register({ id, deviceId, ...sub });
+      await this.opts.api(accountId).register({ id, deviceId, platform: device.platform, ...sub });
       this.save({ accountId, id, endpoint: sub.endpoint });
     });
   }
 
-  /** Removes the account's registration, then the browser's subscription. Online only. */
+  /** Removes the account's registration, then this device's subscription. Online only. */
   disable(accountId: string): Promise<void> {
     return this.serial(async () => {
       const holder = this.holder();
@@ -84,7 +87,7 @@ export class WebPush {
     });
   }
 
-  /** Sign-out: try to remove the server row while the session still exists; the browser subscription goes regardless. */
+  /** Sign-out: try to remove the server row while the session still exists; the device's subscription goes regardless. */
   release(accountId: string): Promise<void> {
     return this.serial(async () => {
       const holder = this.holder();
@@ -101,7 +104,7 @@ export class WebPush {
 
   /**
    * The account list changed: an account removed from the device (signed out, revoked) must
-   * not keep notifying it, so the browser subscription is dropped and its endpoint dies.
+   * not keep notifying it, so the device's subscription is dropped and its endpoint dies.
    */
   reconcile(accountIds: readonly string[]): Promise<void> {
     return this.serial(async () => {
@@ -110,12 +113,14 @@ export class WebPush {
     });
   }
 
-  /** Start and foreground: follow a revoked permission or a subscription the browser replaced. */
+  /** Start and foreground: follow a revoked permission or a subscription the device replaced. */
   refresh(accountId: string): Promise<void> {
     return this.serial(async () => {
+      const { device, support } = this.opts;
+      // The Android permission is read over the bridge, so `status` only knows it after this.
+      await device.sync?.().catch(() => undefined);
       const holder = this.holder();
-      const { device, serverKey, support } = this.opts;
-      if (holder?.accountId !== accountId || support !== 'available' || !serverKey) return;
+      if (holder?.accountId !== accountId || support !== 'available') return;
       try {
         if (device.permission() !== 'granted') {
           await this.opts.api(accountId).remove(holder.id).catch(() => undefined);
@@ -124,8 +129,8 @@ export class WebPush {
         }
         const current = await device.current();
         if (current?.endpoint === holder.endpoint) return;
-        const sub = current ?? (await device.subscribe(serverKey));
-        await this.opts.api(accountId).register({ id: holder.id, deviceId: this.deviceId(), ...sub });
+        const sub = current ?? (await device.subscribe());
+        await this.opts.api(accountId).register({ id: holder.id, deviceId: this.deviceId(), platform: device.platform, ...sub });
         this.save({ ...holder, endpoint: sub.endpoint });
       } catch {
         // Tried again on the next start or foreground.
@@ -133,9 +138,9 @@ export class WebPush {
     });
   }
 
-  private async browserSubscription(serverKey: string): Promise<DeviceSubscription> {
+  private async deviceSubscription(): Promise<DeviceSubscription> {
     try {
-      return (await this.opts.device.current()) ?? (await this.opts.device.subscribe(serverKey));
+      return (await this.opts.device.current()) ?? (await this.opts.device.subscribe());
     } catch {
       throw new PushError('failed');
     }
@@ -163,7 +168,7 @@ export class WebPush {
     this.emit();
   }
 
-  /** One id per browser, shared by its accounts (the server keys rows by user and device). */
+  /** One id per device, shared by its accounts (the server keys rows by user and device). */
   private deviceId(): string {
     let id = this.opts.store.getItem(DEVICE_KEY);
     if (!id) {

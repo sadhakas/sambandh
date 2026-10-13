@@ -2,14 +2,16 @@
 
 Flow: `pg_cron` (every minute) runs `public.invoke_reminder_push()`, which POSTs to the Edge Function
 `send-reminder-push` with the service role key. The function calls `select_due_reminder_notifications`,
-sends each message to the recipient's web devices (Web Push, VAPID), removes endpoints that answer
-404/410, and calls `mark_reminder_notified`. Logic: `supabase/functions/send-reminder-push/logic.ts`
-(tested in `tests/push-sender.test.ts`); Deno wrapper: `index.ts`. Message body and tags follow the contract
-in `docs/CLIENT-ARCH.md`.
+sends each message to the recipient's devices — Web Push (VAPID) for browsers, FCM HTTP v1 for the
+Android app — removes endpoints and tokens that are gone, and calls `mark_reminder_notified`. Logic:
+`supabase/functions/send-reminder-push/logic.ts` and `fcm.ts` (tested in `tests/push-sender.test.ts`);
+Deno wrapper: `index.ts`. Message body and tags follow the contract in `docs/CLIENT-ARCH.md`.
 
 Delivery rules: a reminder is marked notified once it reached a device, or has nothing left to try
-(no devices, gone endpoints, FCM, which the Android phase adds), or is a day past due. Only transient
-web failures are retried next minute.
+(no devices, gone endpoints, a platform this deployment is not configured for), or is a day past due.
+Only transient failures are retried next minute. Each platform is independent: with only VAPID keys
+set, app devices are skipped; with only a service account, browsers are skipped; with neither, the
+function answers 503 and sends nothing.
 
 ## One-time setup
 
@@ -20,12 +22,24 @@ web failures are retried next minute.
    `select vault.create_secret('<base url>', 'storage_base_url');` and
    `select vault.create_secret('<service role key>', 'storage_service_key');`
    Local: base url `http://kong:8000`. Hosted: `https://<project-ref>.supabase.co`.
-3. Local: run `supabase functions serve --env-file supabase/functions/.env` (needs Docker; first start is slow).
+3. FCM, for the Android app (optional; without it the app's local reminder alarms still fire, §0.2):
+   in the Firebase console create a project for app id `app.sambandh`, download `google-services.json`
+   into `android/app/` (gitignored, never committed; the build works without it and push stays off),
+   and under Project settings → Service accounts generate a private key. Put that whole JSON file in
+   one line as `FCM_SERVICE_ACCOUNT_JSON` in `supabase/functions/.env` (escaped `\n` inside
+   `private_key` is fine, the sender unescapes it). The function then gets a Google access token per
+   run (RS256 JWT, `firebase.messaging` scope) and posts to
+   `https://fcm.googleapis.com/v1/projects/<project_id>/messages:send`.
+4. Local: run `supabase functions serve --env-file supabase/functions/.env` (needs Docker; first start is slow).
    Hosted: `supabase secrets set --env-file supabase/functions/.env` then `supabase functions deploy send-reminder-push`.
    The function itself refuses every caller except the service role key.
 
 ## Known limits
 
+- On Android a reminder can show twice: the phone schedules its own alarm so reminders fire offline
+  (§0.2 "local scheduling in addition to push") and the server also pushes when the device is online.
+  The two channels cannot be collapsed into one notification (a local notification has no FCM tag),
+  so both may appear for the same reminder. They carry the same title and body.
 - Two overlapping runs (a run longer than a minute, or a manual call during a cron tick) can send the
   same notification twice. Every message carries the reminder id as its tag, so the device replaces the
   first notification with the second rather than showing two.
@@ -34,5 +48,7 @@ web failures are retried next minute.
 
 ## Not covered here
 
-FCM (Android) delivery, and any in-app delivery of a notification the browser blocks. Reminders always
-show in the app's Reminders screen whether or not push worked.
+Any in-app delivery of a notification the browser blocks, and delivery to a real FCM device: the
+sandbox has no phone, so FCM sending is covered by unit tests against the HTTP v1 contract only
+(`docs/ANDROID-DEVICE-CHECKS.md` holds the device checks). Reminders always show in the app's
+Reminders screen whether or not push worked.

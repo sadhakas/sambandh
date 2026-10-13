@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { isNativeApp } from '@/lib/native';
 import { pushErrorText } from '@/runtime';
 import { useApp, useRuntime, useSession } from '@/shell';
-import type { PushStatus } from '@/webpush';
+import type { PushStatus } from '@/push';
 import { OfflineNote } from '../admin/parts';
 import { useOnline } from '../admin/useAdminAction';
 import { usePushStatus } from './usePwa';
 
 const WHAT = 'A notification when a reminder you own or are assigned is due, and when someone completes a reminder you created.';
 
-function statusText(status: PushStatus, email: string, otherEmail: string): string {
+function statusText(status: PushStatus, email: string, otherEmail: string, native: boolean): string {
   switch (status.kind) {
     case 'on':
       return `Reminder notifications are on for ${email} on this device.`;
@@ -18,7 +19,9 @@ function statusText(status: PushStatus, email: string, otherEmail: string): stri
     case 'other_account':
       return `This device sends notifications to ${otherEmail}. It notifies one account at a time; turning them on here turns them off there.`;
     case 'blocked':
-      return 'Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.';
+      return native
+        ? 'Notifications are turned off for Sambandh. Allow them in Android’s app settings, then come back.'
+        : 'Notifications are blocked for this site. Allow them in your browser’s site settings, then come back.';
     case 'install_first':
       return 'On iPhone and iPad, notifications work once Sambandh is installed to the Home Screen (see above) and opened from there.';
     case 'unsupported':
@@ -28,8 +31,9 @@ function statusText(status: PushStatus, email: string, otherEmail: string): stri
   }
 }
 
-/** Web Push for the active account (§6.5, §0.2). Turning it on or off needs a connection. */
+/** Push for the active account (§6.5, §0.2): Web Push in the browser, FCM in the app. Turning it on or off needs a connection. */
 export function NotificationsSection() {
+  const native = isNativeApp();
   const { push } = useRuntime();
   const { accounts } = useApp();
   const { session } = useSession();
@@ -54,9 +58,14 @@ export function NotificationsSection() {
       <h2 id="notifications-title" className="text-base font-semibold">
         Notifications
       </h2>
-      <p className="text-sm text-neutral-600">{WHAT} They arrive when this device is online.</p>
+      <p className="text-sm text-neutral-600">
+        {WHAT}{' '}
+        {native
+          ? 'They arrive when this device is online; reminders you own or are assigned also appear at their due time without a connection.'
+          : 'They arrive when this device is online.'}
+      </p>
       <p data-testid="push-status" className="text-sm text-neutral-800">
-        {statusText(status, session.account.email, otherEmail)}
+        {statusText(status, session.account.email, otherEmail, native)}
       </p>
       {canToggle && !online && <OfflineNote>You are offline. Turning notifications on or off needs a connection.</OfflineNote>}
       {canToggle &&

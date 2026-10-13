@@ -2,9 +2,10 @@ import type { AppLock } from '@/applock';
 import type { Account, AccountManager } from '@/auth';
 import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
+import type { ReminderNotifications } from '@/notify';
 import type { InstallPrompt } from '@/pwa';
 import type { ForegroundTarget, GateState, ServiceWorkerUpdates, VersionGate } from '@/version';
-import type { WebPush } from '@/webpush';
+import type { DevicePush } from '@/push';
 import { Notices } from './notices';
 import { writeSelection } from './selection';
 import { AccountSession, type SyncFactory } from './session';
@@ -36,8 +37,10 @@ export interface AppRuntimeOptions {
   verify?: (accountId: string) => Promise<unknown>;
   /** How this device installs the app (§0.2). */
   install?: InstallPrompt;
-  /** Web Push per account (§6.5). */
-  push?: WebPush;
+  /** Push per account (§6.5): Web Push in the browser, FCM in the app. */
+  push?: DevicePush;
+  /** The phone's own reminder alarms (§0.2); absent in the PWA. */
+  notifications?: ReminderNotifications;
   /** Optional device-wide app lock (§8.5). */
   appLock?: AppLock;
 }
@@ -78,7 +81,7 @@ export class AppRuntime {
     return this.opts.install;
   }
 
-  get push(): WebPush | undefined {
+  get push(): DevicePush | undefined {
     return this.opts.push;
   }
 
@@ -109,6 +112,7 @@ export class AppRuntime {
       this.refreshPush();
     };
     target?.addEventListener('visibilitychange', onVisibility);
+    void this.opts.notifications?.start();
     this.stops = [
       manager.subscribe(() => this.onAccounts()),
       gate.subscribe((g) => this.set({ gate: g })),
@@ -116,6 +120,7 @@ export class AppRuntime {
       () => target?.removeEventListener('visibilitychange', onVisibility),
       this.opts.watchVersion?.() ?? (() => undefined),
       install?.start() ?? (() => undefined),
+      () => void this.opts.notifications?.stop(),
       (target && appLock?.watch(target)) || (() => undefined),
     ];
     this.guard.start();
@@ -141,6 +146,8 @@ export class AppRuntime {
     const session = this.current.session;
     const out = async () => {
       await this.opts.push?.release(id);
+      // The alarms on the phone are the active account's; the next account schedules its own.
+      if (this.current.active?.id === id) await this.opts.notifications?.clear();
       await this.opts.manager.signOut(id);
     };
     return session?.accountId === id && session.opened ? session.suspendFor(out) : out();
@@ -202,6 +209,7 @@ export class AppRuntime {
       tabLock: this.opts.tabLock,
       notices: this.notices,
       store: this.opts.store,
+      notifications: this.opts.notifications,
     });
   }
 

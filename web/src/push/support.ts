@@ -19,3 +19,9 @@ export function pushSupport(env: PushEnv): PushSupport {
 
 export const browserHasPush = (): boolean =>
   typeof Notification !== 'undefined' && 'serviceWorker' in navigator && typeof PushManager !== 'undefined';
+
+/**
+ * §0.2: the Android app uses FCM, which needs no VAPID key and no install step. A build without
+ * Firebase configuration registers no token; that shows up as a failure when it is turned on.
+ */
+export const nativePushSupport = (): PushSupport => 'available';

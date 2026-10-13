@@ -33,7 +33,8 @@ import { readGlobalAdmin } from '@/runtime/globalAdmin';
 import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/sync';
 import { VersionGate, type ForegroundTarget } from '@/version';
 import type { InstallPrompt } from '@/pwa';
-import type { WebPush } from '@/webpush';
+import type { DevicePush } from '@/push';
+import type { ReminderNotifications } from '@/notify';
 import { AppLock } from '@/applock';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
@@ -231,7 +232,8 @@ interface Setup {
   accounts?: string[];
   tabLock?: TabLock;
   now?: () => number;
-  push?: WebPush;
+  push?: DevicePush;
+  notifications?: ReminderNotifications;
   install?: InstallPrompt;
   target?: ForegroundTarget;
   appLock?: (store: KvStore, erase: () => Promise<void>) => AppLock;
@@ -263,6 +265,7 @@ function setup(opts: Setup = {}) {
     sync: syncs.factory,
     tabLock: opts.tabLock ?? noTabLock,
     push: opts.push,
+    notifications: opts.notifications,
     install: opts.install,
     target: opts.target,
     appLock,
@@ -824,7 +827,7 @@ describe('AppRuntime', () => {
         reconcile: vi.fn(async (ids: readonly string[]) => void calls.push(`reconcile ${ids.join(',')}`)),
         refresh: vi.fn(async (id: string) => void calls.push(`refresh ${id}`)),
       };
-      return { calls, push, asPush: push as unknown as WebPush };
+      return { calls, push, asPush: push as unknown as DevicePush };
     }
 
     function foreground() {
@@ -877,6 +880,59 @@ describe('AppRuntime', () => {
       fg.show();
       expect(fake.push.refresh.mock.calls.length).toBe(before + 1);
     });
+
+  describe('reminder alarms on the phone (§0.2, §6.5)', () => {
+    function fakeNotifications() {
+      const calls: string[] = [];
+      const notifications = {
+        start: vi.fn(async () => void calls.push('start')),
+        stop: vi.fn(async () => void calls.push('stop')),
+        refresh: vi.fn(async (_db: unknown, id: string) => void calls.push(`refresh ${id}`)),
+        clear: vi.fn(async () => void calls.push('clear')),
+      };
+      return { calls, notifications, asNotifications: notifications as unknown as ReminderNotifications };
+    }
+
+    it('schedules the active account\'s reminders once its data is open, and listens for taps', async () => {
+      const fake = fakeNotifications();
+      const s = track(setup({ notifications: fake.asNotifications }));
+      s.runtime.start();
+      await ready(s.runtime);
+      expect(fake.calls).toEqual(['start', `refresh ${A}`]);
+      await s.runtime.stop();
+      expect(fake.calls).toContain('stop');
+    });
+
+    it('follows local changes once they settle, in one pass per burst', async () => {
+      vi.useFakeTimers();
+      try {
+        const fake = fakeNotifications();
+        const s = track(setup({ notifications: fake.asNotifications }));
+        s.runtime.start();
+        await vi.waitFor(() => expect(s.runtime.snapshot.session?.state.status).toBe('ready'));
+        const session = s.runtime.snapshot.session!;
+        const before = fake.notifications.refresh.mock.calls.length;
+        session.touch();
+        session.touch();
+        expect(fake.notifications.refresh.mock.calls.length).toBe(before);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(fake.notifications.refresh.mock.calls.length).toBe(before + 1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('takes the alarms off the phone when the account that holds them signs out (§1.9)', async () => {
+      const fake = fakeNotifications();
+      const s = track(setup({ notifications: fake.asNotifications }));
+      s.runtime.start();
+      await ready(s.runtime);
+      await s.runtime.signOut(B);
+      expect(fake.calls).not.toContain('clear');
+      await s.runtime.signOut(A);
+      expect(fake.calls.filter((c) => c === 'clear')).toHaveLength(1);
+    });
+  });
 
     it('listens for the install prompt from start to stop', async () => {
       const stop = vi.fn();

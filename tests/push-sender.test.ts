@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import {
   messageFor, processDue, type Deps, type Device, type DueRow, type PushMessage, type SendResult,
 } from '../supabase/functions/send-reminder-push/logic.ts';
+import {
+  accessTokenClaims, fcmPayload, fcmResult, fcmSendUrl, serviceAccount,
+} from '../supabase/functions/send-reminder-push/fcm.ts';
 import { adminClient } from './helpers/clients';
 import { requireEnv } from './helpers/env';
 import { fixtures } from './helpers/fixtures';
@@ -14,6 +17,8 @@ const webDevice = (o: Partial<Device> = {}): Device => ({
   id: randomUUID(), platform: 'web', device_id: randomUUID(), endpoint: `https://push.example/${randomUUID()}`,
   keys: { p256dh: 'k', auth: 'a' }, ...o,
 });
+const fcmDevice = (o: Partial<Device> = {}): Device =>
+  webDevice({ platform: 'fcm', endpoint: `fcm-token-${randomUUID()}`, keys: null, ...o });
 const row = (o: Partial<DueRow> = {}): DueRow => ({
   kind: 'due', reminder_id: randomUUID(), contact_id: randomUUID(), recipient_id: randomUUID(),
   title: 'Call Asha', due_at: '2030-06-01T11:00:00Z', done_by: null, devices: [webDevice()], ...o,
@@ -21,12 +26,17 @@ const row = (o: Partial<DueRow> = {}): DueRow => ({
 
 interface Fake extends Deps {
   sent: { device: Device; message: PushMessage }[];
+  fcm: { device: Device; message: PushMessage }[];
   marked: { id: string; kind: string }[];
   dropped: string[];
 }
-function fake(rows: DueRow[], send: (d: Device) => SendResult = () => ({ ok: true })): Fake {
+function fake(
+  rows: DueRow[],
+  send: (d: Device) => SendResult = () => ({ ok: true }),
+  opts: { fcm?: boolean } = {},
+): Fake {
   const f: Fake = {
-    sent: [], marked: [], dropped: [],
+    sent: [], fcm: [], marked: [], dropped: [],
     now: () => NOW,
     due: async () => rows,
     mark: async (id, kind) => void f.marked.push({ id, kind }),
@@ -36,6 +46,13 @@ function fake(rows: DueRow[], send: (d: Device) => SendResult = () => ({ ok: tru
       return send(device);
     },
   };
+  // The Android sender exists only when the function has a service account (docs/PUSH.md).
+  if (opts.fcm !== false) {
+    f.sendFcm = async (device, message) => {
+      f.fcm.push({ device, message });
+      return send(device);
+    };
+  }
   return f;
 }
 
@@ -98,13 +115,37 @@ describe('processDue (unit)', () => {
     expect(f.marked).toHaveLength(1);
   });
 
-  it('skips FCM devices (added with the Android app) and web rows without keys, without retrying', async () => {
-    const fcm = webDevice({ platform: 'fcm', keys: null });
-    const nokeys = webDevice({ keys: null });
-    const f = fake([row({ devices: [fcm, nokeys] })]);
+  it('sends to the app over FCM and to the browser over Web Push, each by its own sender', async () => {
+    const web = webDevice();
+    const app = fcmDevice();
+    const f = fake([row({ devices: [web, app] })]);
+    const s = await processDue(f);
+    expect(f.sent.map((x) => x.device.id)).toEqual([web.id]);
+    expect(f.fcm.map((x) => x.device.id)).toEqual([app.id]);
+    expect(f.fcm[0]!.message).toEqual(f.sent[0]!.message);
+    expect(s).toMatchObject({ sent: 2, skipped: 0, marked: 1 });
+  });
+
+  it('removes an FCM token FCM calls dead, like a gone Web Push endpoint', async () => {
+    const app = fcmDevice();
+    const f = fake([row({ devices: [app] })], () => ({ ok: false, gone: true, status: 404 }));
+    await processDue(f);
+    expect(f.dropped).toEqual([app.id]);
+    expect(f.marked).toHaveLength(1);
+  });
+
+  it('leaves an FCM device alone when the server has no service account, and never retries it', async () => {
+    const f = fake([row({ devices: [fcmDevice()] })], () => ({ ok: true }), { fcm: false });
+    const s = await processDue(f);
+    expect(f.fcm).toHaveLength(0);
+    expect(s).toMatchObject({ skipped: 1, retry: 0, marked: 1 });
+  });
+
+  it('skips web rows without keys, without retrying', async () => {
+    const f = fake([row({ devices: [webDevice({ keys: null })] })]);
     const s = await processDue(f);
     expect(f.sent).toHaveLength(0);
-    expect(s.skipped).toBe(2);
+    expect(s.skipped).toBe(1);
     expect(f.marked).toHaveLength(1);
   });
 
@@ -113,6 +154,68 @@ describe('processDue (unit)', () => {
     const f = fake([r]);
     await processDue(f);
     expect(f.marked).toEqual([{ id: r.reminder_id, kind: 'done' }]);
+  });
+});
+
+describe('FCM HTTP v1 (Android, §6.5)', () => {
+  const key = ['-----BEGIN PRIVATE KEY-----', 'MIIBVQIBADANBg', '-----END PRIVATE KEY-----'].join('\n');
+  const account = (o: Record<string, unknown> = {}) =>
+    JSON.stringify({ type: 'service_account', project_id: 'sambandh-app', client_email: 'push@sambandh.iam.gserviceaccount.com', private_key: key, ...o });
+
+  it('reads the service account out of the secret, newlines and all', () => {
+    const read = serviceAccount(account());
+    expect(read).toEqual({
+      projectId: 'sambandh-app',
+      clientEmail: 'push@sambandh.iam.gserviceaccount.com',
+      privateKey: key,
+      tokenUri: 'https://oauth2.googleapis.com/token',
+    });
+    expect(serviceAccount(account({ private_key: key.replace(/\n/g, '\\n') }))?.privateKey).toBe(key);
+    expect(fcmSendUrl(read!)).toBe('https://fcm.googleapis.com/v1/projects/sambandh-app/messages:send');
+  });
+
+  it('stays off rather than half configured', () => {
+    expect(serviceAccount(undefined)).toBeNull();
+    expect(serviceAccount('')).toBeNull();
+    expect(serviceAccount('not json')).toBeNull();
+    expect(serviceAccount(account({ project_id: '' }))).toBeNull();
+    expect(serviceAccount(account({ private_key: 'nonsense' }))).toBeNull();
+  });
+
+  it('asks for a one-hour token for the messaging scope', () => {
+    const claims = accessTokenClaims(serviceAccount(account())!, NOW);
+    expect(claims).toEqual({
+      iss: 'push@sambandh.iam.gserviceaccount.com',
+      scope: 'https://www.googleapis.com/auth/firebase.messaging',
+      aud: 'https://oauth2.googleapis.com/token',
+      iat: NOW.getTime() / 1000,
+      exp: NOW.getTime() / 1000 + 3600,
+    });
+  });
+
+  it('sends the same message contract as Web Push, tagged by reminder', () => {
+    const r = row();
+    expect(fcmPayload('token-1', messageFor(r))).toEqual({
+      message: {
+        token: 'token-1',
+        notification: { title: 'Call Asha', body: 'Reminder due' },
+        android: { priority: 'HIGH', notification: { tag: r.reminder_id } },
+        data: { url: `/contacts/${r.contact_id}`, tag: r.reminder_id },
+      },
+    });
+  });
+
+  it('reads an answer: delivered, dead token, or worth another run', () => {
+    expect(fcmResult(200, '{"name":"projects/x/messages/1"}')).toEqual({ ok: true });
+    expect(fcmResult(404, '{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}')).toEqual({
+      ok: false, gone: true, status: 404,
+    });
+    expect(fcmResult(400, '{"error":{"status":"INVALID_ARGUMENT"}}')).toMatchObject({ gone: true });
+    expect(fcmResult(401, '{"error":{"status":"UNAUTHENTICATED"}}')).toMatchObject({ gone: false, status: 401 });
+    expect(fcmResult(403, '{"error":{"status":"PERMISSION_DENIED"}}')).toMatchObject({ gone: false });
+    expect(fcmResult(429, 'quota')).toMatchObject({ gone: false });
+    expect(fcmResult(503, 'unavailable')).toMatchObject({ gone: false });
+    expect(fcmResult(500, 'not json at all')).toMatchObject({ gone: false, status: 500 });
   });
 });
 

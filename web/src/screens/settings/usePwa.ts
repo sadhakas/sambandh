@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { InstallState } from '@/pwa';
-import type { PushStatus } from '@/webpush';
+import type { PushStatus } from '@/push';
 import { useRuntime } from '@/shell';
 
 const noSubscribe = () => () => undefined;
