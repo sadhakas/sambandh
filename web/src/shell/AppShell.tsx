@@ -7,6 +7,7 @@ import {
   LeaseLockedScreen,
   LoadingScreen,
   OtherTabScreen,
+  AppUpdateBanner,
   UpdateBanner,
   UpdateRequiredScreen,
 } from './screens';
@@ -27,10 +28,12 @@ function Body() {
 
 /** Decides what the app can show: update, sign-in, another tab, lease lock, or the screens. */
 export function AppShell() {
-  const { updateAvailable, gate } = useApp();
+  const { updateAvailable, appUpdate, gate } = useApp();
+  const blocked = gate.status === 'update_required';
   return (
     <>
-      {updateAvailable && gate.status !== 'update_required' && <UpdateBanner />}
+      {updateAvailable && !blocked && <UpdateBanner />}
+      {appUpdate && !updateAvailable && !blocked && <AppUpdateBanner app={appUpdate} />}
       <Body />
       <NoticeRegion />
     </>

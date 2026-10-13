@@ -71,6 +71,8 @@ jobs:
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           # The half of the bundle signing key the app verifies updates with.
           VITE_BUNDLE_PUBLIC_KEY: ${{ vars.BUNDLE_PUBLIC_KEY }}
+          # Where installed apps look for the next release; GitHub resolves it to the newest one.
+          VITE_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
         run: |
           set -euo pipefail
           : "${VITE_SUPABASE_URL:?set the repository variable SUPABASE_URL}"

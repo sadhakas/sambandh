@@ -1,5 +1,5 @@
 import type { VersionGate } from './gate';
-import type { ServiceWorkerUpdates } from './sw';
+import type { BuildUpdates } from './updates';
 
 /** The parts of `document` used to notice the app coming to the foreground. */
 export interface ForegroundTarget {
@@ -10,7 +10,7 @@ export interface ForegroundTarget {
 
 export interface WatchVersionOptions {
   gate: VersionGate;
-  sw: ServiceWorkerUpdates;
+  sw: BuildUpdates;
   target: ForegroundTarget;
 }
 

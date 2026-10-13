@@ -286,8 +286,8 @@ test('edits a contact: only changed values are sent, an edited phone replaced, f
   await page.getByLabel('Tags').fill('mentor');
   await page.getByLabel('City').fill('');
   await page.getByRole('searchbox', { name: 'Search fields' }).fill('fee');
-  await page.getByLabel('Fee').fill('1500');
-  await page.getByLabel('Fee').press('Enter');
+  await page.getByLabel('Fee', { exact: true }).fill('1500');
+  await page.getByLabel('Fee', { exact: true }).press('Enter');
 
   await expect(page.getByRole('heading', { level: 1, name: 'Asha R. Rao' })).toBeVisible();
   await expect(section(page, 'Phones')).toContainText('+91 98450 99999');

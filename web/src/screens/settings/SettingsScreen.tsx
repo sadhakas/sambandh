@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { config } from '@/lib/env';
-import { useApp, useRuntime } from '@/shell';
+import { AppUpdateAction, useApp, useRuntime } from '@/shell';
 import { AccountSection } from './AccountSection';
 import { AppLockSection } from './AppLockSection';
 import { DataSection } from './DataSection';
@@ -11,7 +11,7 @@ import { OrgSection } from './OrgSection';
 /** Settings of this device and the active account. */
 export function SettingsScreen() {
   const runtime = useRuntime();
-  const { updateAvailable } = useApp();
+  const { updateAvailable, appUpdate } = useApp();
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-6 p-4 pb-6" aria-labelledby="settings-title">
       <h1 id="settings-title" className="text-lg font-semibold">
@@ -37,6 +37,15 @@ export function SettingsScreen() {
           <Button className="self-start" onClick={() => void runtime.applyUpdate()}>
             Update and reload
           </Button>
+        )}
+        {appUpdate && (
+          <>
+            <p className="text-sm text-neutral-600">
+              Version {appUpdate.version} of the app is available. Installing it keeps your data and unsent changes on
+              this device.
+            </p>
+            <AppUpdateAction app={appUpdate} className="self-start" />
+          </>
         )}
       </section>
     </section>

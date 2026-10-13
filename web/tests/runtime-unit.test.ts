@@ -31,7 +31,7 @@ import { MutationError } from '@/mutations';
 import type { PlatformApi } from '@/platform';
 import { readGlobalAdmin } from '@/runtime/globalAdmin';
 import { SyncError, type LiveState, type PullEvent, type PushEvent } from '@/sync';
-import { VersionGate, type ForegroundTarget } from '@/version';
+import { VersionGate, type BuildUpdates, type ForegroundTarget, type UpdatesState } from '@/version';
 import type { InstallPrompt } from '@/pwa';
 import type { DevicePush } from '@/push';
 import type { ReminderNotifications } from '@/notify';
@@ -237,6 +237,7 @@ interface Setup {
   install?: InstallPrompt;
   target?: ForegroundTarget;
   appLock?: (store: KvStore, erase: () => Promise<void>) => AppLock;
+  sw?: BuildUpdates;
 }
 
 function setup(opts: Setup = {}) {
@@ -269,6 +270,7 @@ function setup(opts: Setup = {}) {
     install: opts.install,
     target: opts.target,
     appLock,
+    sw: opts.sw,
   });
   return { store, driver, manager, lease, runtime, syncs, appLock };
 }
@@ -944,5 +946,49 @@ describe('AppRuntime', () => {
       await s.runtime.stop();
       expect(stop).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('AppRuntime and build updates', () => {
+  function fakeUpdates() {
+    const listeners = new Set<(s: UpdatesState) => void>();
+    const calls: string[] = [];
+    let state: UpdatesState = { available: false, app: null };
+    const updates: BuildUpdates & { emit(s: UpdatesState): void } = {
+      get state() {
+        return state;
+      },
+      subscribe: (l) => (listeners.add(l), () => listeners.delete(l)),
+      check: async () => void calls.push('check'),
+      apply: async () => void calls.push('apply'),
+      installApp: async () => void calls.push('installApp'),
+      confirm: async () => void calls.push('confirm'),
+      emit(s) {
+        state = s;
+        for (const l of listeners) l(s);
+      },
+    };
+    return { updates, calls };
+  }
+
+  it('confirms the running build on start, so a bundle on trial is kept', async () => {
+    const { updates, calls } = fakeUpdates();
+    const { runtime } = setup({ sw: updates });
+    runtime.start();
+    expect(calls).toEqual(['confirm']);
+    await runtime.stop();
+  });
+
+  it('shows a newer APK and hands the install to the updates', async () => {
+    const { updates, calls } = fakeUpdates();
+    const { runtime } = setup({ sw: updates });
+    runtime.start();
+    expect(runtime.snapshot.appUpdate).toBeNull();
+    updates.emit({ available: false, app: { version: '2.0.0', status: 'available' } });
+    expect(runtime.snapshot.appUpdate).toEqual({ version: '2.0.0', status: 'available' });
+    await runtime.installAppUpdate();
+    await runtime.applyUpdate();
+    expect(calls).toEqual(['confirm', 'installApp', 'apply']);
+    await runtime.stop();
   });
 });

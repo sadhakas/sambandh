@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import type { UpdatePart } from '@/version';
+import type { AppDownload, AppDownloadStatus, UpdatePart } from '@/version';
 import { useApp, useRuntime } from './context';
 
 function FullScreen({ title, children }: { title: string; children?: ReactNode }) {
@@ -18,20 +18,62 @@ const KEPT = 'Your changes are kept on this device and will be sent after the up
 /**
  * What a blocked build must do (§9.1). A web bundle or protocol below the minimum is fixed by
  * reloading into the new build; a native version below the minimum needs a new app, which no
- * reload can deliver, so the app asks for it instead.
+ * reload can deliver: the app downloads and installs it when a release offers one (§0.3), and
+ * otherwise asks for it.
  */
-export function updateRequiredPlan(required: readonly UpdatePart[]): { text: string; reload: boolean } {
+export function updateRequiredPlan(
+  required: readonly UpdatePart[],
+  app: AppDownload | null = null,
+): { text: string; reload: boolean; install: boolean } {
   if (required.includes('native')) {
-    return { text: `This version of the Sambandh app is too old. Install the latest app to continue. ${KEPT}`, reload: false };
+    return app
+      ? {
+          text: `This version of the Sambandh app is too old. Download and install version ${app.version} to continue. ${KEPT}`,
+          reload: false,
+          install: true,
+        }
+      : { text: `This version of the Sambandh app is too old. Install the latest app to continue. ${KEPT}`, reload: false, install: false };
   }
-  return { text: `This version of Sambandh is no longer supported. ${KEPT}`, reload: true };
+  return { text: `This version of Sambandh is no longer supported. ${KEPT}`, reload: true, install: false };
+}
+
+/** What the APK download is doing, or null when there is nothing to say. */
+export function appUpdateStatusText(status: AppDownloadStatus): string | null {
+  switch (status) {
+    case 'downloading':
+      return 'Downloading the update…';
+    case 'not_allowed':
+      return 'Allow Sambandh to install apps in the settings that opened, then try again.';
+    case 'failed':
+      return 'The update could not be downloaded. Check your connection and try again.';
+    case 'available':
+      return null;
+  }
+}
+
+/** "Download and install" for a newer APK (§0.3), with what the download is doing. */
+export function AppUpdateAction({ app, className }: { app: AppDownload; className?: string }) {
+  const runtime = useRuntime();
+  const status = appUpdateStatusText(app.status);
+  return (
+    <>
+      <Button className={className} disabled={app.status === 'downloading'} onClick={() => void runtime.installAppUpdate()}>
+        Download and install
+      </Button>
+      {status && (
+        <p role="status" className="text-sm text-neutral-600">
+          {status}
+        </p>
+      )}
+    </>
+  );
 }
 
 /** §9.1: this build is below the minimum; sync is stopped and queued edits are kept (§9.2). */
 export function UpdateRequiredScreen() {
   const runtime = useRuntime();
-  const { updateAvailable, gate } = useApp();
-  const plan = updateRequiredPlan(gate.required);
+  const { updateAvailable, appUpdate, gate } = useApp();
+  const plan = updateRequiredPlan(gate.required, appUpdate);
   return (
     <FullScreen title="Update required">
       <p className="text-sm text-neutral-600">{plan.text}</p>
@@ -40,6 +82,7 @@ export function UpdateRequiredScreen() {
           {updateAvailable ? 'Update and reload' : 'Reload'}
         </Button>
       )}
+      {plan.install && appUpdate && <AppUpdateAction app={appUpdate} className="mx-auto" />}
     </FullScreen>
   );
 }
@@ -95,6 +138,25 @@ export function NotFoundScreen() {
       <Link to="/contacts" className="mt-2 inline-block text-sm underline">
         Go to contacts
       </Link>
+    </div>
+  );
+}
+
+/** A newer APK is published (§0.3); the app keeps working until the user installs it. */
+export function AppUpdateBanner({ app }: { app: AppDownload }) {
+  const runtime = useRuntime();
+  const status = appUpdateStatusText(app.status);
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+      <span>{status ?? `A new version of the app (${app.version}) is available`}</span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={app.status === 'downloading'}
+        onClick={() => void runtime.installAppUpdate()}
+      >
+        Download and install
+      </Button>
     </div>
   );
 }

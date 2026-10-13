@@ -42,4 +42,6 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- SPEC §8.5: the optional app lock's biometric unlock; no runtime prompt, the system asks. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- SPEC §0.3: the in-app "download and install update" hands the verified APK to the installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

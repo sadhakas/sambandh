@@ -9,3 +9,4 @@ export {
 } from './gate';
 export { ServiceWorkerUpdates, type SwHandlers, type SwRegistrar, type SwRegistration, type SwState } from './sw';
 export { watchVersion, type ForegroundTarget, type WatchVersionOptions } from './watch';
+export type { AppDownload, AppDownloadStatus, BuildUpdates, UpdatesState } from './updates';

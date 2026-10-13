@@ -5,6 +5,8 @@ import android.os.Bundle;
 import app.sambandh.contacts.DeviceContactsPlugin;
 import app.sambandh.localdb.LocalSqlitePlugin;
 import app.sambandh.lock.BiometricPlugin;
+import app.sambandh.update.BundleStore;
+import app.sambandh.update.UpdaterPlugin;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -14,6 +16,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LocalSqlitePlugin.class);
         registerPlugin(DeviceContactsPlugin.class);
         registerPlugin(BiometricPlugin.class);
+        registerPlugin(UpdaterPlugin.class);
+        // Before the bridge reads which web bundle to serve: revert one that never started (§0.3).
+        BundleStore.onProcessStart(this);
         super.onCreate(savedInstanceState);
     }
 }

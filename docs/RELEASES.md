@@ -81,6 +81,31 @@ The private key exists only as the Actions secret `BUNDLE_SIGNING_KEY`. The publ
 repository variable, built into the app at `VITE_BUNDLE_PUBLIC_KEY`, and is what the app uses
 to accept or reject a downloaded bundle.
 
+## What the app does with it (C4-07)
+
+The Android app (`web/src/update/`, native side `android/app/src/main/java/app/sambandh/update/`)
+reads `latest.json` on start and every foreground, through the `SambandhUpdater` plugin (GitHub
+release assets send no CORS headers, so the WebView cannot fetch them itself). The workflow
+builds the app with `VITE_UPDATE_URL` set to the "latest" address above and
+`VITE_BUNDLE_PUBLIC_KEY`; a build without both, such as `npm run android:debug`, takes no updates.
+
+* Nothing in the manifest is used until its signature checks against the built-in key.
+* **Same native version, newer web version**: the bundle is downloaded, held to the signed digest
+  and size (by the plugin while it arrives, and again by the app), unpacked into the app's files,
+  and offered as "Update available, reload". A bundle is only ever taken by the APK it was built
+  for, because it calls that APK's native plugins.
+* **Newer native version**: the app offers "Download and install"; the APK is held to the signed
+  digest and handed to Android's installer, which also insists on the same signing key. The
+  first time, Android asks the user to allow Sambandh to install apps.
+* The bundle in use and the one before it are kept. An applied bundle is on trial until the app
+  starts on it; if the app is started again before that, the previous bundle comes back and the
+  failed version is never offered again (a later release is). Installing a new APK drops every
+  downloaded bundle and starts from the one inside the APK.
+* Local data and queued edits are in the local database, which no update touches (§9.2).
+
+`npm run android:test` runs the JVM tests of the native bundle rules (not part of `npm run check`,
+which needs no Gradle).
+
 ## Secrets and variables
 
 Nothing below is in the repository, and the debug build works without all of it.

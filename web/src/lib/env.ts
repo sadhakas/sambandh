@@ -12,4 +12,8 @@ export const config = {
   pushServerKey: (): string | null => import.meta.env.VITE_VAPID_PUBLIC_KEY || null,
   /** The native app's own version (Capacitor build); null in the PWA. Sent as `x-native-version` and to `check_version` (§9.1). */
   nativeVersion: (): string | null => import.meta.env.VITE_NATIVE_VERSION || null,
+  /** Public key (base64 SPKI, P-256) the Android app checks over-the-air releases against (§0.3); null in builds that take none. */
+  bundlePublicKey: (): string | null => import.meta.env.VITE_BUNDLE_PUBLIC_KEY || null,
+  /** Where the Android app reads `latest.json` (§0.3); null in builds that take no updates. */
+  updateUrl: (): string | null => import.meta.env.VITE_UPDATE_URL || null,
 };

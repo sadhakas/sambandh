@@ -138,8 +138,16 @@ describe('the minimum native version (§9.1)', () => {
     expect(updateRequiredPlan(['native'])).toEqual({
       text: 'This version of the Sambandh app is too old. Install the latest app to continue. Your changes are kept on this device and will be sent after the update.',
       reload: false,
+      install: false,
     });
     expect(updateRequiredPlan(['native', 'web']).reload).toBe(false);
+    const app = { version: '2.0.0', status: 'available' } as const;
+    expect(updateRequiredPlan(['native'], app)).toEqual({
+      text: 'This version of the Sambandh app is too old. Download and install version 2.0.0 to continue. Your changes are kept on this device and will be sent after the update.',
+      reload: false,
+      install: true,
+    });
+    expect(updateRequiredPlan(['web'], app)).toMatchObject({ reload: true, install: false });
     expect(updateRequiredPlan(['web']).reload).toBe(true);
     expect(updateRequiredPlan(['web']).text).toContain('no longer supported');
     expect(updateRequiredPlan([]).reload).toBe(true);

@@ -16,6 +16,10 @@ const { version } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'p
 // The Android app's own version, sent as x-native-version from the native build only (§9.1).
 // The native build sets VITE_NATIVE_VERSION (loop/android build or the native mode); the PWA leaves it blank.
 const nativeVersion = process.env.VITE_NATIVE_VERSION ?? '';
+// The Android app's over-the-air updates (§0.3): the release key's public half and where
+// latest.json is published. Set by the release workflow; a build without them takes no updates.
+const bundlePublicKey = process.env.VITE_BUNDLE_PUBLIC_KEY ?? '';
+const updateUrl = process.env.VITE_UPDATE_URL ?? '';
 
 export default defineConfig({
   plugins: [
@@ -45,5 +49,7 @@ export default defineConfig({
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
     'import.meta.env.VITE_VAPID_PUBLIC_KEY': JSON.stringify(pushKey),
     'import.meta.env.VITE_NATIVE_VERSION': JSON.stringify(nativeVersion),
+    'import.meta.env.VITE_BUNDLE_PUBLIC_KEY': JSON.stringify(bundlePublicKey),
+    'import.meta.env.VITE_UPDATE_URL': JSON.stringify(updateUrl),
   },
 });

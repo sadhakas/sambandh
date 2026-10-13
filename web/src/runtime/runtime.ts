@@ -4,7 +4,7 @@ import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
 import type { ReminderNotifications } from '@/notify';
 import type { InstallPrompt } from '@/pwa';
-import type { ForegroundTarget, GateState, ServiceWorkerUpdates, VersionGate } from '@/version';
+import type { AppDownload, BuildUpdates, ForegroundTarget, GateState, VersionGate } from '@/version';
 import type { DevicePush } from '@/push';
 import { Notices } from './notices';
 import { writeSelection } from './selection';
@@ -19,13 +19,16 @@ export interface AppSnapshot {
   gate: GateState;
   /** A new build is waiting (§0.3 "Update available, reload"). */
   updateAvailable: boolean;
+  /** A newer APK to download and install (§0.3); always null in the PWA. */
+  appUpdate: AppDownload | null;
 }
 
 export interface AppRuntimeOptions {
   store: KvStore;
   manager: AccountManager;
   gate: VersionGate;
-  sw?: ServiceWorkerUpdates;
+  /** New builds: the service worker in the PWA, signed bundles and the APK in the Android app. */
+  sw?: BuildUpdates;
   lease: AccountLease;
   sync: SyncFactory;
   tabLock: TabLock;
@@ -70,6 +73,7 @@ export class AppRuntime {
       session: null,
       gate: opts.gate.state,
       updateAvailable: opts.sw?.state.available ?? false,
+      appUpdate: opts.sw?.state.app ?? null,
     };
   }
 
@@ -117,11 +121,13 @@ export class AppRuntime {
       this.refreshPush();
     };
     target?.addEventListener('visibilitychange', onVisibility);
+    // This build got far enough to run: a bundle on trial is kept rather than rolled back.
+    void sw?.confirm?.();
     void this.opts.notifications?.start();
     this.stops = [
       manager.subscribe(() => this.onAccounts()),
       gate.subscribe((g) => this.set({ gate: g })),
-      sw?.subscribe((s) => this.set({ updateAvailable: s.available })) ?? (() => undefined),
+      sw?.subscribe((s) => this.set({ updateAvailable: s.available, appUpdate: s.app ?? null })) ?? (() => undefined),
       () => target?.removeEventListener('visibilitychange', onVisibility),
       this.opts.watchVersion?.() ?? (() => undefined),
       install?.start() ?? (() => undefined),
@@ -175,6 +181,11 @@ export class AppRuntime {
   /** Reloads into the waiting build; local data and queued edits stay in the local db. */
   applyUpdate(): Promise<void> {
     return this.opts.sw?.apply() ?? Promise.resolve(location.reload());
+  }
+
+  /** Downloads the newer APK and hands it to Android's installer (§0.3); queued edits stay in the local db. */
+  installAppUpdate(): Promise<void> {
+    return this.opts.sw?.installApp?.() ?? Promise.resolve();
   }
 
   private onAccounts(): void {

@@ -10,7 +10,8 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm --prefix web run check",
     "web:install": "npm --prefix web install",
     "types:gen": "npm --prefix web run types:gen",
-    "android:debug": "bash scripts/android-debug.sh"
+    "android:debug": "bash scripts/android-debug.sh",
+    "android:test": "cd android && ./gradlew --no-daemon :app:testDebugUnitTest"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

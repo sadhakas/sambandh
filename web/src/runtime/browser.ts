@@ -7,10 +7,13 @@ import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
 import { appForeground } from '@/lifecycle';
 import { config } from '@/lib/env';
+import { isNativeApp } from '@/lib/native';
 import { MatchMarks, supabaseMarks } from '@/matching';
 import { ReminderNotifications, appNotifier } from '@/notify';
 import { accountSync, browserNetwork } from '@/sync';
-import { ServiceWorkerUpdates, VersionGate, supabaseVersionCheck, watchVersion } from '@/version';
+import { dropServiceWorkers, nativeBuildUpdates } from '@/update';
+import { capacitorUpdater } from '@/update/capacitor';
+import { ServiceWorkerUpdates, VersionGate, supabaseVersionCheck, watchVersion, type BuildUpdates } from '@/version';
 import { pwaRegistrar } from '@/version/pwa';
 import { InstallPrompt, browserPlatform } from '@/pwa';
 import { DevicePush, appPushDevice, browserHasPush, supabasePush } from '@/push';
@@ -19,7 +22,7 @@ import { webTabLock } from './tabLock';
 
 const PHOTO_LINK_SECONDS = 60 * 60;
 
-/** The runtime wired to the browser: localStorage, the local db of this build (OPFS, or encrypted SQLite in the Android app), the service worker and the network. */
+/** The runtime wired to the browser: localStorage, the local db of this build (OPFS, or encrypted SQLite in the Android app), its updates and the network. */
 export function createBrowserRuntime(): AppRuntime {
   const store = browserKv();
   const appVersion = config.appVersion();
@@ -36,7 +39,7 @@ export function createBrowserRuntime(): AppRuntime {
     check: supabaseVersionCheck(createClient(null), { appVersion, nativeVersion: nativeVersion ?? undefined }),
     store,
   });
-  const sw = new ServiceWorkerUpdates(pwaRegistrar);
+  const sw = appBuildUpdates(appVersion, nativeVersion);
   const network = browserNetwork();
   const platform = browserPlatform();
   const { device: pushDevice, support: pushSupported } = appPushDevice({
@@ -87,6 +90,19 @@ export function createBrowserRuntime(): AppRuntime {
     },
   });
   return runtime;
+}
+
+/** The service worker in the PWA; signed over-the-air bundles and the APK in the Android app (§0.3). */
+function appBuildUpdates(appVersion: string, nativeVersion: string | null): BuildUpdates {
+  if (!isNativeApp()) return new ServiceWorkerUpdates(pwaRegistrar);
+  void dropServiceWorkers(navigator.serviceWorker);
+  return nativeBuildUpdates({
+    plugin: capacitorUpdater(),
+    appVersion,
+    nativeVersion,
+    publicKey: config.bundlePublicKey(),
+    manifestUrl: config.updateUrl(),
+  });
 }
 
 /** A tapped reminder notification opens the contact inside the running app, without a reload. */

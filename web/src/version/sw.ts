@@ -1,3 +1,5 @@
+import type { BuildUpdates } from './updates';
+
 /** The parts of a service worker registration used here. */
 export interface SwRegistration {
   update(): Promise<unknown>;
@@ -18,7 +20,7 @@ export interface SwState {
 }
 
 /** Tracks PWA updates delivered by the service worker. */
-export class ServiceWorkerUpdates {
+export class ServiceWorkerUpdates implements BuildUpdates {
   private readonly listeners = new Set<(s: SwState) => void>();
   private current: SwState = { available: false };
   private registration: SwRegistration | undefined;
