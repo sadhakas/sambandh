@@ -11,9 +11,13 @@ const must = (r) => { if (r.error) throw new Error(r.error.message); return r.da
 
 const PASSWORD = 'DemoPass-2026';
 async function user(email) {
-  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
-  const found = data.users.find((u) => u.email === email);
-  if (found) return found;
+  // The test suites create thousands of users, so page through all of them.
+  for (let page = 1; ; page++) {
+    const data = must(await admin.auth.admin.listUsers({ page, perPage: 1000 }));
+    const found = data.users.find((u) => u.email === email);
+    if (found) return found;
+    if (data.users.length < 1000) break;
+  }
   return must(await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true })).user;
 }
 const demo = await user('demo@sambandh.test');
