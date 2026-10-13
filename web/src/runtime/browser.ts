@@ -1,10 +1,11 @@
 import { supabaseAdmin } from '@/admin';
-import { AppLock, browserAuthenticator } from '@/applock';
+import { AppLock, appDeviceUnlock } from '@/applock';
 import { supabasePlatform } from '@/platform';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
 import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
+import { appForeground } from '@/lifecycle';
 import { config } from '@/lib/env';
 import { MatchMarks, supabaseMarks } from '@/matching';
 import { ReminderNotifications, appNotifier } from '@/notify';
@@ -53,7 +54,8 @@ export function createBrowserRuntime(): AppRuntime {
   const notifications = notifier
     ? new ReminderNotifications({ store, notifier, open: (url) => openPath(url) })
     : undefined;
-  const appLock = new AppLock({ store, authenticator: browserAuthenticator(), erase: () => runtime.signOutAll() });
+  const foreground = appForeground();
+  const appLock = new AppLock({ store, unlock: appDeviceUnlock(), erase: () => runtime.signOutAll() });
   const runtime: AppRuntime = new AppRuntime({
     store,
     appLock,
@@ -62,8 +64,8 @@ export function createBrowserRuntime(): AppRuntime {
     sw,
     lease: new AccountLease({ store }),
     tabLock: webTabLock(),
-    target: document,
-    watchVersion: () => watchVersion({ gate, sw, target: document }),
+    target: foreground,
+    watchVersion: () => watchVersion({ gate, sw, target: foreground }),
     verify: (id) => manager.verify(id),
     install: new InstallPrompt(platform, window),
     push,

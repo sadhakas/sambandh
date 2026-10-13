@@ -1,7 +1,8 @@
 import type { KvStore } from '@/auth/kv';
 import type { ForegroundTarget } from '@/version/watch';
-import { DeviceKeyError, verifyAssertion, type Authenticator, type DeviceKey } from './deviceKey';
+import { DeviceKeyError, type DeviceKey } from './deviceKey';
 import { hashPin, validPin, verifyPin, type PinHash } from './pin';
+import type { DeviceUnlock } from './unlock';
 
 /** Device-wide: one lock covers every account on the device (Appendix B). */
 const KEY = 'sambandh.applock';
@@ -41,16 +42,18 @@ interface Stored {
 
 export interface AppLockOptions {
   store: KvStore;
-  authenticator?: Authenticator;
+  /** Fingerprint, face or screen lock on this build (§0.2); absent where the device has none. */
+  unlock?: DeviceUnlock;
   /** Signs out of every account on the device and purges their data (too many wrong PINs, forgotten PIN). */
   erase: () => Promise<void>;
   now?: () => number;
 }
 
 /**
- * Optional app lock (§8.5): a PIN, plus WebAuthn where the device has a platform authenticator.
- * The app opens locked and locks again after a time in the background. In the PWA the data
- * itself stays in plain browser storage; this only keeps the screens closed.
+ * Optional app lock (§8.5): a PIN, plus the device's own check where it has one (WebAuthn in
+ * the browser, fingerprint or face in the Android app). The app opens locked and locks again
+ * after a time in the background. In the PWA the data itself stays in plain browser storage;
+ * this only keeps the screens closed.
  */
 export class AppLock {
   private locked: boolean;
@@ -67,8 +70,8 @@ export class AppLock {
     return this.current;
   }
 
-  get authenticator(): Authenticator | undefined {
-    return this.opts.authenticator;
+  get deviceUnlock(): DeviceUnlock | undefined {
+    return this.opts.unlock;
   }
 
   now(): number {
@@ -140,26 +143,33 @@ export class AppLock {
 
   /** Registers this device's fingerprint, face or screen lock as a second way to unlock. */
   async addDeviceKey(): Promise<void> {
-    const { authenticator } = this.opts;
+    const { unlock } = this.opts;
     const s = this.read();
-    if (!authenticator || !s) throw new DeviceKeyError('unavailable');
-    const key = await authenticator.create(crypto.getRandomValues(new Uint8Array(32)));
+    if (!unlock || !s) throw new DeviceKeyError('unavailable');
+    const key = await unlock.create();
     this.write({ ...(this.read() ?? s), key });
   }
 
   removeDeviceKey(): void {
     const s = this.read();
-    if (s) this.write({ ...s, key: null });
+    if (!s?.key) return;
+    void this.opts.unlock?.forget?.(s.key);
+    this.write({ ...s, key: null });
   }
 
   /** Unlocks with the device key; the signature is checked against the stored public key. */
   async unlockWithDeviceKey(): Promise<void> {
-    const { authenticator } = this.opts;
+    const { unlock } = this.opts;
     const s = this.read();
-    if (!authenticator || !s?.key) throw new DeviceKeyError('unavailable');
-    const challenge = crypto.getRandomValues(new Uint8Array(32));
-    const assertion = await authenticator.get(s.key, challenge);
-    const ok = await verifyAssertion(s.key, challenge, assertion, authenticator);
+    if (!unlock || !s?.key) throw new DeviceKeyError('unavailable');
+    let ok: boolean;
+    try {
+      ok = await unlock.verify(s.key);
+    } catch (e) {
+      // New fingerprints void the key on Android: drop it and leave the PIN as the way in.
+      if (e instanceof DeviceKeyError && e.reason === 'invalidated') this.removeDeviceKey();
+      throw e;
+    }
     if (!ok) throw new DeviceKeyError('invalid');
     this.write({ ...(this.read() ?? s), failures: 0, waitUntil: null });
     this.locked = false;

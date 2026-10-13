@@ -192,20 +192,24 @@ function CallLogDialog({ call }: { call: PendingCall }) {
 /**
  * §6.3: after Call, on return to the app, asks "Log this call?". The pending call is stored per
  * account, so the prompt also appears when the app was killed during the call. Every role gets it.
+ * The foreground signal comes from the runtime: the document in the PWA, the document and the
+ * Android activity's state in the app, where the dialer opening over it is a resume, not a
+ * visibility change (§0.2).
  */
 export function CallLogPrompt() {
   const { session, state } = useSession();
+  const foreground = useRuntime().foreground ?? document;
   const call = state.pendingCall;
   const waiting = call?.waiting ?? false;
 
   useEffect(() => {
     if (!waiting) return;
-    let left = document.visibilityState === 'hidden';
+    let left = foreground.visibilityState === 'hidden';
     const back = () => {
       if (left) session.callReturned();
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') left = true;
+      if (foreground.visibilityState === 'hidden') left = true;
       else back();
     };
     const onBlur = () => {
@@ -214,16 +218,16 @@ export function CallLogPrompt() {
     const timer = setTimeout(() => {
       if (!left) session.callReturned();
     }, NO_DIALER_MS);
-    document.addEventListener('visibilitychange', onVisibility);
+    foreground.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
     window.addEventListener('focus', back);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('visibilitychange', onVisibility);
+      foreground.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('focus', back);
     };
-  }, [waiting, session]);
+  }, [waiting, session, foreground]);
 
   if (!call || call.waiting || state.status !== 'ready') return null;
   return <CallLogDialog key={call.startedAt} call={call} />;

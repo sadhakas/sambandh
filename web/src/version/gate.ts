@@ -41,7 +41,11 @@ interface StoredBlock {
   minWebVersion: string | null;
 }
 
-const FROM_SYNC: Partial<Record<SyncErrorCode, UpdatePart>> = { client_too_old: 'web', unsupported_protocol: 'protocol' };
+const FROM_SYNC: Partial<Record<SyncErrorCode, UpdatePart>> = {
+  client_too_old: 'web',
+  native_too_old: 'native',
+  unsupported_protocol: 'protocol',
+};
 
 /**
  * The minimum-version gate (§9.1): `check` runs at start and on foreground, sync failures

@@ -8,7 +8,7 @@ import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import { config } from '@/lib/env';
 import { updateContact } from '@/mutations';
-import { accountSync, type AccountSync } from '@/sync';
+import { SyncError, accountSync, supabaseTransport, type AccountSync } from '@/sync';
 import { supabaseVersionCheck, VersionGate } from '@/version';
 
 /** Below every build this suite raises the minimum to. */
@@ -20,24 +20,26 @@ function must<T extends { error: { message: string } | null }>(r: T): T {
 }
 
 // app_config is closed to clients; the minimum is set like the backend version-gate tests do.
-async function minWebVersion(): Promise<string> {
-  const { data } = must(await adminClient().from('app_config').select('min_web_version').single());
-  return (data as { min_web_version: string }).min_web_version;
+type Minimum = 'min_web_version' | 'min_native_version';
+
+async function readMinimum(column: Minimum): Promise<string> {
+  const { data } = must(await adminClient().from('app_config').select(column).single());
+  return (data as Record<Minimum, string>)[column];
 }
-async function setMinWebVersion(v: string): Promise<void> {
-  must(await adminClient().from('app_config').update({ min_web_version: v }).eq('singleton', true).select());
+async function setMinimum(column: Minimum, v: string): Promise<void> {
+  must(await adminClient().from('app_config').update({ [column]: v }).eq('singleton', true).select());
 }
 
-let restore: string | null = null;
+const restore = new Map<Minimum, string>();
 const running: AccountSync[] = [];
 afterEach(async () => {
   for (const s of running.splice(0)) s.live.stop();
-  if (restore !== null) await setMinWebVersion(restore);
-  restore = null;
+  for (const [column, value] of restore) await setMinimum(column, value);
+  restore.clear();
 });
-async function raiseMinimumTo(v: string): Promise<void> {
-  restore ??= await minWebVersion();
-  await setMinWebVersion(v);
+async function raiseMinimumTo(v: string, column: Minimum = 'min_web_version'): Promise<void> {
+  if (!restore.has(column)) restore.set(column, await readMinimum(column));
+  await setMinimum(column, v);
 }
 
 async function until(check: () => boolean | Promise<boolean>, timeoutMs = 15_000): Promise<void> {
@@ -50,6 +52,7 @@ async function until(check: () => boolean | Promise<boolean>, timeoutMs = 15_000
 
 interface World {
   owner: SupabaseClient;
+  org: string;
   contact: string;
   editor: { id: string; client: SupabaseClient };
 }
@@ -71,7 +74,7 @@ async function world(): Promise<World> {
   must(await owner.rpc('set_pool_member', { p_pool_id: pool, p_user_id: editorUser.id, p_role: 'editor' }));
   const contact = randomUUID();
   must(await owner.rpc('create_contact', { p_id: contact, p_pool_id: pool, p_full_name: 'Start', p_address: 'Old street' }));
-  return { owner, contact, editor: { id: editorUser.id, client: await clientFor(editorUser) } };
+  return { owner, org, contact, editor: { id: editorUser.id, client: await clientFor(editorUser) } };
 }
 
 /** One app start of a given build on an existing device: same local db and kv, new gate and sync stack. */
@@ -110,6 +113,35 @@ describe('check_version from the client (§9.1)', () => {
     const dead = createClient('http://127.0.0.1:9', 'x', { auth: { persistSession: false } });
     const gate = new VersionGate({ appVersion: OLD, check: supabaseVersionCheck(dead, { appVersion: OLD }), store: memoryKv() });
     await expect(gate.check()).resolves.toMatchObject({ status: 'unknown' });
+  });
+});
+
+describe('below-minimum native app (§9.1)', () => {
+  it('refuses a native version below the minimum and names the app as the part to update', async () => {
+    const w = await world();
+    await raiseMinimumTo('2', 'min_native_version');
+
+    // The server answers check_version for the app itself, not only its web bundle.
+    const app = new VersionGate({
+      appVersion: config.appVersion(),
+      check: supabaseVersionCheck(anonClient(), { appVersion: config.appVersion(), nativeVersion: '1' }),
+      store: memoryKv(),
+    });
+    expect(await app.check()).toMatchObject({ status: 'update_required', required: ['native'] });
+
+    // A sync from that app is refused; the detail says which part, so the gate asks for a new APK.
+    const old = supabaseTransport(w.editor.client, { clientVersion: config.appVersion(), nativeVersion: '1' });
+    const refused = await old.pull(w.org, 0, 10).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(SyncError);
+    expect((refused as SyncError).code).toBe('native_too_old');
+    app.report((refused as SyncError).code);
+    expect(app.state.required).toEqual(['native']);
+
+    // The same build with a new enough native version syncs, and the PWA is never asked about one.
+    const current = supabaseTransport(w.editor.client, { clientVersion: config.appVersion(), nativeVersion: '2' });
+    await expect(current.pull(w.org, 0, 10)).resolves.toMatchObject({ has_more: false });
+    const pwa = supabaseTransport(w.editor.client, { clientVersion: config.appVersion() });
+    await expect(pwa.pull(w.org, 0, 10)).resolves.toMatchObject({ has_more: false });
   });
 });
 

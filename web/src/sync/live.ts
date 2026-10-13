@@ -21,7 +21,7 @@ export interface LiveState {
 /** Decides whether this build may sync at all (the version gate, §9.1). */
 export interface SyncGate {
   blocked(): boolean;
-  /** Told about sync failures; `client_too_old` and `unsupported_protocol` close it. */
+  /** Told about sync failures; the too-old and protocol ones close it. */
   report(code: SyncErrorCode): void;
   subscribe(listener: () => void): () => void;
 }
@@ -45,7 +45,7 @@ export interface LiveSyncOptions {
 }
 
 /** Errors that need a new app version: retrying cannot help, the version gate takes over (§9.2). */
-const FATAL: readonly SyncErrorCode[] = ['client_too_old', 'unsupported_protocol'];
+const FATAL: readonly SyncErrorCode[] = ['client_too_old', 'native_too_old', 'unsupported_protocol'];
 
 export const defaultRetryMs = (n: number) => Math.min(1_000 * 2 ** (n - 1), 60_000);
 

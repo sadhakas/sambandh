@@ -5,6 +5,7 @@ import { useRuntime } from '@/shell';
 import { selectClass } from '../admin/parts';
 import {
   deviceKeyErrorText,
+  deviceKeyName,
   PinInput,
   pinResultText,
   relockLabel,
@@ -15,6 +16,7 @@ import {
 type Mode = 'idle' | 'enable' | 'change' | 'disable';
 
 const OFF_TEXT = 'App lock is off. Anyone who can open this browser can open Sambandh.';
+const OFF_TEXT_APP = 'App lock is off. Anyone who can open this phone can open Sambandh.';
 const ON_TEXT =
   'App lock is on for every account on this device. Sambandh asks for the PIN when it opens and when it comes back from the background.';
 
@@ -25,11 +27,13 @@ export function newPinProblem(pin: string, repeat: string): string | null {
   return null;
 }
 
-/** Optional PIN lock, plus fingerprint, face or screen lock where the browser offers it (§8.5, §0.2). */
+/** Optional PIN lock, plus the device's own check where it has one: WebAuthn in the browser, fingerprint or face in the app (§8.5, §0.2). */
 export function AppLockSection() {
   const { appLock } = useRuntime();
   const state = useAppLockState();
   const deviceKeyAvailable = useDeviceKeyAvailable();
+  const kind = appLock?.deviceUnlock?.kind;
+  const name = deviceKeyName(kind);
   const [mode, setMode] = useState<Mode>('idle');
   const [current, setCurrent] = useState('');
   const [pin, setPin] = useState('');
@@ -59,7 +63,7 @@ export function AppLockSection() {
         open('idle');
         setDone(success);
       })
-      .catch((e: unknown) => setError(mode === 'idle' ? deviceKeyErrorText(e) : 'That did not work. Try again.'))
+      .catch((e: unknown) => setError(mode === 'idle' ? deviceKeyErrorText(e, kind) : 'That did not work. Try again.'))
       .finally(() => {
         setCurrent('');
         setBusy(false);
@@ -84,7 +88,7 @@ export function AppLockSection() {
         App lock
       </h2>
       <p data-testid="applock-status" className="text-sm text-neutral-800">
-        {state.enabled ? ON_TEXT : OFF_TEXT}
+        {state.enabled ? ON_TEXT : kind === 'biometric' ? OFF_TEXT_APP : OFF_TEXT}
       </p>
       {done && (
         <p role="status" className="text-sm text-neutral-600">
@@ -121,20 +125,24 @@ export function AppLockSection() {
                 setDone('Only the PIN unlocks now.');
               }}
             >
-              Stop using fingerprint, face or screen lock
+              Stop using {name}
             </Button>
           ) : deviceKeyAvailable ? (
             <Button
               variant="outline"
               className="self-start"
               disabled={busy}
-              onClick={() => run(() => appLock.addDeviceKey(), 'Fingerprint, face or screen lock also unlocks now.')}
+              onClick={() =>
+                run(() => appLock.addDeviceKey(), `${name.replace(/^./, (c) => c.toUpperCase())} also unlocks now.`)
+              }
             >
-              Also unlock with fingerprint, face or screen lock
+              Also unlock with {name}
             </Button>
           ) : (
             <p className="text-sm text-neutral-600">
-              This browser offers no fingerprint, face or screen lock here; the PIN unlocks.
+              {kind === 'biometric'
+                ? 'This phone has no fingerprint or face set up for Sambandh; the PIN unlocks.'
+                : 'This browser offers no fingerprint, face or screen lock here; the PIN unlocks.'}
             </p>
           )}
           <div className="flex flex-wrap gap-2">

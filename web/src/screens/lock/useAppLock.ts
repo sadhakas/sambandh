@@ -18,13 +18,13 @@ export function useAppLockState(): AppLockState {
   return useSyncExternalStore(subscribe, () => appLock?.state ?? OFF);
 }
 
-/** True when this device can unlock with a platform authenticator. */
+/** True when this device can unlock with its own check (platform authenticator, fingerprint or face). */
 export function useDeviceKeyAvailable(): boolean {
   const { appLock } = useRuntime();
   const [available, setAvailable] = useState(false);
   useEffect(() => {
     let live = true;
-    void appLock?.authenticator?.available().then((a) => live && setAvailable(a));
+    void appLock?.deviceUnlock?.available().then((a) => live && setAvailable(a));
     return () => {
       live = false;
     };

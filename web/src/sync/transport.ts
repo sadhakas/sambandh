@@ -42,7 +42,7 @@ export interface SupabaseTransportOptions {
 
 const PAGE = 1000;
 
-type Result<T> = PromiseLike<{ data: T | null; error: { message: string; code?: string } | null }>;
+type Result<T> = PromiseLike<{ data: T | null; error: { message: string; code?: string; details?: string | null } | null }>;
 
 async function call<T>(request: () => Result<T>): Promise<T> {
   let res: Awaited<ReturnType<typeof request>>;

@@ -33,16 +33,23 @@ export interface VersionCheckOptions {
   nativeVersion?: string;
 }
 
-/** `check_version` is pre-auth: any client works, signed in or not. */
+/**
+ * `check_version` is pre-auth: any client works, signed in or not. The versions go as arguments
+ * and as the same headers the sync calls send (§9.1), so one request shows what this build is.
+ */
 export function supabaseVersionCheck(client: SupabaseClient, opts: VersionCheckOptions): VersionCheck {
   return async () => {
     let res;
     try {
-      res = await client.rpc('check_version', {
-        p_client_version: opts.appVersion,
-        p_native_version: opts.nativeVersion ?? null,
-        p_protocol_version: SYNC_PROTOCOL,
-      });
+      let req = client
+        .rpc('check_version', {
+          p_client_version: opts.appVersion,
+          p_native_version: opts.nativeVersion ?? null,
+          p_protocol_version: SYNC_PROTOCOL,
+        })
+        .setHeader('x-client-version', opts.appVersion);
+      if (opts.nativeVersion) req = req.setHeader('x-native-version', opts.nativeVersion);
+      res = await req;
     } catch {
       throw new SyncError('offline');
     }

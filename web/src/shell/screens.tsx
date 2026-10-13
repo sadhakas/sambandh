@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import type { UpdatePart } from '@/version';
 import { useApp, useRuntime } from './context';
 
 function FullScreen({ title, children }: { title: string; children?: ReactNode }) {
@@ -12,19 +13,33 @@ function FullScreen({ title, children }: { title: string; children?: ReactNode }
   );
 }
 
+const KEPT = 'Your changes are kept on this device and will be sent after the update.';
+
+/**
+ * What a blocked build must do (§9.1). A web bundle or protocol below the minimum is fixed by
+ * reloading into the new build; a native version below the minimum needs a new app, which no
+ * reload can deliver, so the app asks for it instead.
+ */
+export function updateRequiredPlan(required: readonly UpdatePart[]): { text: string; reload: boolean } {
+  if (required.includes('native')) {
+    return { text: `This version of the Sambandh app is too old. Install the latest app to continue. ${KEPT}`, reload: false };
+  }
+  return { text: `This version of Sambandh is no longer supported. ${KEPT}`, reload: true };
+}
+
 /** §9.1: this build is below the minimum; sync is stopped and queued edits are kept (§9.2). */
 export function UpdateRequiredScreen() {
   const runtime = useRuntime();
-  const { updateAvailable } = useApp();
+  const { updateAvailable, gate } = useApp();
+  const plan = updateRequiredPlan(gate.required);
   return (
     <FullScreen title="Update required">
-      <p className="text-sm text-neutral-600">
-        This version of Sambandh is no longer supported. Your changes are kept on this device and will be sent after the
-        update.
-      </p>
-      <Button className="mx-auto" onClick={() => void runtime.applyUpdate()}>
-        {updateAvailable ? 'Update and reload' : 'Reload'}
-      </Button>
+      <p className="text-sm text-neutral-600">{plan.text}</p>
+      {plan.reload && (
+        <Button className="mx-auto" onClick={() => void runtime.applyUpdate()}>
+          {updateAvailable ? 'Update and reload' : 'Reload'}
+        </Button>
+      )}
     </FullScreen>
   );
 }

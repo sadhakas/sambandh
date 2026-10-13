@@ -29,7 +29,7 @@ export interface AppRuntimeOptions {
   lease: AccountLease;
   sync: SyncFactory;
   tabLock: TabLock;
-  /** Foreground signal (`document`): catch up sync and re-check the lease. */
+  /** Foreground signal (the document, plus the Android activity's state in the app): catch up sync and re-check the lease. */
   target?: ForegroundTarget;
   /** Starts version and build checks (`watchVersion`); returns a stop function. */
   watchVersion?: () => () => void;
@@ -91,6 +91,11 @@ export class AppRuntime {
 
   get appLock(): AppLock | undefined {
     return this.opts.appLock;
+  }
+
+  /** The foreground signal this build uses; screens that wait for a return watch it too (§6.3). */
+  get foreground(): ForegroundTarget | undefined {
+    return this.opts.target;
   }
 
   get snapshot(): AppSnapshot {

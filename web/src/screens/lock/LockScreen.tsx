@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { useRuntime } from '@/shell';
 import { ConfirmBar } from '../admin/parts';
-import { deviceKeyErrorText, FORGET_DETAIL, pinResultText, waitText } from './messages';
+import { deviceKeyErrorText, deviceKeyName, FORGET_DETAIL, pinResultText, waitText } from './messages';
 import { PinInput } from './PinInput';
 import { useAppLockState, useNowUntil } from './useAppLock';
 
@@ -37,7 +37,7 @@ export function LockScreen() {
     setError(null);
     void appLock
       .unlockWithDeviceKey()
-      .catch((e: unknown) => setError(deviceKeyErrorText(e)))
+      .catch((e: unknown) => setError(deviceKeyErrorText(e, appLock.deviceUnlock?.kind)))
       .finally(() => setBusy(false));
   };
 
@@ -58,9 +58,9 @@ export function LockScreen() {
           Unlock
         </Button>
       </form>
-      {state.deviceKey && appLock?.authenticator && (
+      {state.deviceKey && appLock?.deviceUnlock && (
         <Button variant="outline" disabled={busy} onClick={useDeviceKey}>
-          Use fingerprint, face or screen lock
+          Use {deviceKeyName(appLock.deviceUnlock.kind)}
         </Button>
       )}
       <div role="alert" className="min-h-5 text-center text-sm text-red-800">

@@ -28,8 +28,11 @@ export interface Authenticator {
   readonly rpId: string;
 }
 
+/** `invalidated`: the key is gone for good (new fingerprints on Android), so the PIN is the way in. */
+export type DeviceKeyReason = 'unavailable' | 'cancelled' | 'invalid' | 'invalidated';
+
 export class DeviceKeyError extends Error {
-  constructor(readonly reason: 'unavailable' | 'cancelled' | 'invalid') {
+  constructor(readonly reason: DeviceKeyReason) {
     super(`device key ${reason}`);
   }
 }

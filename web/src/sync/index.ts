@@ -2,7 +2,7 @@ export { accountSync, type AccountSync, type AccountSyncOptions } from './accoun
 export { applyChanges, type Applied } from './apply';
 export { MARKS_STREAM, orgStream, readCursor } from './cursor';
 export { APPLY_CHANGES, PullEngine, type PullEngineOptions, type PullEvent, type SyncSummary } from './engine';
-export { SyncError, type SyncErrorCode } from './errors';
+export { SyncError, syncError, type SyncErrorCode } from './errors';
 export { LiveSync, defaultRetryMs, type LiveState, type LiveSyncOptions, type SyncGate } from './live';
 export { alwaysOnline, browserNetwork, type NetworkMonitor } from './network';
 export {

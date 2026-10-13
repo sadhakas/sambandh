@@ -1,4 +1,4 @@
-import { DeviceKeyError, PIN_MAX, PIN_MIN, type PinResult } from '@/applock';
+import { DeviceKeyError, PIN_MAX, PIN_MIN, type DeviceUnlockKind, type PinResult } from '@/applock';
 
 export const PIN_HINT = `${PIN_MIN} to ${PIN_MAX} digits.`;
 
@@ -27,11 +27,18 @@ export function pinResultText(result: PinResult, now: number): string | null {
   }
 }
 
-export function deviceKeyErrorText(e: unknown): string {
-  if (e instanceof DeviceKeyError && e.reason === 'cancelled') return 'Cancelled. Try again or use your PIN.';
-  if (e instanceof DeviceKeyError && e.reason === 'invalid')
-    return 'This device could not confirm it is you. Use your PIN.';
-  return 'Fingerprint, face or screen lock is not available here. Use your PIN.';
+/** What the device's own check is called here: the phone's own words in the app (§0.2). */
+export function deviceKeyName(kind: DeviceUnlockKind | undefined): string {
+  return kind === 'biometric' ? 'fingerprint or face' : 'fingerprint, face or screen lock';
+}
+
+export function deviceKeyErrorText(e: unknown, kind?: DeviceUnlockKind): string {
+  const reason = e instanceof DeviceKeyError ? e.reason : null;
+  if (reason === 'cancelled') return 'Cancelled. Try again or use your PIN.';
+  if (reason === 'invalid') return 'This device could not confirm it is you. Use your PIN.';
+  if (reason === 'invalidated')
+    return `This device no longer recognises the ${deviceKeyName(kind)} it had. Use your PIN and set it up again.`;
+  return `${deviceKeyName(kind).replace(/^./, (c) => c.toUpperCase())} is not available here. Use your PIN.`;
 }
 
 export function relockLabel(ms: number): string {

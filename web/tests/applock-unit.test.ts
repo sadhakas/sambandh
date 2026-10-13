@@ -10,6 +10,7 @@ import {
   validPin,
   verifyAssertion,
   verifyPin,
+  webauthnUnlock,
   type Assertion,
   type Authenticator,
   type DeviceKey,
@@ -121,7 +122,8 @@ function setup(o: { authenticator?: Authenticator; store?: ReturnType<typeof mem
   const store = o.store ?? memoryKv();
   let now = T0;
   const erase = vi.fn(async () => undefined);
-  const make = () => new AppLock({ store, erase, authenticator: o.authenticator, now: () => now });
+  const unlock = o.authenticator && webauthnUnlock(o.authenticator);
+  const make = () => new AppLock({ store, erase, unlock, now: () => now });
   return {
     store,
     erase,

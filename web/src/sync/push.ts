@@ -33,7 +33,7 @@ export interface PushEngineOptions {
 }
 
 /** Failures that need a new app version: nothing is retried and the queue is kept (§9.2). */
-const FATAL: readonly string[] = ['client_too_old', 'unsupported_protocol'];
+const FATAL: readonly string[] = ['client_too_old', 'native_too_old', 'unsupported_protocol'];
 
 export const defaultBackoffMs = (attempts: number) => Math.min(2_000 * 2 ** (attempts - 1), 5 * 60_000);
 
