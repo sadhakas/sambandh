@@ -1,0 +1,35 @@
+# Phase C4 sandbox: the normal toolchain plus JDK 21 and the Android SDK. Built for x86-64 because
+# Google ships the Android build tools (aapt2 and friends) for x86-64 Linux only; on Apple Silicon
+# the container runs under emulation.
+FROM --platform=linux/amd64 node:22-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git postgresql-client curl jq ca-certificates unzip \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install -g @anthropic-ai/claude-code
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npm install -g playwright && playwright install --with-deps chromium \
+    && chmod -R a+rwX /ms-playwright
+
+# JDK 21 (Eclipse Temurin), required by current Capacitor and Android Gradle Plugin versions.
+RUN mkdir -p /opt/jdk && curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" \
+    | tar -xz -C /opt/jdk --strip-components=1
+ENV JAVA_HOME=/opt/jdk
+ENV PATH=$JAVA_HOME/bin:$PATH
+
+# Android SDK. The license is accepted here on the owner's instruction (https://developer.android.com/studio/terms).
+ENV ANDROID_HOME=/opt/android-sdk
+ENV ANDROID_SDK_ROOT=/opt/android-sdk
+RUN mkdir -p $ANDROID_HOME/cmdline-tools \
+    && curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline.zip \
+    && unzip -q /tmp/cmdline.zip -d $ANDROID_HOME/cmdline-tools && rm /tmp/cmdline.zip \
+    && mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+ENV PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+RUN yes | sdkmanager --licenses >/dev/null \
+    && sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" \
+    && chmod -R a+rwX $ANDROID_HOME
+
+RUN mkdir -p /home/node/.claude /home/node/.gradle && chown -R node:node /home/node/.claude /home/node/.gradle
+USER node
+WORKDIR /work
+ENV CLAUDE_CONFIG_DIR=/home/node/.claude
+ENV GRADLE_USER_HOME=/home/node/.gradle

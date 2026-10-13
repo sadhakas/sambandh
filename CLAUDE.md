@@ -1,7 +1,7 @@
 # Sambandh: working rules
 
 Product spec: `SPEC.md` (source of truth). Task backlog: `PLAN.md` (client phases C1–C4). Running notes: `PROGRESS.md`. Backend history and API reasoning: `docs/PLAN-BACKEND.md`, `docs/PROGRESS-BACKEND.md`, `TRACE.md`.
-Current state: **backend is done** (Supabase, T01–T29, all green). Current work: the **PWA client in `web/`**, one phase per run. Capacitor/Android is phase C4 and is not started until C1–C3 are reviewed.
+Current state: **backend is done** (Supabase, T01–T29, all green). Current work: the **PWA client in `web/`**, one phase per run. C1–C3 (PWA) are done and reviewed. Current phase: **C4, the Android app (Capacitor)**.
 
 ## Stack (decided, do not revisit)
 - Backend: Supabase (Postgres, Auth, Realtime, Storage). Server logic = SQL migrations + Postgres functions. Migrations in `supabase/migrations/*.sql`; never edit an applied migration, add a new one.
@@ -15,6 +15,12 @@ Current state: **backend is done** (Supabase, T01–T29, all green). Current wor
 - Chromium for Playwright is installed (`PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`). If the project's Playwright needs a different build, `npx playwright install chromium` works.
 - `supabase/config.toml` changes need a host restart, which you cannot do: write `BLOCKED: needs config change X` in PROGRESS.md and stop.
 - Never use real credentials; only the local test keys from the environment.
+
+## Android phase (C4)
+- Sandbox is `loop/Dockerfile.c4` (x86-64 under emulation): JDK 21 at `JAVA_HOME`, Android SDK 35 at `ANDROID_HOME`, Gradle cache at `/home/node/.gradle`. No emulator, no device, no Google Play.
+- Done means: the debug APK builds (`npm run android:debug`), `npm run check` is green, native plugin code is covered by unit tests against a fake plugin interface. Record each behaviour that needs a real phone in `docs/ANDROID-DEVICE-CHECKS.md`; never claim device behaviour as verified.
+- App id is `app.sambandh` and must not change. No secrets in the repo: no keystore, no `google-services.json`, no service-account JSON, no signing keys (read from CI secrets or the environment). The build must work without them.
+- Web code stays platform-neutral behind interfaces (`LocalDb`, push, contacts, notifications, biometrics); the PWA must keep working unchanged.
 
 ## Backend facts the client must respect
 - `sync_pull(org, cursor, limit, protocol)` is per org and paged (loop on `has_more`); `sync_push(batch)` applies mutations in order with per-mutation reject reasons. `sync_pull_marks` is a separate per-user stream. Details: `docs/PROGRESS-BACKEND.md` (T18–T20, T27).
