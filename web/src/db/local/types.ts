@@ -25,7 +25,7 @@ export interface LocalDb extends LocalDbOps {
 
 /** Opens and destroys per-account databases. Names are account ids. */
 export interface LocalDbDriver {
-  readonly kind: 'memory' | 'opfs';
+  readonly kind: 'memory' | 'opfs' | 'native';
   open(name: string): Promise<LocalDb>;
   /** Deletes all local data stored under `name`; closes it first if open. */
   destroy(name: string): Promise<void>;

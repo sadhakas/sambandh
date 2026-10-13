@@ -3,7 +3,7 @@ import { AppLock, browserAuthenticator } from '@/applock';
 import { supabasePlatform } from '@/platform';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
-import { opfsDriver } from '@/db/local/opfs';
+import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
 import { config } from '@/lib/env';
 import { MatchMarks, supabaseMarks } from '@/matching';
@@ -17,7 +17,7 @@ import { webTabLock } from './tabLock';
 
 const PHOTO_LINK_SECONDS = 60 * 60;
 
-/** The runtime wired to the browser: localStorage, OPFS, the service worker and the network. */
+/** The runtime wired to the browser: localStorage, the local db of this build (OPFS, or encrypted SQLite in the Android app), the service worker and the network. */
 export function createBrowserRuntime(): AppRuntime {
   const store = browserKv();
   const appVersion = config.appVersion();
@@ -25,7 +25,7 @@ export function createBrowserRuntime(): AppRuntime {
   const createClient = authClientFactory();
   const manager = new AccountManager({
     store,
-    driver: opfsDriver(),
+    driver: appLocalDbDriver(),
     createClient,
     redirectTo: `${location.origin}/auth/callback`,
   });
