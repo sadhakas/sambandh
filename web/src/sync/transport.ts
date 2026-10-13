@@ -36,6 +36,8 @@ export interface PushTransport {
 export interface SupabaseTransportOptions {
   /** Sent as `x-client-version` on sync calls (§9.2). */
   clientVersion: string;
+  /** Sent as `x-native-version` on sync calls from the Android app (§9.1); omit for the PWA. */
+  nativeVersion?: string | null;
 }
 
 const PAGE = 1000;
@@ -59,7 +61,11 @@ export function supabaseTransport(
   opts: SupabaseTransportOptions,
 ): SyncTransport & PushTransport {
   const rpc = (fn: string, args: Record<string, unknown>) =>
-    call<unknown>(() => client.rpc(fn, args).setHeader('x-client-version', opts.clientVersion));
+    call<unknown>(() => {
+      let req = client.rpc(fn, args).setHeader('x-client-version', opts.clientVersion);
+      if (opts.nativeVersion) req = req.setHeader('x-native-version', opts.nativeVersion);
+      return req;
+    });
 
   /** Reads every row of `table` matching `column` in `values`, paging past PostgREST's row cap. */
   async function readAll(table: string, column: string, values: readonly string[]): Promise<ServerRow[]> {

@@ -13,6 +13,9 @@ const anonKey = process.env.VITE_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_
 const pushKey = process.env.VITE_VAPID_PUBLIC_KEY ?? process.env.VAPID_PUBLIC_KEY ?? '';
 // The build version sent as x-client-version and to check_version (§9.1).
 const { version } = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string };
+// The Android app's own version, sent as x-native-version from the native build only (§9.1).
+// The native build sets VITE_NATIVE_VERSION (loop/android build or the native mode); the PWA leaves it blank.
+const nativeVersion = process.env.VITE_NATIVE_VERSION ?? '';
 
 export default defineConfig({
   plugins: [
@@ -41,5 +44,6 @@ export default defineConfig({
     'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(anonKey),
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(version),
     'import.meta.env.VITE_VAPID_PUBLIC_KEY': JSON.stringify(pushKey),
+    'import.meta.env.VITE_NATIVE_VERSION': JSON.stringify(nativeVersion),
   },
 });

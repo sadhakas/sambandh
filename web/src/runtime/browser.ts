@@ -21,6 +21,7 @@ const PHOTO_LINK_SECONDS = 60 * 60;
 export function createBrowserRuntime(): AppRuntime {
   const store = browserKv();
   const appVersion = config.appVersion();
+  const nativeVersion = config.nativeVersion();
   const createClient = authClientFactory();
   const manager = new AccountManager({
     store,
@@ -28,7 +29,11 @@ export function createBrowserRuntime(): AppRuntime {
     createClient,
     redirectTo: `${location.origin}/auth/callback`,
   });
-  const gate = new VersionGate({ appVersion, check: supabaseVersionCheck(createClient(null), { appVersion }), store });
+  const gate = new VersionGate({
+    appVersion,
+    check: supabaseVersionCheck(createClient(null), { appVersion, nativeVersion: nativeVersion ?? undefined }),
+    store,
+  });
   const sw = new ServiceWorkerUpdates(pwaRegistrar);
   const network = browserNetwork();
   const platform = browserPlatform();
@@ -56,7 +61,7 @@ export function createBrowserRuntime(): AppRuntime {
     push,
     sync: (id, db, onSynced) => {
       const client = manager.client(id);
-      const sync = accountSync(client, db, { clientVersion: appVersion, network, gate, onSynced });
+      const sync = accountSync(client, db, { clientVersion: appVersion, nativeVersion, network, gate, onSynced });
       return {
         ...sync,
         marks: new MatchMarks({ db, transport: supabaseMarks(client), pull: () => sync.pull.pullMarks() }),

@@ -1,0 +1,8 @@
+{
+  "appId": "app.sambandh",
+  "appName": "Sambandh",
+  "webDir": "dist",
+  "android": {
+    "path": "../android"
+  }
+}

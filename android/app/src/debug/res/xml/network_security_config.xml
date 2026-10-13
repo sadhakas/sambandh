@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only. Allows cleartext to a LAN Supabase (owner testing on a phone against
+     a dev machine on the local network). The release build has no such file and the
+     platform default (HTTPS only) applies. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -10,4 +10,6 @@ export const config = {
   appVersion: () => required('VITE_APP_VERSION', import.meta.env.VITE_APP_VERSION),
   /** The server's Web Push public key (VAPID); null until the server-side sender is set up (§6.5). */
   pushServerKey: (): string | null => import.meta.env.VITE_VAPID_PUBLIC_KEY || null,
+  /** The native app's own version (Capacitor build); null in the PWA. Sent as `x-native-version` and to `check_version` (§9.1). */
+  nativeVersion: (): string | null => import.meta.env.VITE_NATIVE_VERSION || null,
 };

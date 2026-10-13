@@ -17,12 +17,14 @@ export interface AccountSync {
 
 export interface AccountSyncOptions extends Pick<LiveSyncOptions, 'debounceMs' | 'pollMs' | 'retryMs' | 'gate' | 'onSynced'> {
   clientVersion: string;
+  /** The Android app's native version; omitted in the PWA (§9.1). */
+  nativeVersion?: string | null;
   network?: NetworkMonitor;
 }
 
 /** Wires the sync stack of one account: its own client, local db, engines and realtime. */
 export function accountSync(client: SupabaseClient, db: LocalDb, opts: AccountSyncOptions): AccountSync {
-  const transport = supabaseTransport(client, { clientVersion: opts.clientVersion });
+  const transport = supabaseTransport(client, { clientVersion: opts.clientVersion, nativeVersion: opts.nativeVersion });
   const pull = new PullEngine({ db, transport });
   const push = new PushEngine({ db, transport });
   const runner = new SyncRunner(push, pull);
