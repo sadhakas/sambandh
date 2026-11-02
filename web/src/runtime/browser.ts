@@ -8,6 +8,7 @@ import { AccountLease } from '@/lease';
 import { appForeground } from '@/lifecycle';
 import { config } from '@/lib/env';
 import { isNativeApp } from '@/lib/native';
+import { appPublicOrigin } from '@/lib/origin';
 import { MatchMarks, supabaseMarks } from '@/matching';
 import { ReminderNotifications, appNotifier } from '@/notify';
 import { accountSync, browserNetwork } from '@/sync';
@@ -32,7 +33,7 @@ export function createBrowserRuntime(): AppRuntime {
     store,
     driver: appLocalDbDriver(),
     createClient,
-    redirectTo: `${location.origin}/auth/callback`,
+    redirectTo: `${appPublicOrigin() ?? location.origin}/auth/callback`,
   });
   const gate = new VersionGate({
     appVersion,

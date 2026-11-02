@@ -1,18 +1,13 @@
 // Edge Function: sends due reminder notifications. Called every minute by pg_cron through
-// public.invoke_reminder_push() with the service role key; refuses every other caller.
+// public.invoke_reminder_push() with the project's server key; refuses every other caller.
+// The platform JWT check is off (config.toml): a new secret key is not a JWT, so auth.ts checks.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { isServerCaller, serverKeys } from './auth.ts';
 import { accessTokenClaims, fcmPayload, fcmResult, fcmSendUrl, serviceAccount, type ServiceAccount } from './fcm.ts';
 import { processDue, type Deps, type DueRow } from './logic.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
-
-function sameSecret(a: string, b: string): boolean {
-  if (!a || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -55,8 +50,8 @@ function googleToken(account: ServiceAccount): () => Promise<string> {
 }
 
 Deno.serve(async (req) => {
-  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-  if (!sameSecret(req.headers.get('Authorization') ?? '', `Bearer ${serviceKey}`)) {
+  const keys = serverKeys(env('SUPABASE_SECRET_KEYS'), env('SUPABASE_SERVICE_ROLE_KEY'));
+  if (keys.length === 0 || !isServerCaller(req.headers, keys)) {
     return json({ error: 'forbidden' }, 403);
   }
   const publicKey = env('VAPID_PUBLIC_KEY');
@@ -68,7 +63,8 @@ Deno.serve(async (req) => {
   }
   const accessToken = fcm ? googleToken(fcm) : null;
 
-  const db = createClient(env('SUPABASE_URL'), serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  // The default secret key when the project has one, else the legacy service_role key.
+  const db = createClient(env('SUPABASE_URL'), keys[0]!, { auth: { persistSession: false, autoRefreshToken: false } });
   const deps: Deps = {
     now: () => new Date(),
     async due(now, limit) {

@@ -121,6 +121,7 @@ Nothing below is in the repository, and the debug build works without all of it.
 | `SUPABASE_URL` | variable | The Supabase project URL the release build points at. |
 | `VAPID_PUBLIC_KEY` | variable | Web Push public key (the PWA half of §6.5). |
 | `BUNDLE_PUBLIC_KEY` | variable | The public half of `BUNDLE_SIGNING_KEY`. |
+| `PUBLIC_URL` | variable | The website's `https://` address, built in as `VITE_PUBLIC_URL`: the app runs at `https://localhost`, so its invite links and sign-in mail point at the website instead. |
 
 The workflow writes the keystore to the runner's temporary directory, never into the checkout,
 and deletes it in a step that runs even when the build fails. The passwords reach Gradle as

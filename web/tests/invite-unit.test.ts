@@ -13,6 +13,7 @@ import {
   type InviteDetails,
   type InviteLookup,
 } from '@/invites';
+import { publicOrigin } from '@/lib/origin';
 import { InviteController, closedText, type InvitePort } from '@/screens/invite';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -94,6 +95,18 @@ describe('invite links and server answers', () => {
     expect(returnPath({ from: invitePath('t1') })).toBe('/invite#token=t1');
     expect(initialEmail({ email: 'bala@example.test' })).toBe('bala@example.test');
     expect(initialEmail(null)).toBe('');
+  });
+
+  it('builds links from the website address in the Android app and from the page in the PWA', () => {
+    const web = { native: false, configured: null, current: 'https://app.example.test' };
+    expect(publicOrigin(web)).toBe('https://app.example.test');
+    expect(publicOrigin({ ...web, configured: 'https://other.example.test' })).toBe('https://app.example.test');
+    const app = { native: true, configured: 'https://app.example.test/', current: 'https://localhost' };
+    expect(publicOrigin(app)).toBe('https://app.example.test');
+    expect(inviteLink(publicOrigin(app)!, 't1')).toBe('https://app.example.test/invite#token=t1');
+    expect(publicOrigin({ ...app, configured: null })).toBeNull();
+    expect(publicOrigin({ ...app, configured: 'not a url' })).toBeNull();
+    expect(publicOrigin({ ...app, configured: 'javascript:alert(1)' })).toBeNull();
   });
 
   it('parses every state get_invite reports and refuses malformed answers', () => {

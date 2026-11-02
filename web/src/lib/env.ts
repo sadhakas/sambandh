@@ -16,4 +16,6 @@ export const config = {
   bundlePublicKey: (): string | null => import.meta.env.VITE_BUNDLE_PUBLIC_KEY || null,
   /** Where the Android app reads `latest.json` (§0.3); null in builds that take no updates. */
   updateUrl: (): string | null => import.meta.env.VITE_UPDATE_URL || null,
+  /** The website's address, for links the Android app hands out (invites, sign-in mail); null in the PWA, which uses its own. */
+  publicUrl: (): string | null => import.meta.env.VITE_PUBLIC_URL || null,
 };

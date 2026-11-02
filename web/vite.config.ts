@@ -20,6 +20,8 @@ const nativeVersion = process.env.VITE_NATIVE_VERSION ?? '';
 // latest.json is published. Set by the release workflow; a build without them takes no updates.
 const bundlePublicKey = process.env.VITE_BUNDLE_PUBLIC_KEY ?? '';
 const updateUrl = process.env.VITE_UPDATE_URL ?? '';
+// The website's address, for links the Android app hands out; the app's own origin is https://localhost.
+const publicUrl = process.env.VITE_PUBLIC_URL ?? '';
 
 export default defineConfig({
   plugins: [
@@ -51,5 +53,6 @@ export default defineConfig({
     'import.meta.env.VITE_NATIVE_VERSION': JSON.stringify(nativeVersion),
     'import.meta.env.VITE_BUNDLE_PUBLIC_KEY': JSON.stringify(bundlePublicKey),
     'import.meta.env.VITE_UPDATE_URL': JSON.stringify(updateUrl),
+    'import.meta.env.VITE_PUBLIC_URL': JSON.stringify(publicUrl),
   },
 });

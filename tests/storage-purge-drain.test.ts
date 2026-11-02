@@ -120,6 +120,37 @@ describe('drain_storage_purge_queue', () => {
     }
   });
 
+  it('removes the blob with a new secret key (sb_secret_…), sent in apikey only', async () => {
+    const secret = requireEnv('SUPABASE_SECRET_KEY');
+    expect(secret).toMatch(/^sb_secret_/);
+    const { fx, id, path } = await photoContact();
+    must(await fx.clients.owner.rpc('purge_contact', { p_contact_id: id }));
+    configure(GOOD_BASE, secret);
+    try {
+      expect(await until(async () => {
+        drain();
+        return queueRow(path) === null && (await adminClient().storage.from(BUCKET).download(path)).error !== null;
+      })).toBe(true);
+      expect(psql(`select count(*) from storage.objects where name = :'p'`, { p: path })).toBe('0');
+    } finally {
+      configure(GOOD_BASE, requireEnv('SUPABASE_SERVICE_ROLE_KEY'));
+    }
+  });
+
+  it('sends a legacy key as a Bearer token and in apikey, a secret key in apikey only', () => {
+    const legacy = requireEnv('SUPABASE_SERVICE_ROLE_KEY');
+    expect(JSON.parse(psql(`select public.server_key_headers(:'k')`, { k: legacy }))).toEqual({
+      apikey: legacy, Authorization: `Bearer ${legacy}`,
+    });
+    expect(JSON.parse(psql(`select public.server_key_headers('sb_secret_abc')`))).toEqual({ apikey: 'sb_secret_abc' });
+    expect(JSON.parse(psql(`select public.server_key_headers('not-a-valid-key')`))).toEqual({ apikey: 'not-a-valid-key' });
+    expect(
+      psql(`select has_function_privilege('anon', 'public.server_key_headers(text)', 'execute'),
+                   has_function_privilege('authenticated', 'public.server_key_headers(text)', 'execute'),
+                   has_function_privilege('service_role', 'public.server_key_headers(text)', 'execute')`),
+    ).toBe('f|f|f');
+  });
+
   it('removes a queue row whose object is already gone (404)', async () => {
     const path = `${randomUUID()}/${randomUUID()}/${randomUUID()}`;
     psql(`insert into public.storage_purge_queue (bucket_id, name) values ('${BUCKET}', :'p')`, { p: path });

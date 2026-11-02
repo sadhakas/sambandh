@@ -1,7 +1,7 @@
 # Reminder push delivery (SPEC 6.5)
 
 Flow: `pg_cron` (every minute) runs `public.invoke_reminder_push()`, which POSTs to the Edge Function
-`send-reminder-push` with the service role key. The function calls `select_due_reminder_notifications`,
+`send-reminder-push` with the project's server key from Vault. The function calls `select_due_reminder_notifications`,
 sends each message to the recipient's devices — Web Push (VAPID) for browsers, FCM HTTP v1 for the
 Android app — removes endpoints and tokens that are gone, and calls `mark_reminder_notified`. Logic:
 `supabase/functions/send-reminder-push/logic.ts` and `fcm.ts` (tested in `tests/push-sender.test.ts`);
@@ -20,8 +20,13 @@ function answers 503 and sends nothing.
    `VAPID_PUBLIC_KEY` build variable.
 2. Vault secrets for the cron job (shared with the storage purge job; set once per database):
    `select vault.create_secret('<base url>', 'storage_base_url');` and
-   `select vault.create_secret('<service role key>', 'storage_service_key');`
+   `select vault.create_secret('<server key>', 'storage_service_key');`
    Local: base url `http://kong:8000`. Hosted: `https://<project-ref>.supabase.co`.
+   The server key is either a new secret key (`sb_secret_…`, Settings → API Keys) or the legacy
+   `service_role` key; Supabase is retiring the legacy keys, so prefer a secret key. The jobs send a
+   secret key in the `apikey` header only (the only header Supabase takes it in) and a legacy key as
+   before, in `apikey` and as a Bearer token (`public.server_key_headers`, migration 65). After
+   turning the legacy keys off, replace this Vault secret with a secret key.
 3. FCM, for the Android app (optional; without it the app's local reminder alarms still fire, §0.2):
    in the Firebase console create a project for app id `app.sambandh`, download `google-services.json`
    into `android/app/` (gitignored, never committed; the build works without it and push stays off),
@@ -32,7 +37,10 @@ function answers 503 and sends nothing.
    `https://fcm.googleapis.com/v1/projects/<project_id>/messages:send`.
 4. Local: run `supabase functions serve --env-file supabase/functions/.env` (needs Docker; first start is slow).
    Hosted: `supabase secrets set --env-file supabase/functions/.env` then `supabase functions deploy send-reminder-push`.
-   The function itself refuses every caller except the service role key.
+   The function itself refuses every caller except the project's server keys (`auth.ts`): the secret
+   keys the platform gives it in `SUPABASE_SECRET_KEYS`, or the legacy `SUPABASE_SERVICE_ROLE_KEY`.
+   The platform's JWT check is off for it (`[functions.send-reminder-push] verify_jwt = false` in
+   `supabase/config.toml`, which `functions deploy` reads), because a secret key is not a JWT.
 
 ## Known limits
 

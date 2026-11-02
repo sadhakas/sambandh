@@ -7,6 +7,7 @@ import {
 import {
   accessTokenClaims, fcmPayload, fcmResult, fcmSendUrl, serviceAccount,
 } from '../supabase/functions/send-reminder-push/fcm.ts';
+import { isServerCaller, serverKeys } from '../supabase/functions/send-reminder-push/auth.ts';
 import { adminClient } from './helpers/clients';
 import { requireEnv } from './helpers/env';
 import { fixtures } from './helpers/fixtures';
@@ -55,6 +56,40 @@ function fake(
   }
   return f;
 }
+
+describe('who may run the sender', () => {
+  const LEGACY = 'eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.c2ln';
+  const SECRET = 'sb_secret_abc123';
+  const headers = (h: Record<string, string>) => new Headers(h);
+
+  it('reads the new secret keys, the default one first, then the legacy key', () => {
+    expect(serverKeys(JSON.stringify({ ops: 'sb_secret_ops', default: SECRET }), LEGACY)).toEqual([SECRET, 'sb_secret_ops', LEGACY]);
+    expect(serverKeys('', LEGACY)).toEqual([LEGACY]);
+    expect(serverKeys(JSON.stringify({ default: SECRET }), '')).toEqual([SECRET]);
+    expect(serverKeys('not json', LEGACY)).toEqual([LEGACY]);
+    expect(serverKeys(JSON.stringify([SECRET]), '')).toEqual([]);
+    expect(serverKeys(JSON.stringify({ default: '', other: 7 }), '')).toEqual([]);
+  });
+
+  it('takes a secret key in apikey and a legacy key as a Bearer token or in apikey', () => {
+    const keys = serverKeys(JSON.stringify({ default: SECRET }), LEGACY);
+    expect(isServerCaller(headers({ apikey: SECRET }), keys)).toBe(true);
+    expect(isServerCaller(headers({ Authorization: `Bearer ${LEGACY}` }), keys)).toBe(true);
+    expect(isServerCaller(headers({ apikey: LEGACY, Authorization: `Bearer ${LEGACY}` }), keys)).toBe(true);
+    // pg_cron before migration 65 sent only the legacy Bearer token; with only the secret key known it is refused.
+    expect(isServerCaller(headers({ Authorization: `Bearer ${LEGACY}` }), [SECRET])).toBe(false);
+  });
+
+  it('refuses anything else, including a user token next to a wrong apikey', () => {
+    const keys = serverKeys(JSON.stringify({ default: SECRET }), LEGACY);
+    expect(isServerCaller(headers({}), keys)).toBe(false);
+    expect(isServerCaller(headers({ apikey: 'sb_publishable_xyz', Authorization: 'Bearer eyJ.user.jwt' }), keys)).toBe(false);
+    expect(isServerCaller(headers({ apikey: `${SECRET}x` }), keys)).toBe(false);
+    expect(isServerCaller(headers({ Authorization: SECRET }), keys)).toBe(false);
+    expect(isServerCaller(headers({ apikey: '' }), [''])).toBe(false);
+    expect(isServerCaller(headers({ apikey: SECRET }), [])).toBe(false);
+  });
+});
 
 describe('message contract (docs/CLIENT-ARCH.md)', () => {
   it('opens the contact and uses the reminder id as the tag', () => {
@@ -292,6 +327,15 @@ describe('scheduling', () => {
       { encoding: 'utf8' },
     ).trim();
     expect(out).toBe('* * * * *');
+  });
+
+  it('sends the Vault key in the headers its kind needs (migration 65)', () => {
+    const def = execFileSync(
+      'psql', [requireEnv('DATABASE_URL'), '-At', '-c', "select pg_get_functiondef('public.invoke_reminder_push'::regproc)"],
+      { encoding: 'utf8' },
+    );
+    expect(def).toMatch(/headers := public\.server_key_headers\(v_key\)/);
+    expect(def).not.toMatch(/'Authorization', 'Bearer '/);
   });
 
   it('is not callable by any client role', async () => {

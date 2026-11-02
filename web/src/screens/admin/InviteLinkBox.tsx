@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { inviteLink } from '@/invites';
+import { inviteLink, invitePath } from '@/invites';
+import { appPublicOrigin } from '@/lib/origin';
 import { useRuntime } from '@/shell';
 
 /**
@@ -10,7 +11,9 @@ import { useRuntime } from '@/shell';
 export function InviteLinkBox({ email, token }: { email: string; token: string }) {
   const { notices } = useRuntime();
   const input = useRef<HTMLInputElement>(null);
-  const link = inviteLink(location.origin, token);
+  const origin = appPublicOrigin();
+  // Without the website's address the token is still shown once, as a path to open on the website.
+  const link = origin ? inviteLink(origin, token) : invitePath(token);
   const mail = `mailto:${encodeURIComponent(email)}?${new URLSearchParams({
     subject: 'Your invite to Sambandh',
     body: `Open this link to join: ${link}\n\nSign in with this email address (${email}). The link works once and expires in 7 days.`,
@@ -29,7 +32,7 @@ export function InviteLinkBox({ email, token }: { email: string; token: string }
   };
 
   return (
-    <div className="flex flex-col gap-1 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center">
       <input
         ref={input}
         readOnly
@@ -50,6 +53,11 @@ export function InviteLinkBox({ email, token }: { email: string; token: string }
           Email
         </a>
       </div>
+      {!origin && (
+        <p className="text-xs text-muted-foreground sm:basis-full">
+          This build does not know the website&apos;s address: put it in front of the link before sending.
+        </p>
+      )}
     </div>
   );
 }

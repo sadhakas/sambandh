@@ -385,6 +385,11 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Called by pg_cron with the server key, which may be a new secret key (not a JWT); the function
+# checks the key itself (supabase/functions/send-reminder-push/auth.ts).
+[functions.send-reminder-push]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

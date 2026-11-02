@@ -22,6 +22,7 @@ cat > .env.sandbox <<ENV
 SUPABASE_URL=$(get API_URL | rewrite)
 SUPABASE_ANON_KEY=$(get ANON_KEY)
 SUPABASE_SERVICE_ROLE_KEY=$(get SERVICE_ROLE_KEY)
+SUPABASE_SECRET_KEY=$(get SECRET_KEY)
 DATABASE_URL=$(get DB_URL | rewrite)
 MAILPIT_URL=http://host.docker.internal:54324
 ENV

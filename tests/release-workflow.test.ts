@@ -65,6 +65,10 @@ describe('the release workflow', () => {
     expect(build?.env?.VITE_SUPABASE_URL).toMatch(/vars\.SUPABASE_URL/);
     expect(build?.env?.VITE_SUPABASE_ANON_KEY).toMatch(/secrets\.SUPABASE_ANON_KEY/);
     expect(build?.env?.VITE_BUNDLE_PUBLIC_KEY).toMatch(/vars\.BUNDLE_PUBLIC_KEY/);
+    // The app runs at https://localhost: invite links and sign-in mail need the website's address.
+    expect(build?.env?.VITE_PUBLIC_URL).toMatch(/vars\.PUBLIC_URL/);
+    expect(build?.run).toMatch(/VITE_PUBLIC_URL:\?/);
+    expect(build?.run).toMatch(/https:\/\/\*/);
     // The native version is read from the file both the debug and the release build read.
     expect(stepText).toMatch(/android\/native-version\.txt/);
   });

@@ -70,8 +70,9 @@ Settings → Secrets and variables → Actions. Secrets go under "Secrets", vari
 | `SUPABASE_URL` | variable | The hosted Supabase project URL, `https://<project-ref>.supabase.co`. |
 | `VAPID_PUBLIC_KEY` | variable | The Web Push public key from `node scripts/gen-vapid.mjs` (`docs/PUSH.md`). |
 | `BUNDLE_PUBLIC_KEY` | variable | The public key printed by `cli.ts keygen`. |
+| `PUBLIC_URL` | variable | The website's address, `https://<your-domain>`, where the PWA is served. The app itself runs at `https://localhost`, so invite links it shows and the link in sign-in mail point here. |
 
-- [ ] All nine are set.
+- [ ] All ten are set.
 - [ ] Run the workflow once by hand (Actions → Release → Run workflow). It builds and verifies
       everything and publishes nothing; the APK, the zip and `latest.json` are kept as a run
       artifact for a week. Fix any missing name it reports before tagging.
