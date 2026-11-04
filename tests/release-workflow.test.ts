@@ -59,6 +59,17 @@ describe('the release workflow', () => {
     expect(stepText).toMatch(/assembleRelease/);
   });
 
+  it('builds the web bundle from the web package alone, as the runner and the website host install it', () => {
+    expect(stepText).toMatch(/npm ci --prefix web/);
+    const web = path.join(root, 'web');
+    const scripts = (JSON.parse(readFileSync(path.join(web, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+    expect(scripts.build).toMatch(/^npm run typecheck:app && /);
+    const tsc = path.join(web, 'node_modules', '.bin', 'tsc');
+    const read = ['tsconfig.app.json', 'tsconfig.sw.json'].flatMap((p) =>
+      execFileSync(tsc, ['-p', p, '--listFilesOnly'], { cwd: web, encoding: 'utf8' }).split('\n'));
+    expect(read.filter((f) => f.startsWith(path.join(root, 'node_modules')) || f.startsWith(path.join(root, 'tests')))).toEqual([]);
+  }, 60_000);
+
   it('gives the build the native version and the Supabase settings from repository config', () => {
     const build = stepNamed('web bundle');
     expect(build?.env?.VITE_NATIVE_VERSION).toMatch(/env\.NATIVE_VERSION/);
