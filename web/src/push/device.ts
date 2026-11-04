@@ -15,6 +15,8 @@ export interface PushDevice {
   platform: PushPlatform;
   /** Reads the device's permission state into `permission()`; called on start and foreground. */
   sync?(): Promise<void>;
+  /** Whether server push can reach this device: false in an app build without Firebase, null until known. */
+  serverPush?(): boolean | null;
   permission(): PushPermission;
   requestPermission(): Promise<PushPermission>;
   current(): Promise<DeviceSubscription | null>;

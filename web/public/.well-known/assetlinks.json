@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.sambandh",
+      "sha256_cert_fingerprints": [
+        "A7:F9:75:7C:DD:2B:89:A6:2C:7C:E1:1D:7A:64:E5:40:DC:81:BB:FD:C5:6A:66:00:B0:25:F1:3F:C2:03:73:7E"
+      ]
+    }
+  }
+]

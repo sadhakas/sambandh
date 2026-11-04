@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { adminClient, anonClient } from './helpers/clients';
 import { env } from './helpers/env';
@@ -159,17 +160,18 @@ describe('closed signup: global admin', () => {
     const since = Date.now();
     const { error } = await anonClient().auth.signInWithOtp({ email });
     expect(error).toBeNull();
-    const link = extractLink(await waitForMessage(email, since));
-    const target = new URL(link);
-    const base = new URL(env.url());
-    target.protocol = base.protocol;
-    target.host = base.host;
-    const res = await fetch(target, { redirect: 'manual' });
-    const location = res.headers.get('location') ?? '';
-    const params = new URLSearchParams(location.split('#')[1] ?? '');
-    const token = params.get('access_token');
-    expect(token).toBeTruthy();
+    // The link goes to the website's callback with a one-time token hash (supabase/templates).
+    const link = new URL(extractLink(await waitForMessage(email, since)));
+    expect(link.pathname).toBe('/auth/callback');
+    expect(link.searchParams.get('type')).toBe('email');
     const client = anonClient();
+    const { data: verified, error: verifyError } = await client.auth.verifyOtp({
+      token_hash: link.searchParams.get('token_hash') ?? '',
+      type: 'email',
+    });
+    expect(verifyError).toBeNull();
+    const token = verified.session?.access_token;
+    expect(token).toBeTruthy();
     const { data, error: userError } = await client.auth.getUser(token ?? '');
     expect(userError).toBeNull();
     expect(data.user?.email).toBe(email);
@@ -182,5 +184,19 @@ describe('closed signup: global admin', () => {
   it('hook function is not callable by anon or authenticated', async () => {
     const { error } = await anonClient().rpc('before_user_created_hook', { event: { user: { email: 'x@y.test' } } });
     expect(error).not.toBeNull();
+  });
+});
+
+describe('sign-in, confirmation and reset mail (supabase/templates)', () => {
+  const config = readFileSync('supabase/config.toml', 'utf8');
+  const templates = { confirmation: 'email', magic_link: 'email', recovery: 'recovery' } as const;
+
+  it.each(Object.entries(templates))('%s carries the 6-digit code and a link to the website callback', (name, type) => {
+    expect(config).toContain(`[auth.email.template.${name}]\nsubject = "`);
+    expect(config).toContain(`content_path = "./supabase/templates/${name}.html"`);
+    const html = readFileSync(`supabase/templates/${name}.html`, 'utf8');
+    expect(html).toContain('{{ .Token }}');
+    expect(html).toContain(`href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=${type}"`);
+    expect(html).not.toContain('{{ .ConfirmationURL }}');
   });
 });

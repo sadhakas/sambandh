@@ -1,5 +1,11 @@
 apply plugin: 'com.android.application'
 
+def appLinkHost() {
+    def url = System.getenv("SAMBANDH_PUBLIC_URL")
+    def host = url ? new URI(url).host : null
+    return host ?: "sambandh.invalid"
+}
+
 android {
     namespace = "app.sambandh"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -12,6 +18,9 @@ android {
         // android/native-version.txt, which is also what the app sends as x-native-version.
         versionCode System.getenv("SAMBANDH_VERSION_CODE") ? System.getenv("SAMBANDH_VERSION_CODE").toInteger() : 1
         versionName System.getenv("SAMBANDH_VERSION_NAME") ?: "1.0"
+        // App Links (AndroidManifest.xml): the website whose links the app opens, from PUBLIC_URL
+        // in the release workflow. A build without it claims a host that cannot exist.
+        manifestPlaceholders += [appLinkHost: appLinkHost()]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

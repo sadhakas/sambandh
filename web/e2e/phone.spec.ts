@@ -126,7 +126,11 @@ test.describe('on Android', () => {
     await expect(page.getByTestId('import-counts')).toHaveCount(0);
     await setPicked(page, [], true);
     await page.getByRole('button', { name: 'Pick contacts' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Your phone’s contacts could not be opened. Try again.');
+    const failed = page.getByRole('alert');
+    await expect(failed).toHaveText(
+      'Your phone’s contacts could not be opened. Try again, or use Chrome on Android or the Sambandh app. You can also import a CSV file.',
+    );
+    await expect(failed.getByRole('link', { name: 'import a CSV file' })).toHaveAttribute('href', '/contacts/import');
 
     await setPicked(page, [
       {

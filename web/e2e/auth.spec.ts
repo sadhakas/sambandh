@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { adminClient, anonClient, createUser } from '../../tests/helpers/clients';
-import { extractLink, waitForMessage } from '../../tests/helpers/mailpit';
+import { extractCode, extractLink, waitForMessage } from '../../tests/helpers/mailpit';
 
 const NOTICE = 'If you have been invited, you will receive an email to sign in.';
 
@@ -9,10 +9,7 @@ const notice = (page: Page) => page.getByTestId('auth-notice');
 const activeAccount = (page: Page) => page.getByTestId('active-account');
 const accountMenu = (page: Page) => page.getByRole('button', { name: /^Account:/ });
 
-/**
- * The 6-digit code for `email`. The local mail template carries only the link (TRACE.md 1.11),
- * so the code is issued again through the admin API, which replaces the emailed one.
- */
+/** A fresh 6-digit code for `email` from the admin API; it replaces the emailed one. */
 async function issuedCode(email: string, type: 'magiclink' | 'recovery'): Promise<string> {
   const { data, error } = await adminClient().auth.admin.generateLink({ type, email });
   if (error) throw new Error(error.message);
@@ -20,18 +17,22 @@ async function issuedCode(email: string, type: 'magiclink' | 'recovery'): Promis
 }
 
 /**
- * Follows the newest emailed link to where the auth server redirects, and opens that redirect's
- * session fragment on the app's callback page (the local auth config redirects to its site URL,
- * not to this dev server).
+ * Opens the newest emailed link on this dev server. The link goes straight to the website's
+ * `/auth/callback` (supabase/templates); the local site URL is not this server, so only its path,
+ * query and fragment are kept.
  */
 async function openMailedLink(page: Page, email: string, since: number): Promise<void> {
   const target = new URL(extractLink(await waitForMessage(email, since)));
-  const base = new URL(process.env.SUPABASE_URL ?? '');
-  target.protocol = base.protocol;
-  target.host = base.host;
-  const res = await fetch(target, { redirect: 'manual' });
-  const location = new URL(res.headers.get('location') ?? '');
-  await page.goto(`/auth/callback${location.search}${location.hash}`);
+  expect(target.pathname).toBe('/auth/callback');
+  await page.goto(`/auth/callback${target.search}${target.hash}`);
+}
+
+/** What the Android app does with an App Link (`links/` and `openPath`): push the path, then popstate. */
+async function openInApp(page: Page, path: string): Promise<void> {
+  await page.evaluate((p) => {
+    history.pushState({}, '', p);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
 }
 
 async function passwordWorks(email: string, password: string): Promise<boolean> {
@@ -59,6 +60,7 @@ test('signs in with the emailed code; any email gets the same notice', async ({ 
   await page.getByRole('button', { name: 'Use another email' }).click();
   await expect(notice(page)).toHaveCount(0);
 
+  const since = Date.now();
   await page.getByLabel('Email').fill(user.email);
   await page.getByRole('button', { name: 'Email me a sign-in code' }).click();
   await expect(notice(page)).toHaveText(NOTICE);
@@ -66,7 +68,7 @@ test('signs in with the emailed code; any email gets the same notice', async ({ 
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('code is wrong or has expired');
 
-  await page.getByLabel('6-digit code').fill(await issuedCode(user.email, 'magiclink'));
+  await page.getByLabel('6-digit code').fill(extractCode(await waitForMessage(user.email, since)));
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/reminders$/);
   await expect(activeAccount(page)).toHaveText(user.email);
@@ -131,7 +133,18 @@ test('signs in with the emailed link and drops the tokens from the address; a ba
   await expect(notice(page)).toHaveText(NOTICE);
   await openMailedLink(page, user.email, since);
   await expect(page).toHaveURL(/\/contacts$/);
-  expect(page.url()).not.toContain('access_token');
+  expect(page.url()).not.toContain('token_hash');
+  await expect(activeAccount(page)).toHaveText(user.email);
+});
+
+test('a link that arrives while the callback screen shows a failed one signs in', async ({ page }) => {
+  const user = await createUser('auth-relink');
+  await page.goto('/auth/callback#error=access_denied&error_description=Email+link+is+invalid+or+has+expired');
+  await expect(page.getByRole('alert')).toContainText('link is invalid or has expired');
+  const { data, error } = await adminClient().auth.admin.generateLink({ type: 'magiclink', email: user.email });
+  expect(error).toBeNull();
+  await openInApp(page, `/auth/callback?token_hash=${data.properties?.hashed_token}&type=email`);
+  await expect(page).toHaveURL(/\/contacts$/);
   await expect(activeAccount(page)).toHaveText(user.email);
 });
 

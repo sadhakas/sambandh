@@ -165,7 +165,11 @@ function PhoneFlow({ mode, setup, startPool }: { mode: 'native' | 'picker'; setu
           </Button>
           {pickError && (
             <p role="alert" className="text-sm text-red-700">
-              {pickError}
+              {pickError} You can also{' '}
+              <Link className="underline" to="/contacts/import">
+                import a CSV file
+              </Link>
+              .
             </p>
           )}
         </>

@@ -111,6 +111,7 @@ jobs:
           SAMBANDH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SAMBANDH_VERSION_CODE: ${{ env.NATIVE_VERSION }}
           SAMBANDH_VERSION_NAME: ${{ env.VERSION }}
+          SAMBANDH_PUBLIC_URL: ${{ vars.PUBLIC_URL }}
         run: |
           set -euo pipefail
           (cd web && npx cap sync android)
@@ -134,6 +135,7 @@ jobs:
       - name: Verify what was built
         env:
           BUNDLE_PUBLIC_KEY: ${{ vars.BUNDLE_PUBLIC_KEY }}
+          PUBLIC_URL: ${{ vars.PUBLIC_URL }}
         run: |
           set -euo pipefail
           node scripts/release/cli.ts verify \
@@ -143,7 +145,15 @@ jobs:
             --public-key "$BUNDLE_PUBLIC_KEY"
           # The APK has to carry the release certificate, or no phone will take it as an update.
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs "$RELEASE_DIR/sambandh-$VERSION.apk"
+          "$APKSIGNER" verify --print-certs "$RELEASE_DIR/sambandh-$VERSION.apk" | tee "$RUNNER_TEMP/certs.txt"
+          # App Links: the website must vouch for this certificate, and the APK must claim the website.
+          CERT=$(sed -n 's/.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/certs.txt" | head -1 | tr a-f A-F | sed 's/../&:/g; s/:$//')
+          grep -qF "\"$CERT\"" web/public/.well-known/assetlinks.json \
+            || { echo "::error::web/public/.well-known/assetlinks.json does not list the release certificate $CERT"; exit 1; }
+          HOST=${PUBLIC_URL#https://}; HOST=${HOST%%/*}
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$RELEASE_DIR/sambandh-$VERSION.apk" | grep -F ':host(' | grep -qF "\"$HOST\"" \
+            || { echo "::error::the APK does not claim App Links for $HOST"; exit 1; }
 
       - name: Publish the GitHub release
         if: startsWith(github.ref, 'refs/tags/')

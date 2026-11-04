@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
 import { E2E_PUSH_KEY } from '../playwright.config';
@@ -6,6 +8,10 @@ import { pushStub, stubPush } from './pushStub';
 import { signInDevice } from './world';
 
 const LATER = { timeout: 30_000 };
+/** The build's version, as Settings → About shows it (web/package.json). */
+const WEB_VERSION = (
+  JSON.parse(readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8')) as { version: string }
+).version;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
 /** The user's own push rows, read through the anon key (own-row select). */
@@ -106,7 +112,7 @@ test("install guidance: Chrome's prompt behind an Install button, the browser me
   await install.getByRole('button', { name: 'Install Sambandh' }).click();
   await expect(install).toContainText('Sambandh is installed on this device.');
   expect(await page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
-  await expect(page.getByRole('region', { name: 'About' })).toContainText('Version 0.1.0');
+  await expect(page.getByRole('region', { name: 'About' })).toContainText(`Version ${WEB_VERSION}`);
 });
 
 test('on iPhone in Safari: Add to Home Screen steps, and notifications wait for the installed app', async ({ browser }) => {

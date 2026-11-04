@@ -1,0 +1,5 @@
+<h2>Reset your Sambandh password</h2>
+<p>Your code is <strong style="font-size:22px;letter-spacing:3px">{{ .Token }}</strong></p>
+<p>Type it into the app or the website with your new password, or use this link:</p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=recovery">Choose a new password</a></p>
+<p>The code and the link work once and expire in an hour.</p>

@@ -25,6 +25,8 @@ echo "==> Syncing Capacitor into android/"
 (cd web && npx cap sync android)
 
 echo "==> Assembling debug APK"
+# App Links answer for the website named in VITE_PUBLIC_URL, when the build has one.
+export SAMBANDH_PUBLIC_URL="${SAMBANDH_PUBLIC_URL:-${VITE_PUBLIC_URL:-}}"
 (cd android && ./gradlew --no-daemon assembleDebug)
 
 APK=android/app/build/outputs/apk/debug/app-debug.apk

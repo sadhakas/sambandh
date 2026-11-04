@@ -1,5 +1,5 @@
 import type { DeviceSubscription, PushDevice, PushPermission } from './device';
-import type { NativePushPermission, NativePushPlugin } from './plugin';
+import type { FirebaseStatusPlugin, NativePushPermission, NativePushPlugin } from './plugin';
 
 /** How long the app waits for FCM to hand back a token before it calls the registration failed. */
 const TOKEN_WAIT_MS = 20_000;
@@ -9,14 +9,23 @@ const permissionOf = (state: NativePushPermission): PushPermission =>
 
 /**
  * The Android app's push registration (§0.2, §6.5): the FCM token is the endpoint and there are no
- * encryption keys. A build without Firebase configuration never gets a token, so registration fails
- * and notifications stay off; everything else about the app is unaffected.
+ * encryption keys. A build without Firebase configuration (no google-services.json) crashes inside
+ * the plugin's `register()` and `unregister()`, so it never calls them and reports `serverPush()`
+ * false; the notification permission still works, and the phone's own alarms need nothing more.
  */
-export function nativePushDevice(plugin: NativePushPlugin): PushDevice {
+export function nativePushDevice(plugin: NativePushPlugin, firebase: FirebaseStatusPlugin): PushDevice {
   let permission: PushPermission = 'default';
   let token: string | null = null;
   let listening: Promise<void> | null = null;
   let waiters: { resolve: (token: string) => void; reject: (e: Error) => void }[] = [];
+  let configured: boolean | null = null;
+
+  // A failed check counts as no Firebase: the safe answer is never to call register().
+  const hasFirebase = async (): Promise<boolean> =>
+    (configured ??= await firebase.status().then(
+      (s) => s.configured === true,
+      () => false,
+    ));
 
   const settle = (run: (w: (typeof waiters)[number]) => void) => {
     const pending = waiters;
@@ -39,11 +48,14 @@ export function nativePushDevice(plugin: NativePushPlugin): PushDevice {
     platform: 'fcm',
     sync: async () => {
       permission = permissionOf((await plugin.checkPermissions()).receive);
+      await hasFirebase();
     },
+    serverPush: () => configured,
     permission: () => permission,
     requestPermission: async () => (permission = permissionOf((await plugin.requestPermissions()).receive)),
     current: async () => (token ? { endpoint: token, keys: null } : null),
     subscribe: async (): Promise<DeviceSubscription> => {
+      if (!(await hasFirebase())) throw new Error('this build has no Firebase configuration');
       await listen();
       const waited = new Promise<string>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('registration timed out')), TOKEN_WAIT_MS);
@@ -70,7 +82,7 @@ export function nativePushDevice(plugin: NativePushPlugin): PushDevice {
     },
     unsubscribe: async () => {
       token = null;
-      await plugin.unregister();
+      if (await hasFirebase()) await plugin.unregister();
     },
   };
 }

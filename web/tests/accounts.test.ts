@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
-import { extractLink, waitForMessage } from '../../tests/helpers/mailpit';
+import { extractCode, extractLink, waitForMessage } from '../../tests/helpers/mailpit';
 import { userVersion } from '@/db/local';
 import { memoryDriver } from '@/db/local/memory';
 import {
@@ -56,24 +56,11 @@ async function mailedLink(email: string, since: number): Promise<string> {
   return extractLink(await waitForMessage(email, since));
 }
 
-/**
- * The 6-digit code the server issued for `email`. The local mail template carries only the
- * link (template config, see TRACE.md 1.11), so the code is taken from the admin API.
- */
+/** A fresh 6-digit code for `email` from the admin API, without a mail round trip. */
 async function issuedCode(email: string, type: 'magiclink' | 'recovery'): Promise<string> {
   const { data, error } = await adminClient().auth.admin.generateLink({ type, email });
   if (error) throw new Error(error.message);
   return data.properties.email_otp;
-}
-
-/** Follows the emailed verify link to its redirect, as the browser would. */
-async function followLink(link: string): Promise<string> {
-  const target = new URL(link);
-  const base = new URL(process.env.SUPABASE_URL ?? '');
-  target.protocol = base.protocol;
-  target.host = base.host;
-  const res = await fetch(target, { redirect: 'manual' });
-  return res.headers.get('location') ?? '';
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -244,9 +231,20 @@ describe('sign-in methods (§1.1, §1.11)', () => {
     const since = Date.now();
     await manager.beginSignIn().requestEmail(erin.email);
     const link = await mailedLink(erin.email, since);
-    const account = await manager.beginSignIn().completeLink(await followLink(link));
+    // Straight to the website's callback, which Android App Links can hand to the app.
+    expect(new URL(link).pathname).toBe('/auth/callback');
+    const account = await manager.beginSignIn().completeLink(link);
     expect(account.id).toBe(erin.id);
     expect((await manager.client(erin.id).auth.getUser()).data.user?.id).toBe(erin.id);
+  });
+
+  it('signs in with the code from the same email', async () => {
+    const gil = await createUser('acct-gil');
+    const since = Date.now();
+    await manager.beginSignIn().requestEmail(gil.email);
+    const code = extractCode(await waitForMessage(gil.email, since));
+    const account = await manager.beginSignIn().verifyCode(gil.email, code);
+    expect(account.id).toBe(gil.id);
   });
 
   it('resets the password with the emailed link', async () => {
@@ -254,7 +252,8 @@ describe('sign-in methods (§1.1, §1.11)', () => {
     const since = Date.now();
     await manager.beginSignIn().requestReset(fay.email);
     const link = await mailedLink(fay.email, since);
-    const account = await manager.beginSignIn().completeLink(await followLink(link));
+    expect(new URL(link).searchParams.get('type')).toBe('recovery');
+    const account = await manager.beginSignIn().completeLink(link);
     expect(account.id).toBe(fay.id);
     const next = `pw-${crypto.randomUUID()}`;
     await manager.setPassword(account.id, next);

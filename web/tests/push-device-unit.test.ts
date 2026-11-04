@@ -16,7 +16,7 @@ import {
   type PushRegistration,
   type PushSupport,
 } from '@/push';
-import { fakeNativePush } from '@/push/fake';
+import { fakeFirebaseStatus, fakeNativePush } from '@/push/fake';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -343,7 +343,7 @@ describe('supabasePush', () => {
 describe('nativePushDevice (Android, FCM)', () => {
   it('registers for FCM and hands the token back as the endpoint, with no keys', async () => {
     const plugin = fakeNativePush({ permission: 'granted' });
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     expect(device.platform).toBe('fcm');
     await device.sync?.();
     expect(device.permission()).toBe('granted');
@@ -355,7 +355,7 @@ describe('nativePushDevice (Android, FCM)', () => {
 
   it('asks for the notification permission and reads a refusal back', async () => {
     const plugin = fakeNativePush();
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     await device.sync?.();
     expect(device.permission()).toBe('default');
     plugin.answer = 'denied';
@@ -363,22 +363,22 @@ describe('nativePushDevice (Android, FCM)', () => {
     expect(device.permission()).toBe('denied');
   });
 
-  it('a build without Firebase configuration fails the registration instead of hanging', async () => {
+  it('an FCM registration error fails the registration instead of hanging', async () => {
     const plugin = fakeNativePush({ permission: 'granted', token: null });
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     await expect(device.subscribe()).rejects.toThrow('SERVICE_NOT_AVAILABLE');
     expect(await device.current()).toBeNull();
   });
 
   it('a registration the phone refuses outright fails at once, not after the wait', async () => {
     const plugin = fakeNativePush({ permission: 'denied' });
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     await expect(device.subscribe()).rejects.toThrow('permission denied');
   });
 
   it('follows a token FCM replaced on its own', async () => {
     const plugin = fakeNativePush({ permission: 'granted' });
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     await device.subscribe();
     plugin.rotate('fcm-token-2');
     expect(await device.current()).toEqual({ endpoint: 'fcm-token-2', keys: null });
@@ -386,7 +386,7 @@ describe('nativePushDevice (Android, FCM)', () => {
 
   it('unsubscribing deletes the token, so the endpoint the server holds stops receiving', async () => {
     const plugin = fakeNativePush({ permission: 'granted' });
-    const device = nativePushDevice(plugin);
+    const device = nativePushDevice(plugin, fakeFirebaseStatus());
     await device.subscribe();
     await device.unsubscribe();
     expect(plugin.unregistered).toBe(1);
@@ -395,7 +395,7 @@ describe('nativePushDevice (Android, FCM)', () => {
 
   it('turns on for an account through the same DevicePush as the browser', async () => {
     const plugin = fakeNativePush();
-    const { push, server } = setup({ device: nativePushDevice(plugin) });
+    const { push, server } = setup({ device: nativePushDevice(plugin, fakeFirebaseStatus()) });
     await push.enable(A);
     expect(push.status(A)).toEqual({ kind: 'on' });
     expect([...server.rows.values()].map((r) => [r.platform, r.endpoint, r.keys])).toEqual([['fcm', 'fcm-token-1', null]]);
@@ -403,11 +403,75 @@ describe('nativePushDevice (Android, FCM)', () => {
 
   it('refresh follows a notification permission taken back in the Android settings', async () => {
     const plugin = fakeNativePush();
-    const { push } = setup({ device: nativePushDevice(plugin) });
+    const { push } = setup({ device: nativePushDevice(plugin, fakeFirebaseStatus()) });
     await push.enable(A);
     plugin.permission = 'denied';
     await push.refresh(A);
     expect(push.status(A)).toEqual({ kind: 'blocked' });
+  });
+});
+
+describe('an Android app build without Firebase (no google-services.json)', () => {
+  function noFirebase(o: { permission?: 'prompt' | 'granted' | 'denied' } = {}) {
+    const firebase = fakeFirebaseStatus(false);
+    const plugin = fakeNativePush({ permission: o.permission ?? 'prompt', firebase });
+    return { firebase, plugin, device: nativePushDevice(plugin, firebase) };
+  }
+
+  it('never calls register() or unregister(), which would crash the app', async () => {
+    const { plugin, device } = noFirebase({ permission: 'granted' });
+    await device.sync?.();
+    expect(device.serverPush?.()).toBe(false);
+    await expect(device.subscribe()).rejects.toThrow('no Firebase configuration');
+    await device.unsubscribe();
+    expect([plugin.crashes, plugin.registered, plugin.unregistered]).toEqual([0, 0, 0]);
+  });
+
+  it('turning notifications on asks for the permission the phone’s own alarms need, and registers nothing', async () => {
+    const { plugin, device } = noFirebase();
+    const { push, server } = setup({ device });
+    await push.refresh(A);
+    expect(push.status(A)).toEqual({ kind: 'off' });
+    await push.enable(A);
+    expect(plugin.permission).toBe('granted');
+    expect(push.status(A)).toEqual({ kind: 'local_only' });
+    expect(server.rows.size).toBe(0);
+    expect(plugin.crashes).toBe(0);
+  });
+
+  it('learns it while turning on, when no start-up check has run yet', async () => {
+    const { plugin, device } = noFirebase();
+    const { push, server } = setup({ device });
+    await push.enable(A);
+    expect(push.status(A)).toEqual({ kind: 'local_only' });
+    expect(server.rows.size).toBe(0);
+    expect(plugin.crashes).toBe(0);
+  });
+
+  it('a refused permission is blocked, as with Firebase', async () => {
+    const { plugin, device } = noFirebase();
+    plugin.answer = 'denied';
+    const { push } = setup({ device });
+    await push.refresh(A);
+    await expect(push.enable(A)).rejects.toMatchObject({ code: 'denied' });
+    expect(push.status(A)).toEqual({ kind: 'blocked' });
+  });
+
+  it('counts a check that fails (an older APK without the check) as no Firebase', async () => {
+    const plugin = fakeNativePush({ permission: 'granted' });
+    const device = nativePushDevice(plugin, { status: () => Promise.reject(new Error('not implemented')) });
+    await device.sync?.();
+    expect(device.serverPush?.()).toBe(false);
+    await expect(device.subscribe()).rejects.toThrow('no Firebase configuration');
+    expect(plugin.registered).toBe(0);
+  });
+
+  it('with Firebase, the same device registers as before', async () => {
+    const plugin = fakeNativePush({ permission: 'granted' });
+    const device = nativePushDevice(plugin, fakeFirebaseStatus(true));
+    await device.sync?.();
+    expect(device.serverPush?.()).toBe(true);
+    expect(await device.subscribe()).toEqual({ endpoint: 'fcm-token-1', keys: null });
   });
 });
 

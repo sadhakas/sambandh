@@ -27,7 +27,7 @@ export interface ContactsManager {
 }
 
 export interface PickerEnv {
-  navigator: { userAgent: string; platform: string; maxTouchPoints: number; contacts?: ContactsManager };
+  navigator: { userAgent: string; platform: string; maxTouchPoints: number; contacts?: ContactsManager; brave?: unknown };
 }
 
 /**
@@ -38,8 +38,15 @@ export type PickerSupport = 'available' | 'ios' | 'unsupported';
 
 const browserEnv = (): PickerEnv => ({ navigator: navigator as PickerEnv['navigator'] });
 
+/**
+ * Brave and Samsung Internet keep Chrome's `navigator.contacts` but never open the picker
+ * (brave/brave-browser#18908; Samsung withdrew it), so they count as browsers without one.
+ */
+const pickerNeverOpens = (nav: PickerEnv['navigator']) => nav.brave !== undefined || /SamsungBrowser\//.test(nav.userAgent);
+
 export function contactPickerSupport(env: PickerEnv = browserEnv()): PickerSupport {
   if (isIos(env)) return 'ios';
+  if (pickerNeverOpens(env.navigator)) return 'unsupported';
   return typeof env.navigator.contacts?.select === 'function' ? 'available' : 'unsupported';
 }
 
@@ -57,7 +64,7 @@ export async function pickPhoneContacts(env: PickerEnv = browserEnv()): Promise<
       { multiple: true },
     );
   } catch {
-    throw new Error('Your phone’s contacts could not be opened. Try again.');
+    throw new Error('Your phone’s contacts could not be opened. Try again, or use Chrome on Android or the Sambandh app.');
   }
 }
 

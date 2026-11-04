@@ -47,9 +47,11 @@ export class DevicePush {
   }
 
   status(accountId: string): PushStatus {
-    const { support, device } = this.opts;
-    if (support !== 'available') return { kind: support };
+    const { device } = this.opts;
+    const support = this.support();
+    if (support !== 'available' && support !== 'local_only') return { kind: support };
     if (device.permission() === 'denied') return { kind: 'blocked' };
+    if (support === 'local_only') return device.permission() === 'granted' ? { kind: 'local_only' } : { kind: 'off' };
     const holder = this.holder();
     if (!holder) return { kind: 'off' };
     return holder.accountId === accountId ? { kind: 'on' } : { kind: 'other_account', accountId: holder.accountId };
@@ -63,12 +65,21 @@ export class DevicePush {
   /** Asks for permission (needs a tap), registers this device and claims it for the account. Online only. */
   enable(accountId: string): Promise<void> {
     return this.serial(async () => {
-      const { support, device } = this.opts;
-      if (support !== 'available') throw new PushError(support);
+      const { device } = this.opts;
+      const support = this.support();
+      if (support !== 'available' && support !== 'local_only') throw new PushError(support);
       let permission = device.permission();
       if (permission === 'default') permission = await device.requestPermission().catch(() => 'default' as const);
       if (permission !== 'granted') throw new PushError('denied');
-      const sub = await this.deviceSubscription();
+      // Without server push the permission is all there is to turn on: the phone's own alarms use it.
+      if (support === 'local_only') return;
+      let sub: DeviceSubscription;
+      try {
+        sub = await this.deviceSubscription();
+      } catch (error) {
+        if (this.support() === 'local_only') return;
+        throw error;
+      }
       const deviceId = this.deviceId();
       const holder = this.holder();
       const id = holder?.accountId === accountId ? holder.id : this.newId();
@@ -116,11 +127,11 @@ export class DevicePush {
   /** Start and foreground: follow a revoked permission or a subscription the device replaced. */
   refresh(accountId: string): Promise<void> {
     return this.serial(async () => {
-      const { device, support } = this.opts;
+      const { device } = this.opts;
       // The Android permission is read over the bridge, so `status` only knows it after this.
       await device.sync?.().catch(() => undefined);
       const holder = this.holder();
-      if (holder?.accountId !== accountId || support !== 'available') return;
+      if (holder?.accountId !== accountId || this.support() !== 'available') return;
       try {
         if (device.permission() !== 'granted') {
           await this.opts.api(accountId).remove(holder.id).catch(() => undefined);
@@ -136,6 +147,12 @@ export class DevicePush {
         // Tried again on the next start or foreground.
       }
     });
+  }
+
+  /** The build's support, narrowed to `local_only` once the device says server push cannot reach it. */
+  private support(): PushSupport {
+    const { support, device } = this.opts;
+    return support === 'available' && device.serverPush?.() === false ? 'local_only' : support;
   }
 
   private async deviceSubscription(): Promise<DeviceSubscription> {

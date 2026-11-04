@@ -63,3 +63,10 @@ export function extractLink(msg: MailMessage): string {
   if (!link) throw new Error('No link found in mail');
   return link.replace(/&amp;/g, '&');
 }
+
+/** The 6-digit code in a sign-in, confirmation or reset mail (supabase/templates). */
+export function extractCode(msg: MailMessage): string {
+  const code = /\b(\d{6})\b/.exec(msg.text || msg.html)?.[1];
+  if (!code) throw new Error('No 6-digit code found in mail');
+  return code;
+}

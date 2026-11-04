@@ -38,6 +38,14 @@ describe('contact picker support (§0.2, §5.1)', () => {
     expect(contactPickerSupport(env(IPAD_AS_MAC, undefined, { platform: 'MacIntel', maxTouchPoints: 0 }))).toBe('unsupported');
     expect(contactPickerSupport(env(ANDROID))).toBe('unsupported');
   });
+
+  it('is not offered in Brave or Samsung Internet, which have the API but never open the picker', () => {
+    expect(contactPickerSupport(env(ANDROID, manager([]), { brave: { isBrave: () => Promise.resolve(true) } }))).toBe(
+      'unsupported',
+    );
+    const samsung = ANDROID.replace('Chrome/129.0 Mobile', 'SamsungBrowser/27.0 Chrome/125.0 Mobile');
+    expect(contactPickerSupport(env(samsung, manager([])))).toBe('unsupported');
+  });
 });
 
 describe('picking', () => {
@@ -53,7 +61,7 @@ describe('picking', () => {
   it('returns nothing when the picker is closed and fails plainly when it cannot open', async () => {
     expect(await pickPhoneContacts(env(ANDROID, manager([])))).toEqual([]);
     await expect(pickPhoneContacts(env(ANDROID, manager(new DOMException('busy', 'InvalidStateError'))))).rejects.toThrow(
-      'Your phone’s contacts could not be opened. Try again.',
+      'Your phone’s contacts could not be opened. Try again, or use Chrome on Android or the Sambandh app.',
     );
     await expect(pickPhoneContacts(env(IPHONE, manager([])))).rejects.toThrow('This browser cannot open your phone’s contacts.');
   });

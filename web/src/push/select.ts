@@ -1,5 +1,5 @@
 import { isNativeApp } from '@/lib/native';
-import { nativePushPlugin } from './capacitor';
+import { firebaseStatusPlugin, nativePushPlugin } from './capacitor';
 import { browserPushDevice, type PushDevice } from './device';
 import { nativePushDevice } from './native';
 import { nativePushSupport, pushSupport, type PushEnv, type PushSupport } from './support';
@@ -9,6 +9,6 @@ import { nativePushSupport, pushSupport, type PushEnv, type PushSupport } from '
  * Web Push through the service worker in the browser.
  */
 export function appPushDevice(env: PushEnv, native = isNativeApp()): { device: PushDevice; support: PushSupport } {
-  if (native) return { device: nativePushDevice(nativePushPlugin()), support: nativePushSupport() };
+  if (native) return { device: nativePushDevice(nativePushPlugin(), firebaseStatusPlugin()), support: nativePushSupport() };
   return { device: browserPushDevice(env.serverKey ?? ''), support: pushSupport(env) };
 }

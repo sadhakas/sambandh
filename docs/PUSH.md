@@ -29,7 +29,9 @@ function answers 503 and sends nothing.
    turning the legacy keys off, replace this Vault secret with a secret key.
 3. FCM, for the Android app (optional; without it the app's local reminder alarms still fire, §0.2):
    in the Firebase console create a project for app id `app.sambandh`, download `google-services.json`
-   into `android/app/` (gitignored, never committed; the build works without it and push stays off),
+   into `android/app/` (gitignored, never committed; the build works without it: the app asks the
+   `SambandhFirebase` check before touching FCM, whose `register()` would crash it, and Settings
+   says server notifications are not set up while the phone's own alarms keep working),
    and under Project settings → Service accounts generate a private key. Put that whole JSON file in
    one line as `FCM_SERVICE_ACCOUNT_JSON` in `supabase/functions/.env` (escaped `\n` inside
    `private_key` is fine, the sender unescapes it). The function then gets a Google access token per

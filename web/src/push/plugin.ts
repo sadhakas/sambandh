@@ -22,3 +22,12 @@ export interface NativePushPlugin {
   addListener(event: 'registration', fn: (token: { value: string }) => void): Promise<NativePushListener>;
   addListener(event: 'registrationError', fn: (error: { error: string }) => void): Promise<NativePushListener>;
 }
+
+/**
+ * The app's own `SambandhFirebase` check (app.sambandh.push.FirebaseStatusPlugin): whether this
+ * build carries a Firebase configuration. Without one, `register()` and `unregister()` above crash
+ * the app instead of failing, so they are never called.
+ */
+export interface FirebaseStatusPlugin {
+  status(): Promise<{ configured: boolean }>;
+}

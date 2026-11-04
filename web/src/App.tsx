@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import type { AppRuntime } from '@/runtime';
 import {
   AdminScreen,
@@ -47,6 +47,12 @@ function AccountScreens() {
   );
 }
 
+/** A new emailed link arriving while the callback screen is open (in the app) starts it over. */
+function AuthCallbackRoute() {
+  const { search, hash } = useLocation();
+  return <AuthCallbackScreen key={search + hash} />;
+}
+
 export function App({ runtime }: { runtime: AppRuntime }) {
   useDocumentTitle();
   return (
@@ -57,7 +63,7 @@ export function App({ runtime }: { runtime: AppRuntime }) {
             <Routes>
               {LocalDbPage && <Route path="/dev/localdb" element={<LocalDbPage />} />}
               <Route path="/signin" element={<SignInScreen />} />
-              <Route path="/auth/callback" element={<AuthCallbackScreen />} />
+              <Route path="/auth/callback" element={<AuthCallbackRoute />} />
               <Route path="/invite" element={<InviteScreen />} />
               <Route element={<AppShell />}>
                 <Route element={<AccountScreens />}>

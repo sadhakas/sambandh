@@ -22,6 +22,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- App Links: the website's sign-in callback and invite links open the installed app.
+                 The host is the website (PUBLIC_URL) given at build time; the site names this app
+                 and its signing certificate in /.well-known/assetlinks.json, which Android checks. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${appLinkHost}" />
+                <data android:path="/auth/callback" />
+                <data android:path="/invite" />
+            </intent-filter>
+
         </activity>
 
         <provider

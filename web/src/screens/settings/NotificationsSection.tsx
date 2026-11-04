@@ -28,6 +28,8 @@ function statusText(status: PushStatus, email: string, otherEmail: string, nativ
       return 'This browser cannot show notifications.';
     case 'not_configured':
       return 'Notifications are not set up on this server yet.';
+    case 'local_only':
+      return 'Reminders you own or are assigned appear on this phone at their due time. Notifications sent by the server, such as a reminder you created being completed, are not set up in this app yet.';
   }
 }
 

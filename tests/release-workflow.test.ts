@@ -112,6 +112,37 @@ describe('the release workflow', () => {
     expect(verify?.run).toMatch(/vars\.BUNDLE_PUBLIC_KEY|BUNDLE_PUBLIC_KEY/);
   });
 
+  it('builds App Links for the website and checks both ends before publishing', () => {
+    // The APK claims the website's host (AndroidManifest.xml, ${appLinkHost} from build.gradle).
+    expect(stepNamed('release APK')?.env?.SAMBANDH_PUBLIC_URL).toMatch(/vars\.PUBLIC_URL/);
+    const gradle = readFileSync(path.join(root, 'android', 'app', 'build.gradle'), 'utf8');
+    expect(gradle).toMatch(/System\.getenv\("SAMBANDH_PUBLIC_URL"\)/);
+    expect(gradle).toMatch(/manifestPlaceholders \+= \[appLinkHost: appLinkHost\(\)\]/);
+    expect(gradle).toContain('"sambandh.invalid"');
+    expect(readFileSync(path.join(root, 'scripts', 'android-debug.sh'), 'utf8')).toMatch(/SAMBANDH_PUBLIC_URL=/);
+    // The release stops if the website does not vouch for the signing certificate, or the APK
+    // claims another host.
+    const verify = stepNamed('verify');
+    expect(verify?.env?.PUBLIC_URL).toMatch(/vars\.PUBLIC_URL/);
+    expect(verify?.run).toMatch(/certificate SHA-256 digest/);
+    expect(verify?.run).toMatch(/web\/public\/\.well-known\/assetlinks\.json/);
+    expect(verify?.run).toMatch(/aapt2/);
+    expect(verify?.run).toMatch(/:host\(/);
+  });
+
+  it('serves an assetlinks.json naming the app and a release certificate', () => {
+    const links = JSON.parse(
+      readFileSync(path.join(root, 'web', 'public', '.well-known', 'assetlinks.json'), 'utf8'),
+    ) as { relation: string[]; target: { namespace: string; package_name: string; sha256_cert_fingerprints: string[] } }[];
+    expect(links).toHaveLength(1);
+    const [entry] = links;
+    expect(entry?.relation).toEqual(['delegate_permission/common.handle_all_urls']);
+    expect(entry?.target.namespace).toBe('android_app');
+    expect(entry?.target.package_name).toBe('app.sambandh');
+    expect(entry?.target.sha256_cert_fingerprints.length).toBeGreaterThan(0);
+    for (const fp of entry?.target.sha256_cert_fingerprints ?? []) expect(fp).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+
   it('refuses to publish when the tag and the versions in the repo disagree', () => {
     const check = stepNamed('version');
     expect(check?.run).toMatch(/web\/package\.json/);

@@ -248,6 +248,21 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+# SPEC §1.1: every sign-in, confirmation and reset email carries the 6-digit code and a link to the
+# website's /auth/callback (token_hash, so mail scanners cannot use it up and Android App Links can
+# open it in the app). The hosted project's templates are copies of these (docs/ANDROID-RELEASE.md).
+[auth.email.template.confirmation]
+subject = "Your Sambandh code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Sambandh sign-in code"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Sambandh password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

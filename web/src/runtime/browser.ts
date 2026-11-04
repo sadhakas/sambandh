@@ -1,11 +1,13 @@
 import { supabaseAdmin } from '@/admin';
 import { AppLock, appDeviceUnlock } from '@/applock';
+import { appBackButton } from '@/back';
 import { supabasePlatform } from '@/platform';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
 import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
 import { appForeground } from '@/lifecycle';
+import { appIncomingLinks } from '@/links';
 import { config } from '@/lib/env';
 import { isNativeApp } from '@/lib/native';
 import { appPublicOrigin } from '@/lib/origin';
@@ -90,6 +92,8 @@ export function createBrowserRuntime(): AppRuntime {
       };
     },
   });
+  appIncomingLinks()?.start(openPath);
+  appBackButton()?.start(history);
   return runtime;
 }
 

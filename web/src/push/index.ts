@@ -8,6 +8,6 @@ export {
 } from './device';
 export { DevicePush, type DevicePushOptions, type PushStatus } from './devicePush';
 export { nativePushDevice } from './native';
-export type { NativePushPermission, NativePushPlugin } from './plugin';
+export type { FirebaseStatusPlugin, NativePushPermission, NativePushPlugin } from './plugin';
 export { appPushDevice } from './select';
 export { browserHasPush, nativePushSupport, pushSupport, type PushEnv, type PushSupport } from './support';

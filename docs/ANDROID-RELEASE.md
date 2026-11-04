@@ -53,6 +53,11 @@ either is costly.
       (`BUNDLE_PUBLIC_KEY`, a variable). Clear the terminal afterwards. The public key is built
       into every app; changing it later means the apps already installed refuse every new
       bundle until they install a new APK.
+- [ ] **App Links** (emailed and invite links open the installed app, C4-09). The website vouches
+      for the app in `web/public/.well-known/assetlinks.json`, which must list the release
+      keystore's SHA-256 fingerprint (colon-separated, upper case). The release workflow prints it
+      ("certificate SHA-256 digest") and stops if the file does not list it. A new keystore means
+      adding its fingerprint there before the next release.
 
 ## 3. Actions secrets and variables
 
@@ -70,12 +75,20 @@ Settings → Secrets and variables → Actions. Secrets go under "Secrets", vari
 | `SUPABASE_URL` | variable | The hosted Supabase project URL, `https://<project-ref>.supabase.co`. |
 | `VAPID_PUBLIC_KEY` | variable | The Web Push public key from `node scripts/gen-vapid.mjs` (`docs/PUSH.md`). |
 | `BUNDLE_PUBLIC_KEY` | variable | The public key printed by `cli.ts keygen`. |
-| `PUBLIC_URL` | variable | The website's address, `https://<your-domain>`, where the PWA is served. The app itself runs at `https://localhost`, so invite links it shows and the link in sign-in mail point here. |
+| `PUBLIC_URL` | variable | The website's address, `https://<your-domain>`, where the PWA is served. The app itself runs at `https://localhost`, so invite links it shows and the link in sign-in mail point here, and the APK claims this host's `/auth/callback` and `/invite` links (App Links). |
 
 - [ ] All ten are set.
 - [ ] Run the workflow once by hand (Actions → Release → Run workflow). It builds and verifies
       everything and publishes nothing; the APK, the zip and `latest.json` are kept as a run
       artifact for a week. Fix any missing name it reports before tagging.
+- [ ] In the hosted Supabase project, Authentication → URL Configuration: the Site URL is
+      `PUBLIC_URL`, and `<PUBLIC_URL>/auth/callback` is a redirect URL. The email links are built
+      from the Site URL.
+- [ ] Authentication → Emails → Templates: copy the three templates from `supabase/templates`
+      (the local stack uses the same files, see `[auth.email.template.*]` in `supabase/config.toml`
+      for the subjects): **Confirm signup** ← `confirmation.html`, **Magic link** ←
+      `magic_link.html`, **Reset password** ← `recovery.html`. Each carries the 6-digit code and a
+      link straight to `<Site URL>/auth/callback`, which App Links can hand to the app.
 
 ## 4. Firebase and FCM (optional; reminders still fire offline without it)
 
@@ -159,6 +172,8 @@ Android version. Until a row is ticked, the behaviour is built and unit-tested b
 | C4-05 | Biometric unlock offered only when enrolled; it opens the lock; cancelling costs no PIN try; a new fingerprint voids the key; the lock covers every account on resume; the post-call prompt on resume and never otherwise; a too-old native version blocks the app. |
 | C4-06 | The published APK installs and the next one installs over it; a release APK cannot replace a debug build; the release build talks to the hosted Supabase over HTTPS; `latest.json` is reachable from the phone. |
 | C4-07 | A web-only release arrives over the air; queued offline edits survive it; a tampered release is refused; a broken bundle is rolled back; a new APK replaces any bundle; a newer native version offers the APK and the installer; no service worker runs in the app. |
+| C4-09 | Android verifies the website; emailed sign-in and reset links and invite links open the installed app, warm and cold; other website links stay in the browser. |
+| C4-10 | The back gesture leaves the app from its first screen; "Turn on notifications" in a build without Firebase asks for the permission and does not crash (with the C4-04 row). |
 
 - [ ] Every row of `docs/ANDROID-DEVICE-CHECKS.md` is ticked, or has a note on what failed. A
       failure goes back into `PLAN.md` as a new task.
