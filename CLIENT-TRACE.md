@@ -214,6 +214,7 @@ Each item names what the Android app adds over the PWA, the `PLAN.md` task that 
 - Owner checklist (§0.3): done in **C4-08** — `docs/ANDROID-RELEASE.md`: the public repository, the release keystore and bundle signing key, the Actions secrets and variables, Firebase and the FCM service account, 2FA and branch protection, the first release, and the debug APK against a LAN Supabase; `tests/android-release-doc.test.ts` keeps it in step with the workflow's secrets and the device-check list.
 - Email links in the app (§1.1): done in **C4-09** — sign-in, confirmation and reset mail carries the 6-digit code and a link to the website's `/auth/callback?token_hash=…` (`supabase/templates`, also used by the local stack, so the tests read real mail); the APK claims `/auth/callback` and `/invite` on `PUBLIC_URL`'s host with an `autoVerify` intent filter, the website serves `/.well-known/assetlinks.json` for the release certificate, and `web/src/links/` hands each link to the in-app screen. The code still works everywhere, so the app does not depend on the links.
 - Fixes from the first release on a phone (§0.2, §6.5, §5.1): done in **C4-10** — Android's back gesture leaves the app from its first screen (`web/src/back/`); "Turn on notifications" in a build without Firebase asks for the notification permission instead of crashing in FCM registration (`SambandhFirebase` check, push state `local_only`); the website offers no phone picker in Brave or Samsung Internet, whose picker never opens.
+- In-app updates on a phone (§0.3): done in **C4-11** — the updater plugin read the signed size with Capacitor's `getLong`, which returns null for the `Integer` the bridge delivers, so no APK or bundle ever downloaded; `Args.size` reads it, a JVM test covers it, and the download code fetched the real v0.2.0 APK. A failure that is not the connection offers the APK in the browser.
 
 ### Unverified without a device
 
@@ -228,5 +229,6 @@ Built and unit-tested, but never run on a phone or on GitHub. Each is a row (or 
 - Swapping to a downloaded bundle in a real WebView, rollback after a bundle that fails to start, the installer hand-off and the "install unknown apps" switch, and that no service worker runs in the app (C4-07).
 - Android verifying the website and handing sign-in, reset and invite links to the app, warm and cold (C4-09).
 - The back gesture moving the app to the background from its first screen (C4-10).
+- An APK and an over-the-air bundle downloading and applying from 0.3.0 on (C4-11).
 
 The following server-side capabilities are already in place and need no further client work: push-notification delivery (T23), minimum-version check (T24), sync protocol versioning (T18, T20).

@@ -174,6 +174,7 @@ Android version. Until a row is ticked, the behaviour is built and unit-tested b
 | C4-07 | A web-only release arrives over the air; queued offline edits survive it; a tampered release is refused; a broken bundle is rolled back; a new APK replaces any bundle; a newer native version offers the APK and the installer; no service worker runs in the app. |
 | C4-09 | Android verifies the website; emailed sign-in and reset links and invite links open the installed app, warm and cold; other website links stay in the browser. |
 | C4-10 | The back gesture leaves the app from its first screen; "Turn on notifications" in a build without Firebase asks for the permission and does not crash (with the C4-04 row). |
+| C4-11 | "Download and install" downloads the next APK and opens the installer; a web-only release arrives over the air (from 0.3.0 on; earlier installs cannot download). |
 
 - [ ] Every row of `docs/ANDROID-DEVICE-CHECKS.md` is ticked, or has a note on what failed. A
       failure goes back into `PLAN.md` as a new task.

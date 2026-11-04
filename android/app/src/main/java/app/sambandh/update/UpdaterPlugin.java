@@ -51,7 +51,7 @@ public class UpdaterPlugin extends Plugin {
         String url = call.getString("url");
         String version = call.getString("version");
         String sha256 = call.getString("sha256");
-        Long size = call.getLong("size");
+        Long size = Args.size(call.getData().opt("size"));
         if (!BundleState.validVersion(version) || sha256 == null || size == null) {
             call.reject("bad request", "bad_bundle");
             return;
@@ -126,7 +126,7 @@ public class UpdaterPlugin extends Plugin {
     public void downloadApk(PluginCall call) {
         String url = call.getString("url");
         String sha256 = call.getString("sha256");
-        Long size = call.getLong("size");
+        Long size = Args.size(call.getData().opt("size"));
         if (sha256 == null || size == null) {
             call.reject("bad request", "failed");
             return;

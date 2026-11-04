@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseOrg, choosePool, closeScope, expectOrgs, expectPools, expectScope, scopeButton, scopeSheet } from './scope';
 import { shellWorld, signInDevice, type ShellWorld } from './world';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,8 +10,6 @@ test.beforeEach(async () => {
 });
 
 const status = (page: Page) => page.getByTestId('sync-status');
-const org = (page: Page) => page.getByRole('combobox', { name: 'Organisation' });
-const pool = (page: Page) => page.getByRole('combobox', { name: 'Pool' });
 
 async function synced(page: Page) {
   await expect(status(page)).toHaveAttribute('data-state', 'synced', { timeout: 30_000 });
@@ -22,41 +21,40 @@ test('switches org and pool, shows the role per pool and keeps the choice across
   await expect(page).toHaveURL(/\/contacts$/);
   await synced(page);
 
-  await expect(org(page).locator('option')).toHaveText([world.alpha.name, world.beta.name]);
-  await expect(org(page)).toHaveValue(world.alpha.id);
-  await expect(pool(page).locator('option')).toHaveText(['All pools', 'A1 · admin (org)', 'A2 · admin (org)']);
+  await expectScope(page, 'All pools', world.alpha.name);
+  await expectOrgs(page, [`${world.alpha.name}, admin`, `${world.beta.name}, member`]);
+  await expectPools(page, ['All pools', 'A1, admin (org)', 'A2, admin (org)']);
   await expect(page.getByTestId('current-role')).toHaveText('admin');
   await expect(page.getByTestId('contact-count')).toHaveText('3 contacts');
 
-  await pool(page).selectOption({ label: 'A2 · admin (org)' });
+  await choosePool(page, 'A2, admin (org)');
   await expect(page.getByTestId('current-role')).toHaveText('admin (org)');
   await expect(page.getByTestId('contact-count')).toHaveText('1 contact');
 
-  await org(page).selectOption(world.beta.id);
-  await expect(pool(page).locator('option')).toHaveText(['All pools', 'B1 · editor', 'B2 · viewer']);
+  await chooseOrg(page, world.beta.name);
+  await expectPools(page, ['All pools', 'B1, editor', 'B2, viewer']);
   await expect(page.getByTestId('current-role')).toHaveText('member');
   await expect(page.getByTestId('contact-count')).toHaveText('1 contact');
-  await pool(page).selectOption({ label: 'B2 · viewer' });
+  await choosePool(page, 'B2, viewer');
   await expect(page.getByTestId('current-role')).toHaveText('viewer');
   await expect(page.getByTestId('contact-count')).toHaveText('0 contacts');
 
   await page.reload();
-  await expect(org(page)).toHaveValue(world.beta.id);
-  await expect(pool(page).locator('option:checked')).toHaveText('B2 · viewer');
+  await expectScope(page, 'B2', world.beta.name);
 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Reminders' }).click();
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Reminders' })).toHaveAttribute('aria-current', 'page');
   await page.goto('/nowhere');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-  await expect(org(page)).toBeVisible();
+  await expect(scopeButton(page)).toBeVisible();
 });
 
 test('shows offline state and tells the user when an org was removed while away', async ({ page, context }) => {
   await signInDevice(page, world.user);
   await page.goto('/contacts');
   await synced(page);
-  await org(page).selectOption(world.beta.id);
+  await chooseOrg(page, world.beta.name);
 
   await context.setOffline(true);
   await expect(status(page)).toHaveAttribute('data-state', 'offline');
@@ -69,8 +67,9 @@ test('shows offline state and tells the user when an org was removed while away'
   await expect(notice).toHaveText(`You no longer have access to ${world.beta.name}. Its data was removed from this device.`, {
     timeout: 30_000,
   });
-  await expect(org(page).locator('option')).toHaveText([world.alpha.name]);
-  await expect(org(page)).toHaveValue(world.alpha.id);
+  await expectScope(page, 'All pools', world.alpha.name);
+  // One organisation left: the sheet lists pools only.
+  await expectOrgs(page, []);
   await expect(page.getByTestId('contact-count')).toHaveText('3 contacts');
   await synced(page);
 
@@ -91,7 +90,7 @@ test('blocks the app while this build is below the minimum and opens again once 
   await page.goto('/contacts');
   await expect(page.getByRole('heading', { name: 'Update required' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
-  await expect(org(page)).toHaveCount(0);
+  await expect(scopeButton(page)).toHaveCount(0);
 
   // The block is kept for this build across a restart, even before the server answers.
   await page.unroute('**/rest/v1/rpc/check_version');
@@ -114,7 +113,7 @@ test('a lease older than 14 days locks and wipes the account until a sync comple
   await page.route('**/rest/v1/rpc/sync_pull', (r) => r.abort());
   await page.goto('/contacts');
   await expect(page.getByRole('heading', { name: 'Locked' })).toBeVisible();
-  await expect(org(page)).toHaveCount(0);
+  await expect(scopeButton(page)).toHaveCount(0);
 
   await page.unroute('**/rest/v1/rpc/sync_pull');
   await expect(page.getByTestId('contact-count')).toHaveText('3 contacts', { timeout: 30_000 });
@@ -146,5 +145,20 @@ test('works on a phone-sized screen with the bottom tab bar', async ({ page }) =
   await page.keyboard.press('Tab');
   await expect(nav.getByRole('link', { name: 'Organisation' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(org(page)).toBeFocused();
+  await expect(scopeButton(page)).toBeFocused();
+
+  // The organisation and pool choice opens as a bottom sheet, works from the keyboard and gives focus back.
+  await page.keyboard.press('Enter');
+  const sheet = await scopeSheet(page).boundingBox();
+  expect(sheet!.y + sheet!.height).toBeCloseTo(740, 0);
+  await expect(scopeSheet(page).getByRole('button', { name: 'All pools' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(scopeSheet(page).getByRole('button', { name: 'A1, admin (org)' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(scopeSheet(page)).toHaveCount(0);
+  await expect(scopeButton(page)).toBeFocused();
+  await expectScope(page, 'A1', world.alpha.name);
+  await page.keyboard.press('Enter');
+  await closeScope(page);
+  await expect(scopeButton(page)).toBeFocused();
 });

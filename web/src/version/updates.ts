@@ -1,10 +1,12 @@
 /** Where a newer APK's download stands (§0.3 "download and install update"); Android only. */
-export type AppDownloadStatus = 'available' | 'downloading' | 'not_allowed' | 'failed';
+export type AppDownloadStatus = 'available' | 'downloading' | 'not_allowed' | 'offline' | 'failed';
 
 export interface AppDownload {
   /** The release's web version, shown to the user. */
   version: string;
   status: AppDownloadStatus;
+  /** The APK's address from the signed release, for the browser when the app cannot fetch it. */
+  url?: string;
 }
 
 export interface UpdatesState {

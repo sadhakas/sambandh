@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
+import { choosePool } from './scope';
 import { signInDevice } from './world';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -184,7 +185,7 @@ test('searches and filters the org contacts, shows last contacted and keeps filt
   await expect(count(page)).toHaveText('3 contacts');
 
   // The pool choice in the header narrows the list.
-  await page.getByRole('combobox', { name: 'Pool' }).selectOption({ label: 'Parents · viewer' });
+  await choosePool(page, 'Parents, viewer');
   await expect(names(page)).toHaveText(['Bala Iyer', 'Chitra Nair']);
 
   // Last contacted follows what sync delivers.

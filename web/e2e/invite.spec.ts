@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
+import { scopeButton } from './scope';
 import { signInDevice } from './world';
 
 function must<T extends { error: { message: string } | null }>(r: T): T {
@@ -58,7 +59,6 @@ const link = (token: string) => `/invite#token=${encodeURIComponent(token)}`;
 const inviteStatus = async (id: string) =>
   (must(await adminClient().from('invites').select('status').eq('id', id).single()).data as { status: string }).status;
 const activeAccount = (page: Page) => page.getByTestId('active-account');
-const orgPicker = (page: Page) => page.getByRole('combobox', { name: 'Organisation' });
 
 async function passwordSignIn(page: Page, password: string, email?: string) {
   await page.getByRole('button', { name: 'Password', exact: true }).click();
@@ -70,7 +70,7 @@ async function passwordSignIn(page: Page, password: string, email?: string) {
 async function joined(page: Page, org: Org) {
   await expect(page).toHaveURL(/\/contacts$/);
   await expect(page.getByRole('region', { name: 'Notices' })).toContainText(`You joined ${org.name}.`);
-  await expect(orgPicker(page)).toHaveValue(org.id, { timeout: 30_000 });
+  await expect(scopeButton(page)).toHaveAccessibleName(`Organisation and pool: All pools, ${org.name}`, { timeout: 30_000 });
   await expect(page.getByTestId('contact-count')).toHaveText('1 contact', { timeout: 30_000 });
 }
 

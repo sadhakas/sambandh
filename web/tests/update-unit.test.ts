@@ -18,6 +18,7 @@ import {
 } from '@/update';
 import { VersionGate, watchVersion, type ForegroundTarget, type UpdatesState } from '@/version';
 import { memoryKv } from '@/auth';
+import { appUpdateStatusText } from '@/shell/screens';
 
 /** Throwaway keys, signed with the release script itself: what the workflow signs, the app must accept. */
 const keys = generateSigningKeyPair();
@@ -292,10 +293,11 @@ describe('rollback', () => {
 describe('APK update', () => {
   it('offers a release for a newer native version as an APK, never as a bundle', async () => {
     const fake = fakeUpdater();
-    publish(fake, release('2.0.0', NATIVE + 1));
+    const r = release('2.0.0', NATIVE + 1);
+    publish(fake, r);
     const u = updates(fake);
     await u.check();
-    expect(u.state).toEqual({ available: false, app: { version: '2.0.0', status: 'available' } });
+    expect(u.state).toEqual({ available: false, app: { version: '2.0.0', status: 'available', url: r.manifest.apk!.url } });
     expect(fake.calls).not.toContain('downloadBundle');
   });
 
@@ -323,6 +325,26 @@ describe('APK update', () => {
     expect(u.state.app?.status).toBe('failed');
     expect(u.lastProblem).toBe('digest_mismatch');
     expect(fake.calls).not.toContain('installApk');
+  });
+
+  it('blames the connection only when it was the connection, and keeps the APK address for the browser', async () => {
+    const fake = fakeUpdater();
+    const r = release('2.0.0', NATIVE + 1);
+    publish(fake, r);
+    const u = updates(fake);
+    await u.check();
+    expect(u.state.app?.url).toBe(r.manifest.apk!.url);
+    fake.offline = true;
+    await u.installApp();
+    expect(u.state.app?.status).toBe('offline');
+    fake.offline = false;
+    fake.files.set(r.manifest.apk!.url, bytes('PK not the signed apk'));
+    await u.installApp();
+    expect(u.state.app?.status).toBe('failed');
+    expect(u.state.app?.url).toBe(r.manifest.apk!.url);
+    expect(appUpdateStatusText('offline')).toContain('Check your connection');
+    expect(appUpdateStatusText('failed')).not.toContain('connection');
+    expect(appUpdateStatusText('failed')).toContain('download it in your browser');
   });
 
   it('says so when the phone does not let the app install apps', async () => {

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
+import { chooseOrg } from './scope';
 import { signInDevice } from './world';
 
 function must<T extends { error: { message: string } | null }>(r: T): T {
@@ -131,9 +132,6 @@ async function synced(page: Page) {
   await expect(status(page)).toHaveAttribute('data-state', 'synced', { timeout: 60_000 });
 }
 
-async function chooseOrg(page: Page, name: string) {
-  await page.getByRole('combobox', { name: 'Organisation' }).selectOption({ label: name });
-}
 
 const section = (page: Page, title: string) => page.getByRole('region', { name: title, exact: true });
 

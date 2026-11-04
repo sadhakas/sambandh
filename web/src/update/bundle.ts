@@ -105,7 +105,7 @@ export class BundleUpdates implements BuildUpdates {
       got = await this.opts.plugin.downloadApk({ url: apk.url, sha256: apk.sha256, size: apk.size });
     } catch (e) {
       this.problem = codeOf(e);
-      return this.setApp({ ...app, status: 'failed' });
+      return this.setApp({ ...app, status: this.problem === 'offline' ? 'offline' : 'failed' });
     }
     if (!same(got, apk)) {
       this.problem = 'digest_mismatch';
@@ -139,7 +139,13 @@ export class BundleUpdates implements BuildUpdates {
     });
     this.apk = plan.app ? release.apk : null;
     const app = this.current.app;
-    this.setApp(plan.app ? (app?.version === release.version ? app : { version: release.version, status: 'available' }) : null);
+    this.setApp(
+      plan.app && release.apk
+        ? app?.version === release.version
+          ? app
+          : { version: release.version, status: 'available', url: release.apk.url }
+        : null,
+    );
     this.problem = null;
     if (!plan.bundle || this.downloaded === release.version) return;
     const { bundle } = release;

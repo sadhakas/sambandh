@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { adminClient, clientFor, createUser, type TestUser } from '../../tests/helpers/clients';
+import { choosePool, closeScope, openScope, scopeButton, scopeSheet } from './scope';
 import { signInDevice } from './world';
 
 function must<T extends { error: { message: string } | null }>(r: T): T {
@@ -132,7 +133,9 @@ test('org owner: implicit admin on every pool, every action offered', async ({ p
   await tour(page, 'owner', world, {
     contacts: async () => {
       await expect(page.getByTestId('current-role')).toHaveText('owner');
-      await expect(page.getByLabel('Pool')).toContainText('Students · admin (org)');
+      await openScope(page);
+      await expect(scopeSheet(page).getByRole('button', { name: 'Students, admin (org)', exact: true })).toBeVisible();
+      await closeScope(page);
       await expect(addContact(page)).toBeVisible();
     },
     contact: async () => {
@@ -208,7 +211,7 @@ test('pool viewer: reads, adds notes and private reminders; no add, edit, assign
   // An empty pool they only view: say who adds contacts instead of offering it.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/contacts');
-  await page.getByLabel('Pool').selectOption({ label: 'Volunteers · viewer' });
+  await choosePool(page, 'Volunteers, viewer');
   await expect(page.getByTestId('current-role')).toHaveText('viewer');
   await expect(blank(page)).toContainText('No contacts in this pool yet');
   await expect(blank(page)).toContainText('You can view this pool. Its editors and admins add contacts.');
@@ -222,7 +225,9 @@ test('member without a pool role and a user without an org get an explanation, n
   await signInDevice(page, world.users.member);
   await tour(page, 'member', world, {
     contacts: async () => {
-      await expect(page.getByLabel('Pool')).toBeDisabled();
+      await openScope(page);
+      await expect(scopeSheet(page)).toContainText(`You hold no role on a pool in ${world.org}.`);
+      await closeScope(page);
       await expect(addContact(page)).toHaveCount(0);
       await expect(blank(page)).toContainText('You are not in any pool yet');
       await expect(blank(page)).toContainText('An org admin can add you to a pool.');
@@ -242,7 +247,7 @@ test('member without a pool role and a user without an org get an explanation, n
     contacts: async () => {
       await expect(blank(other)).toContainText('No organisation yet');
       await expect(blank(other)).toContainText('An invite arrives by email.');
-      await expect(other.getByLabel('Organisation')).toHaveCount(0);
+      await expect(scopeButton(other)).toHaveCount(0);
     },
     reminders: async () => {
       await expect(blank(other)).toContainText('No organisation yet');

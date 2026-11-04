@@ -44,8 +44,10 @@ export function appUpdateStatusText(status: AppDownloadStatus): string | null {
       return 'Downloading the update…';
     case 'not_allowed':
       return 'Allow Sambandh to install apps in the settings that opened, then try again.';
-    case 'failed':
+    case 'offline':
       return 'The update could not be downloaded. Check your connection and try again.';
+    case 'failed':
+      return 'The update could not be downloaded or installed from here. Try again later, or download it in your browser.';
     case 'available':
       return null;
   }
@@ -64,6 +66,12 @@ export function AppUpdateAction({ app, className }: { app: AppDownload; classNam
         <p role="status" className="text-sm text-neutral-600">
           {status}
         </p>
+      )}
+      {app.status === 'failed' && app.url && (
+        // An address outside the app: Capacitor hands it to the phone's browser.
+        <a className="text-sm underline" href={app.url}>
+          Download Sambandh {app.version} in the browser
+        </a>
       )}
     </>
   );
