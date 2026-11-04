@@ -40,6 +40,7 @@ Current state: **backend is done** (Supabase, T01–T29, all green). Current wor
 
 ## Gate
 `npm run check` (root) must pass before every commit: backend typecheck, lint and tests, plus the `web/` typecheck, lint, tests and stale-types check. Playwright flows run in the gate once they exist (phase C2 onward).
+From the Mac host, `loop/check.sh` runs the gate natively against the local Supabase (starting OrbStack and Supabase if needed), with its own `node_modules` in Docker volumes; `loop/check.sh <command>` runs anything else there. Only the Android build needs the emulated x86-64 C4 image.
 
 ## Style
 Small modules, one concern each; the LocalDb, sync engine, mutation layer and UI stay separate (see `docs/CLIENT-ARCH.md` once it exists). TS strict, no `any` outside generated files. Match surrounding code; no comment noise. Every new screen is mobile-first and keyboard-accessible.
