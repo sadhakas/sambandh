@@ -1,3 +1,5 @@
+> Historical. From 0.4.0 the test suite was cut to essentials at the owner's request and this map is no longer enforced; many tests named below no longer exist.
+
 # Traceability: SPEC requirement to server-side tests
 
 Format: `| id | test file | test or describe titles (substrings, separated by ;) |`.

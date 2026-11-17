@@ -6,7 +6,7 @@ export {
   type DetailField,
   type DetailPool,
 } from './detail';
-export { fieldDateText, initialsOf, lastContactedText, telHref } from './format';
+export { fieldDateText, initialsOf, lastContactedText } from './format';
 export {
   HAS_VALUE,
   listContacts,
@@ -37,7 +37,7 @@ export {
 } from './form';
 export { PHOTO_BUCKET, supabasePhotos, type PhotoTransport } from './photos';
 export { describeEvent, type EventNames } from './events';
-export { memberNames } from './people';
+export { memberNames, personName } from './people';
 export {
   CALL_OUTCOMES,
   entryTimeText,
@@ -71,3 +71,4 @@ export {
   type ArchiveList,
   type ArchiveState,
 } from './archive';
+export { findPhoneOwner, type PhoneOwner } from './phoneOwner';

@@ -7,7 +7,9 @@ import { adminErrorText } from '@/runtime';
 import { useLocalQuery, useScope, useSession } from '@/shell';
 import { InviteFormPanel } from './InviteFormPanel';
 import { InviteLinkBox } from './InviteLinkBox';
-import { Badge, ConfirmBar, OfflineNote, selectClass, shortDate } from './parts';
+import { Badge, OfflineNote, selectClass, shortDate } from './parts';
+import { useDeferredAction } from '../useAction';
+import { usePendingKeys } from '../usePendingKeys';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 const FILTERS: { value: InviteStatus | ''; label: string }[] = [
@@ -102,26 +104,26 @@ const STATUS_STYLE: Record<InviteStatus, string> = {
 };
 
 function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; form: InviteForm; online: boolean; onChanged: () => void }) {
-  const [confirming, setConfirming] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const { busy, run } = useAdminAction();
+  const defer = useDeferredAction();
+  const pending = usePendingKeys();
+  const key = `invite:${invite.id}`;
   const actions = inviteActions(invite);
 
   const resend = async () => {
-    const r = await run('Resending the invite', (api) => api.resendInvite(invite.id), `New link for ${invite.email}. The old link no longer works.`, false);
+    const r = await run('Resending the invite', (api) => api.resendInvite(invite.id), `Invite emailed again to ${invite.email}`, false);
     if (r) {
       setLink(r.value);
       onChanged();
     }
   };
-  const revoke = async () => {
-    const r = await run('Revoking the invite', (api) => api.revokeInvite(invite.id), `The invite for ${invite.email} was revoked.`, false);
-    if (r) {
-      setConfirming(false);
-      setLink(null);
-      onChanged();
-    }
-  };
+  // A revoked link cannot be revived, so the revoke waits for the Undo offer to run out.
+  const revoke = () =>
+    defer(key, `Invite for ${invite.email} revoked`, () =>
+      void run('Revoking the invite', (api) => api.revokeInvite(invite.id), undefined, false).then((r) => r && onChanged()),
+    );
+  if (pending.has(key)) return null;
 
   return (
     <li className="flex flex-col gap-1 p-3" aria-label={`Invite for ${invite.email}`}>
@@ -139,17 +141,7 @@ function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; f
         {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
       </p>
       {link && <InviteLinkBox email={invite.email} token={link} />}
-      {confirming ? (
-        <ConfirmBar
-          question={`Revoke the invite for ${invite.email}?`}
-          detail="The link stops working. You can invite this email again later."
-          confirm="Revoke"
-          busy={busy}
-          onConfirm={() => void revoke()}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        (actions.resend || actions.revoke) && (
+      {(actions.resend || actions.revoke) && (
           <div className="flex flex-wrap gap-2">
             {actions.resend && (
               <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => void resend()}>
@@ -157,13 +149,12 @@ function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; f
               </Button>
             )}
             {actions.revoke && (
-              <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => setConfirming(true)}>
+              <Button size="sm" variant="outline" disabled={!online || busy} onClick={revoke}>
                 Revoke
               </Button>
             )}
           </div>
-        )
-      )}
+        )}
     </li>
   );
 }

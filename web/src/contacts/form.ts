@@ -24,6 +24,8 @@ export interface FormGroup {
 /** What the add and edit form offers in one org (§4.3). */
 export interface FormSchema {
   orgId: string;
+  /** The org's default country, preselected for new phone numbers (§3.8). */
+  country: string | null;
   /** Live custom fields in field order; archived fields are hidden (§4.1). */
   fields: FormField[];
   groups: FormGroup[];
@@ -43,6 +45,8 @@ export interface ChannelDraft {
 
 export interface ContactDraft {
   fullName: string;
+  /** The short line under the name (§3.1). */
+  about: string;
   address: string;
   levelId: string | null;
   /** The first pool of a new contact; unused when editing. */
@@ -55,6 +59,7 @@ export interface ContactDraft {
 }
 
 export async function loadFormSchema(db: LocalDbOps, orgId: string): Promise<FormSchema> {
+  const [org] = await db.query<{ default_country: string | null }>('SELECT default_country FROM orgs WHERE id = ?', [orgId]);
   const [fields, options, groups, members, levels, pools] = await Promise.all([
     db.query<{ id: string; name: string; type: string }>(
       'SELECT id, name, type FROM field_definitions WHERE org_id = ? AND archived = 0 ORDER BY position, name COLLATE NOCASE, id',
@@ -79,6 +84,7 @@ export async function loadFormSchema(db: LocalDbOps, orgId: string): Promise<For
   const live = new Set(fields.map((f) => f.id));
   return {
     orgId,
+    country: org?.default_country ?? null,
     fields: fields.map((f) => ({
       ...f,
       options: options
@@ -97,7 +103,7 @@ export async function loadFormSchema(db: LocalDbOps, orgId: string): Promise<For
 export const newChannel = (): ChannelDraft => ({ key: crypto.randomUUID(), id: null, value: '', label: '' });
 
 export function emptyDraft(poolId: string | null): ContactDraft {
-  return { fullName: '', address: '', levelId: null, poolId, phones: [], emails: [], tags: [], fields: {} };
+  return { fullName: '', about: '', address: '', levelId: null, poolId, phones: [], emails: [], tags: [], fields: {} };
 }
 
 function parse(json: string): FieldValue | null {
@@ -124,11 +130,12 @@ export async function loadContactDraft(db: LocalDbOps, contactId: string): Promi
   const [c] = await db.query<{
     org_id: string;
     full_name: string;
+    about: string;
     address: string;
     level_id: string | null;
     photo_path: string | null;
     archived: number;
-  }>('SELECT org_id, full_name, address, level_id, photo_path, archived FROM contacts WHERE id = ?', [contactId]);
+  }>("SELECT org_id, full_name, coalesce(about, '') AS about, address, level_id, photo_path, archived FROM contacts WHERE id = ?", [contactId]);
   if (!c) return null;
   const channels = (table: 'contact_phones' | 'contact_emails') =>
     db.query<{ id: string; value: string; label: string }>(`SELECT id, value, label FROM ${table} WHERE contact_id = ? ORDER BY position, id`, [
@@ -148,6 +155,7 @@ export async function loadContactDraft(db: LocalDbOps, contactId: string): Promi
     archived: c.archived === 1,
     draft: {
       fullName: c.full_name,
+      about: c.about,
       address: c.address,
       levelId: c.level_id,
       poolId: null,
@@ -212,6 +220,7 @@ export function draftToNewContact(schema: FormSchema, draft: ContactDraft, id: s
     id,
     poolId: draft.poolId,
     fullName: draft.fullName.trim(),
+    about: draft.about.trim(),
     address: draft.address.trim(),
     levelId: draft.levelId,
     phones: filled(draft.phones).map((c) => ({ id: c.key, value: c.value, label: c.label })),
@@ -244,6 +253,7 @@ function channelEdit(before: readonly ChannelDraft[], after: readonly ChannelDra
 export function draftToEdit(schema: FormSchema, before: ContactDraft, after: ContactDraft): ContactEdit {
   const edit: ContactEdit = {};
   if (after.fullName.trim() !== before.fullName) edit.fullName = after.fullName.trim();
+  if (after.about.trim() !== before.about) edit.about = after.about.trim();
   if (after.address.trim() !== before.address) edit.address = after.address.trim();
   if (after.levelId !== before.levelId) edit.levelId = after.levelId;
   const phones = channelEdit(before.phones, after.phones);

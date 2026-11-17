@@ -26,12 +26,6 @@ export function initialsOf(name: string): string {
   return (first + last).toUpperCase();
 }
 
-/** A `tel:` link with only the digits and a leading plus, as dialers expect. */
-export function telHref(phone: string): string {
-  const trimmed = phone.trim();
-  return `tel:${trimmed.startsWith('+') ? '+' : ''}${trimmed.replace(/\D/g, '')}`;
-}
-
 /** A date field (`YYYY-MM-DD`) as the calendar day it names, never shifted by the time zone. */
 export function fieldDateText(value: string, locale?: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);

@@ -63,6 +63,11 @@ export class AccountManager {
     return new SignInFlow(this.opts.createClient(null), (s) => this.adopt(s), this.opts.redirectTo);
   }
 
+  /** A client with no session, for what may be read before signing in (an invite's summary). */
+  anonClient(): SupabaseClient {
+    return this.opts.createClient(null);
+  }
+
   client(id: string): SupabaseClient {
     this.require(id);
     return this.liveFor(id).client;

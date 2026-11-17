@@ -10,7 +10,7 @@ export interface Device {
 }
 
 export interface DueRow {
-  kind: 'due' | 'done';
+  kind: 'due' | 'done' | 'assigned';
   reminder_id: string;
   contact_id: string;
   recipient_id: string;
@@ -33,7 +33,8 @@ export type SendResult = { ok: true } | { ok: false; gone: boolean; status?: num
 export interface Deps {
   now(): Date;
   due(now: Date, limit: number): Promise<DueRow[]>;
-  mark(reminderId: string, kind: 'due' | 'done'): Promise<void>;
+  /** `delivered` false on an assignment makes the database email the assignee instead (SPEC 6.5). */
+  mark(reminderId: string, kind: DueRow['kind'], delivered: boolean): Promise<void>;
   dropSubscription(id: string): Promise<void>;
   /** Web Push (VAPID); absent when the server has no key pair, which skips web devices. */
   sendWeb?(device: Device, message: PushMessage): Promise<SendResult>;
@@ -55,9 +56,9 @@ const GIVE_UP_MS = 24 * 60 * 60 * 1000;
 
 export function messageFor(row: DueRow): PushMessage {
   const url = `/contacts/${row.contact_id}`;
-  return row.kind === 'due'
-    ? { title: row.title, body: 'Reminder due', url, tag: row.reminder_id }
-    : { title: row.title, body: 'Marked done', url, tag: `${row.reminder_id}-done` };
+  if (row.kind === 'due') return { title: row.title, body: 'Reminder due', url, tag: row.reminder_id };
+  if (row.kind === 'assigned') return { title: row.title, body: 'Assigned to you', url, tag: `${row.reminder_id}-assigned` };
+  return { title: row.title, body: 'Marked done', url, tag: `${row.reminder_id}-done` };
 }
 
 /** The sender for a device, or undefined when it cannot be sent to (no keys, no configuration). */
@@ -99,7 +100,7 @@ export async function processDue(deps: Deps, limit = 200): Promise<Summary> {
     }
     const stale = now.getTime() - new Date(row.due_at).getTime() > GIVE_UP_MS;
     if (sent > 0 || retry === 0 || stale) {
-      await deps.mark(row.reminder_id, row.kind);
+      await deps.mark(row.reminder_id, row.kind, sent > 0);
       s.marked += 1;
     }
   }

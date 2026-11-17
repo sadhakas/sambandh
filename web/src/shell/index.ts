@@ -12,6 +12,7 @@ export {
   type Scope,
 } from './context';
 export { ErrorBoundary } from './ErrorBoundary';
+export { NamePrompt } from './NamePrompt';
 export { AppUpdateAction, NotFoundScreen } from './screens';
 export { syncStatus } from './SyncIndicator';
 export { NoOrgState } from './NoOrgState';

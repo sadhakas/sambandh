@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { takeReturn } from '@/auth';
 import { AuthFrame } from './AuthFrame';
 import { NewPasswordForm, linkClass } from './forms';
 import { useSignIn } from './useSignIn';
 
-/** Landing page of the emailed sign-in, confirmation and reset links. */
+/** Landing page of the emailed sign-in links (and of confirmation and reset links sent by older builds). */
 export function AuthCallbackScreen() {
   const navigate = useNavigate();
   const { controller, state } = useSignIn();
@@ -21,7 +22,8 @@ export function AuthCallbackScreen() {
   }, [controller]);
 
   useEffect(() => {
-    if (step.kind === 'done') navigate('/contacts', { replace: true });
+    // Back to where the person was heading when they asked for the link (an invite, usually).
+    if (step.kind === 'done') navigate(takeReturn() ?? '/contacts', { replace: true });
   }, [step, navigate]);
 
   if (step.kind === 'new-password') {

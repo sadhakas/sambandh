@@ -125,7 +125,7 @@ describe('contact mutations', () => {
     ]);
     const phones = await rows('SELECT id, value, label, position, normalised FROM contact_phones WHERE contact_id = ? ORDER BY position', [id]);
     expect(phones).toMatchObject([
-      { id: 'ph-1', value: '+91 98450 12345', label: 'mobile', position: 0, normalised: null },
+      { id: 'ph-1', value: '+91 98450 12345', label: 'mobile', position: 0, normalised: '+919845012345' },
       { value: '080 1234', label: '', position: 1 },
     ]);
     expect(await rows('SELECT tag FROM contact_tags WHERE contact_id = ? ORDER BY tag', [id])).toEqual([{ tag: 'donor' }, { tag: 'vip' }]);
@@ -147,6 +147,7 @@ describe('contact mutations', () => {
           p_emails: [{ id: 'em-1', value: 'Meera@Example.com', label: '' }],
           p_tags: ['vip', 'donor'],
           p_fields: [{ field_id: F_TEXT, value: 'hello' }, { field_id: F_SELECT, value: OPT }, { field_id: F_NUM, value: null }],
+          p_about: '', p_assignee_id: ME,
         },
       },
     ]);
@@ -366,7 +367,7 @@ describe('timeline mutations', () => {
       owner_id: null, due_at: null,
     });
     expect((await outbox()).map((m) => [m.type, m.args])).toEqual([
-      ['log_call', { p_id: r.id, p_contact_id: C_VIEW, p_outcome: 'call_back', p_body: 'Busy', p_occurred_at: NOW.toISOString() }],
+      ['log_call', { p_id: r.id, p_contact_id: C_VIEW, p_outcome: 'call_back', p_body: 'Busy', p_occurred_at: NOW.toISOString(), p_channel: 'phone' }],
       ['create_reminder', {
         p_id: r.reminderId, p_contact_id: C_VIEW, p_title: 'Ring again', p_due_date: '2026-10-12', p_due_time: '09:00:00',
         p_visibility: 'private', p_assignee_id: null, p_timezone: 'Asia/Kolkata',

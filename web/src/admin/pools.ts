@@ -72,13 +72,13 @@ export async function loadPoolAdmin(db: LocalDbOps, poolId: string, userId: stri
   const myOrgRole = await orgRole(db, pool.org_id, userId);
   const [members, orgMembers] = await Promise.all([
     db.query<{ user_id: string; email: string | null; role: PoolRoleChoice; org_role: OrgRoleName | null }>(
-      `SELECT pm.user_id, m.email, pm.role, m.role AS org_role FROM pool_members pm
+      `SELECT pm.user_id, CASE WHEN coalesce(m.full_name, '') <> '' THEN m.full_name || ' (' || m.email || ')' ELSE m.email END AS email, pm.role, m.role AS org_role FROM pool_members pm
        LEFT JOIN org_members m ON m.org_id = ? AND m.user_id = pm.user_id
        WHERE pm.pool_id = ? ORDER BY m.email COLLATE NOCASE, pm.user_id`,
       [pool.org_id, poolId],
     ),
     db.query<{ user_id: string; email: string; role: OrgRoleName }>(
-      `SELECT m.user_id, m.email, m.role FROM org_members m WHERE m.org_id = ?
+      `SELECT m.user_id, CASE WHEN coalesce(m.full_name, '') <> '' THEN m.full_name || ' (' || m.email || ')' ELSE m.email END AS email, m.role FROM org_members m WHERE m.org_id = ?
        ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.email COLLATE NOCASE, m.user_id`,
       [pool.org_id],
     ),

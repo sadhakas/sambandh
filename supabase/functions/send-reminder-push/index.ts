@@ -72,8 +72,12 @@ Deno.serve(async (req) => {
       if (error) throw new Error(error.message);
       return (data ?? []) as DueRow[];
     },
-    async mark(reminderId, kind) {
-      const { error } = await db.rpc('mark_reminder_notified', { p_reminder_id: reminderId, p_kind: kind });
+    async mark(reminderId, kind, delivered) {
+      const { error } = await db.rpc('mark_reminder_notified', {
+        p_reminder_id: reminderId,
+        p_kind: kind,
+        p_delivered: delivered,
+      });
       if (error) throw new Error(error.message);
     },
     async dropSubscription(id) {

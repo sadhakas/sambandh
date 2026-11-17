@@ -6,6 +6,7 @@ import { fail } from './errors';
 import { reminderMutation, type NewReminder } from './reminders';
 
 export type CallOutcome = 'reached' | 'no_answer' | 'call_back';
+export type CallChannel = 'phone' | 'whatsapp';
 
 const OUTCOMES: readonly string[] = ['reached', 'no_answer', 'call_back'];
 
@@ -18,7 +19,9 @@ export interface NewNote {
 
 export interface NewCall {
   id?: string;
-  outcome: CallOutcome;
+  /** Unknown when the call is logged as it starts (§6.3); added later with `editTimelineEntry`. */
+  outcome?: CallOutcome;
+  channel?: CallChannel;
   body?: string;
   occurredAt?: Date;
   /** A follow-up reminder created in the same step (§6.4). */
@@ -39,7 +42,16 @@ function occurredAt(ctx: MutationContext, at: Date | undefined): string {
 }
 
 /** A new entry: author and created time stay null until the server's row arrives (§6.1). */
-const entryRow = (id: string, org: string, contact: string, kind: 'note' | 'call', body: string, at: string, outcome: CallOutcome | null) =>
+const entryRow = (
+  id: string,
+  org: string,
+  contact: string,
+  kind: 'note' | 'call',
+  body: string,
+  at: string,
+  outcome: CallOutcome | null,
+  channel: CallChannel | null = null,
+) =>
   put('timeline_entries', [id], {
     id,
     org_id: org,
@@ -49,6 +61,7 @@ const entryRow = (id: string, org: string, contact: string, kind: 'note' | 'call
     data: {},
     body,
     call_outcome: outcome,
+    call_channel: channel,
     occurred_at: at,
     occurred_at_changed: false,
   });
@@ -69,7 +82,7 @@ export function addNote(ctx: MutationContext, contactId: string, note: NewNote):
   });
 }
 
-/** Logs a call from the post-call prompt (§6.3), optionally with a follow-up reminder (§6.4). */
+/** Logs a call the moment it starts (§6.3), optionally with a follow-up reminder (§6.4). */
 export function logCall(
   ctx: MutationContext,
   contactId: string,
@@ -77,7 +90,8 @@ export function logCall(
 ): Promise<{ id: string; reminderId: string | null }> {
   return mutate(ctx, async (tx) => {
     const a = await activeContact(tx, contactId);
-    if (!OUTCOMES.includes(call.outcome)) fail('invalid_outcome');
+    if (call.outcome !== undefined && !OUTCOMES.includes(call.outcome)) fail('invalid_outcome');
+    const channel = call.channel ?? 'phone';
     const id = call.id ?? crypto.randomUUID();
     const at = occurredAt(ctx, call.occurredAt);
     const body = call.body ?? '';
@@ -85,8 +99,8 @@ export function logCall(
       mutation(
         'log_call',
         { org: a.orgId, contact: contactId },
-        { p_id: id, p_contact_id: contactId, p_outcome: call.outcome, p_body: body, p_occurred_at: at },
-        [entryRow(id, a.orgId, contactId, 'call', body, at, call.outcome)],
+        { p_id: id, p_contact_id: contactId, p_outcome: call.outcome, p_body: body, p_occurred_at: at, p_channel: channel },
+        [entryRow(id, a.orgId, contactId, 'call', body, at, call.outcome ?? null, channel)],
       ),
     ];
     let reminderId: string | null = null;

@@ -58,6 +58,12 @@ Backend is done (PLAN.md T01–T29, TRACE.md). This plan builds the PWA in three
 - [x] C3-09 Settings, accessibility pass, performance pass at 10,000 contacts, Lighthouse PWA check.
 - [x] C3-10 `CLIENT-TRACE.md`: each client-side spec requirement to its test; list what is left for the native Android phase.
 
+## 0.4.0: owner's revision (SPEC v3)
+- [x] Test suite cut to essentials; gate on the dev server only.
+- [x] Backend: about, assignee, phone parts and dedup, instant calls, pool move, profiles, mail and assigned notices (migrations 66 to 73).
+- [x] Client: phone module, local schema v6, mutations, contact screens, call bar, reminders, admin screens, sign-in, invite join, profile.
+- [ ] Owner: Vault secrets for mail (`docs/MAIL.md`), redeploy `send-reminder-push`, device checks in `docs/ANDROID-DEVICE-CHECKS.md` (rows 0.4.0), raise `min_web_version` to 0.4.0 after the release.
+
 ## Phase C4: Android app and GitHub Releases
 Decisions (owner): APK and OTA web bundles are published as GitHub Releases. App id `app.sambandh` (permanent identity; do not change). Push sending uses the existing Edge Function, extended for FCM. The sandbox for this phase is `loop/Dockerfile.c4` (JDK 21, Android SDK 35 and build-tools 35.0.0 already installed, x86-64 under emulation; Gradle cache persists in a volume). There is no emulator or device: tasks are done when the app builds and its unit tests pass; the owner checks real-device behaviour with the debug APK. Native plugin behaviour that cannot run in the sandbox is tested against a fake of the plugin interface, and each task states what remains for a device check in `docs/ANDROID-DEVICE-CHECKS.md` (create it in C4-01 and append to it).
 - [x] C4-01 Scaffold Capacitor around the existing `web/` build (app id `app.sambandh`, name Sambandh), `android/` project committed (no secrets, no local.properties), a `native` build mode that reads `VITE_SUPABASE_URL` and keys at build time, debug builds allow cleartext to a LAN Supabase for local testing, `x-native-version` plumbing stub. Root `npm run check` stays green; add `npm run android:debug` that produces a debug APK in the container. Done when the debug APK builds and the checks pass. Create `docs/ANDROID-DEVICE-CHECKS.md`.

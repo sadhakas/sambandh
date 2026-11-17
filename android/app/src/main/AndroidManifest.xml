@@ -50,6 +50,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- A short tick on taps that did something (navigator.vibrate in the web view). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- SPEC §5.1: asked for at import only, never on start. §5.2 reads it once it is granted. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- SPEC §8.5: the optional app lock's biometric unlock; no runtime prompt, the system asks. -->

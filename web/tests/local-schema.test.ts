@@ -303,8 +303,11 @@ describe('v003: server-written columns are nullable locally', () => {
     await driver.destroy(name);
     const old = await driver.open(name);
     await migrate(old, LOCAL_MIGRATIONS.slice(0, 2));
+    // The v2 tables have none of the columns later versions added.
+    const added = ['about', 'assignee_id', 'country_code', 'national_number', 'call_channel'];
     const putOld = async (t: string, row: ServerRow) => {
-      const s = upsertStatement(table(t), row);
+      const spec = table(t);
+      const s = upsertStatement({ ...spec, columns: spec.columns.filter((c) => !added.includes(c)) }, row);
       await old.run(s.sql, s.params);
     };
     await putOld('contacts', contact('c1', 'Asha Rao'));

@@ -5,7 +5,7 @@ import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import type { LocalDb } from '@/db/local';
 import { useLocalQuery, useSession } from '@/shell';
-import { Badge, ConfirmBar, Field, OfflineNote, fieldClass } from './parts';
+import { Badge, Field, OfflineNote, fieldClass } from './parts';
 import { RenameForm } from './RenameForm';
 import { useAdminAction, useOnline } from './useAdminAction';
 
@@ -47,18 +47,17 @@ export function FieldScreen() {
 }
 
 function FieldSettings({ field, online }: { field: FieldEntry; online: boolean }) {
-  const [confirming, setConfirming] = useState(false);
   const { busy, run } = useAdminAction();
   const rename = async (name: string) =>
     !!(await run('Renaming the field', (api) => api.renameField(field.id, name), `Field renamed to ${name.trim()}.`));
-  const archive = async () => {
-    const ok = await run(
+  const archive = () =>
+    run(
       field.archived ? 'Restoring the field' : 'Archiving the field',
       (api) => api.setFieldArchived(field.id, !field.archived),
-      field.archived ? `${field.name} restored.` : `${field.name} archived.`,
+      field.archived ? `${field.name} restored` : `${field.name} archived`,
+      true,
+      (api) => api.setFieldArchived(field.id, field.archived),
     );
-    if (ok) setConfirming(false);
-  };
   return (
     <section aria-labelledby="field-settings-title" className="flex flex-col gap-3 rounded-md border border-border p-3">
       <h3 id="field-settings-title" className="text-sm font-semibold">
@@ -66,26 +65,14 @@ function FieldSettings({ field, online }: { field: FieldEntry; online: boolean }
       </h3>
       <RenameForm label="Field name" value={field.name} online={online} busy={busy} onSave={rename} />
       <p className="text-sm text-neutral-600">The type ({fieldTypeLabel(field.type)}) is fixed once a field exists.</p>
-      {confirming ? (
-        <ConfirmBar
-          question={field.archived ? `Restore ${field.name}?` : `Archive ${field.name}?`}
-          detail={
-            field.archived
-              ? 'It shows on forms and contact details again, with the values contacts already have.'
-              : 'Fields cannot be deleted. An archived field is hidden from forms, filters and contact details; the values contacts have are kept.'
-          }
-          confirm={field.archived ? 'Restore' : 'Archive'}
-          busy={busy}
-          onConfirm={() => void archive()}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <div>
-          <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => setConfirming(true)}>
-            {field.archived ? 'Restore field' : 'Archive field'}
-          </Button>
-        </div>
-      )}
+      <div>
+        <p className="mb-2 text-sm text-neutral-600">
+          Fields cannot be deleted. Archiving hides a field from forms, filters and contact details; the values contacts have are kept.
+        </p>
+        <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => void archive()}>
+          {field.archived ? 'Restore field' : 'Archive field'}
+        </Button>
+      </div>
     </section>
   );
 }

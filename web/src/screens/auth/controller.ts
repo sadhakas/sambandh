@@ -1,4 +1,4 @@
-import { INVITE_NOTICE, type Account, type SignInFlow } from '@/auth';
+import { AuthFlowError, INVITE_NOTICE, type Account, type SignInFlow } from '@/auth';
 import { authErrorText, MIN_PASSWORD, PASSWORD_TOO_SHORT, type AuthErrorContext } from './messages';
 
 export type SignInPort = Pick<
@@ -151,8 +151,14 @@ export class SignInController {
     const address = email.trim();
     if (!address) return this.fail('Enter your email address.');
     return this.run('code', async () => {
-      // The answer is never shown: every request ends in the same notice (§1.1).
-      await send(address).catch(() => undefined);
+      // Whether the email is invited is never shown: every request that reached the server ends in
+      // the same notice (§1.1). No connection and too many tries are said, so nobody waits for mail
+      // that was never sent.
+      try {
+        await send(address);
+      } catch (error) {
+        if (error instanceof AuthFlowError && (error.code === 'offline' || error.code === 'rate_limited')) throw error;
+      }
       this.set({ step: { kind: 'code', method, email: address }, notice: INVITE_NOTICE });
     });
   }

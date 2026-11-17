@@ -431,6 +431,8 @@ export interface paths {
           created_by?: parameters["rowFilter.contacts.created_by"];
           created_at?: parameters["rowFilter.contacts.created_at"];
           updated_at?: parameters["rowFilter.contacts.updated_at"];
+          about?: parameters["rowFilter.contacts.about"];
+          assignee_id?: parameters["rowFilter.contacts.assignee_id"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -494,6 +496,8 @@ export interface paths {
           created_by?: parameters["rowFilter.contacts.created_by"];
           created_at?: parameters["rowFilter.contacts.created_at"];
           updated_at?: parameters["rowFilter.contacts.updated_at"];
+          about?: parameters["rowFilter.contacts.about"];
+          assignee_id?: parameters["rowFilter.contacts.assignee_id"];
         };
         header: {
           /** Preference */
@@ -521,6 +525,8 @@ export interface paths {
           created_by?: parameters["rowFilter.contacts.created_by"];
           created_at?: parameters["rowFilter.contacts.created_at"];
           updated_at?: parameters["rowFilter.contacts.updated_at"];
+          about?: parameters["rowFilter.contacts.about"];
+          assignee_id?: parameters["rowFilter.contacts.assignee_id"];
         };
         body: {
           /** contacts */
@@ -854,6 +860,7 @@ export interface paths {
           user_id?: parameters["rowFilter.former_members.user_id"];
           email?: parameters["rowFilter.former_members.email"];
           removed_at?: parameters["rowFilter.former_members.removed_at"];
+          full_name?: parameters["rowFilter.former_members.full_name"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -908,6 +915,7 @@ export interface paths {
           user_id?: parameters["rowFilter.former_members.user_id"];
           email?: parameters["rowFilter.former_members.email"];
           removed_at?: parameters["rowFilter.former_members.removed_at"];
+          full_name?: parameters["rowFilter.former_members.full_name"];
         };
         header: {
           /** Preference */
@@ -926,10 +934,104 @@ export interface paths {
           user_id?: parameters["rowFilter.former_members.user_id"];
           email?: parameters["rowFilter.former_members.email"];
           removed_at?: parameters["rowFilter.former_members.removed_at"];
+          full_name?: parameters["rowFilter.former_members.full_name"];
         };
         body: {
           /** former_members */
           former_members?: definitions["former_members"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferReturn"];
+        };
+      };
+      responses: {
+        /** No Content */
+        204: never;
+      };
+    };
+  };
+  "/profiles": {
+    get: {
+      parameters: {
+        query: {
+          user_id?: parameters["rowFilter.profiles.user_id"];
+          full_name?: parameters["rowFilter.profiles.full_name"];
+          updated_at?: parameters["rowFilter.profiles.updated_at"];
+          /** Filtering Columns */
+          select?: parameters["select"];
+          /** Ordering */
+          order?: parameters["order"];
+          /** Limiting and Pagination */
+          offset?: parameters["offset"];
+          /** Limiting and Pagination */
+          limit?: parameters["limit"];
+        };
+        header: {
+          /** Limiting and Pagination */
+          Range?: parameters["range"];
+          /** Limiting and Pagination */
+          "Range-Unit"?: parameters["rangeUnit"];
+          /** Preference */
+          Prefer?: parameters["preferCount"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: {
+          schema: definitions["profiles"][];
+        };
+        /** Partial Content */
+        206: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          /** profiles */
+          profiles?: definitions["profiles"];
+        };
+        query: {
+          /** Filtering Columns */
+          select?: parameters["select"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferPost"];
+        };
+      };
+      responses: {
+        /** Created */
+        201: unknown;
+      };
+    };
+    delete: {
+      parameters: {
+        query: {
+          user_id?: parameters["rowFilter.profiles.user_id"];
+          full_name?: parameters["rowFilter.profiles.full_name"];
+          updated_at?: parameters["rowFilter.profiles.updated_at"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferReturn"];
+        };
+      };
+      responses: {
+        /** No Content */
+        204: never;
+      };
+    };
+    patch: {
+      parameters: {
+        query: {
+          user_id?: parameters["rowFilter.profiles.user_id"];
+          full_name?: parameters["rowFilter.profiles.full_name"];
+          updated_at?: parameters["rowFilter.profiles.updated_at"];
+        };
+        body: {
+          /** profiles */
+          profiles?: definitions["profiles"];
         };
         header: {
           /** Preference */
@@ -2400,6 +2502,126 @@ export interface paths {
       };
     };
   };
+  "/mail_outbox": {
+    get: {
+      parameters: {
+        query: {
+          id?: parameters["rowFilter.mail_outbox.id"];
+          kind?: parameters["rowFilter.mail_outbox.kind"];
+          to_email?: parameters["rowFilter.mail_outbox.to_email"];
+          subject?: parameters["rowFilter.mail_outbox.subject"];
+          html?: parameters["rowFilter.mail_outbox.html"];
+          body?: parameters["rowFilter.mail_outbox.body"];
+          created_at?: parameters["rowFilter.mail_outbox.created_at"];
+          request_id?: parameters["rowFilter.mail_outbox.request_id"];
+          requested_at?: parameters["rowFilter.mail_outbox.requested_at"];
+          sent_at?: parameters["rowFilter.mail_outbox.sent_at"];
+          tries?: parameters["rowFilter.mail_outbox.tries"];
+          last_error?: parameters["rowFilter.mail_outbox.last_error"];
+          /** Filtering Columns */
+          select?: parameters["select"];
+          /** Ordering */
+          order?: parameters["order"];
+          /** Limiting and Pagination */
+          offset?: parameters["offset"];
+          /** Limiting and Pagination */
+          limit?: parameters["limit"];
+        };
+        header: {
+          /** Limiting and Pagination */
+          Range?: parameters["range"];
+          /** Limiting and Pagination */
+          "Range-Unit"?: parameters["rangeUnit"];
+          /** Preference */
+          Prefer?: parameters["preferCount"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: {
+          schema: definitions["mail_outbox"][];
+        };
+        /** Partial Content */
+        206: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          /** mail_outbox */
+          mail_outbox?: definitions["mail_outbox"];
+        };
+        query: {
+          /** Filtering Columns */
+          select?: parameters["select"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferPost"];
+        };
+      };
+      responses: {
+        /** Created */
+        201: unknown;
+      };
+    };
+    delete: {
+      parameters: {
+        query: {
+          id?: parameters["rowFilter.mail_outbox.id"];
+          kind?: parameters["rowFilter.mail_outbox.kind"];
+          to_email?: parameters["rowFilter.mail_outbox.to_email"];
+          subject?: parameters["rowFilter.mail_outbox.subject"];
+          html?: parameters["rowFilter.mail_outbox.html"];
+          body?: parameters["rowFilter.mail_outbox.body"];
+          created_at?: parameters["rowFilter.mail_outbox.created_at"];
+          request_id?: parameters["rowFilter.mail_outbox.request_id"];
+          requested_at?: parameters["rowFilter.mail_outbox.requested_at"];
+          sent_at?: parameters["rowFilter.mail_outbox.sent_at"];
+          tries?: parameters["rowFilter.mail_outbox.tries"];
+          last_error?: parameters["rowFilter.mail_outbox.last_error"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferReturn"];
+        };
+      };
+      responses: {
+        /** No Content */
+        204: never;
+      };
+    };
+    patch: {
+      parameters: {
+        query: {
+          id?: parameters["rowFilter.mail_outbox.id"];
+          kind?: parameters["rowFilter.mail_outbox.kind"];
+          to_email?: parameters["rowFilter.mail_outbox.to_email"];
+          subject?: parameters["rowFilter.mail_outbox.subject"];
+          html?: parameters["rowFilter.mail_outbox.html"];
+          body?: parameters["rowFilter.mail_outbox.body"];
+          created_at?: parameters["rowFilter.mail_outbox.created_at"];
+          request_id?: parameters["rowFilter.mail_outbox.request_id"];
+          requested_at?: parameters["rowFilter.mail_outbox.requested_at"];
+          sent_at?: parameters["rowFilter.mail_outbox.sent_at"];
+          tries?: parameters["rowFilter.mail_outbox.tries"];
+          last_error?: parameters["rowFilter.mail_outbox.last_error"];
+        };
+        body: {
+          /** mail_outbox */
+          mail_outbox?: definitions["mail_outbox"];
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferReturn"];
+        };
+      };
+      responses: {
+        /** No Content */
+        204: never;
+      };
+    };
+  };
   "/contact_field_values": {
     get: {
       parameters: {
@@ -2708,6 +2930,7 @@ export interface paths {
           deleted_at?: parameters["rowFilter.timeline_entries.deleted_at"];
           deleted_by?: parameters["rowFilter.timeline_entries.deleted_by"];
           bulk_operation_id?: parameters["rowFilter.timeline_entries.bulk_operation_id"];
+          call_channel?: parameters["rowFilter.timeline_entries.call_channel"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -2774,6 +2997,7 @@ export interface paths {
           deleted_at?: parameters["rowFilter.timeline_entries.deleted_at"];
           deleted_by?: parameters["rowFilter.timeline_entries.deleted_by"];
           bulk_operation_id?: parameters["rowFilter.timeline_entries.bulk_operation_id"];
+          call_channel?: parameters["rowFilter.timeline_entries.call_channel"];
         };
         header: {
           /** Preference */
@@ -2804,6 +3028,7 @@ export interface paths {
           deleted_at?: parameters["rowFilter.timeline_entries.deleted_at"];
           deleted_by?: parameters["rowFilter.timeline_entries.deleted_by"];
           bulk_operation_id?: parameters["rowFilter.timeline_entries.bulk_operation_id"];
+          call_channel?: parameters["rowFilter.timeline_entries.call_channel"];
         };
         body: {
           /** timeline_entries */
@@ -2831,6 +3056,8 @@ export interface paths {
           label?: parameters["rowFilter.contact_phones.label"];
           position?: parameters["rowFilter.contact_phones.position"];
           normalised?: parameters["rowFilter.contact_phones.normalised"];
+          country_code?: parameters["rowFilter.contact_phones.country_code"];
+          national_number?: parameters["rowFilter.contact_phones.national_number"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -2888,6 +3115,8 @@ export interface paths {
           label?: parameters["rowFilter.contact_phones.label"];
           position?: parameters["rowFilter.contact_phones.position"];
           normalised?: parameters["rowFilter.contact_phones.normalised"];
+          country_code?: parameters["rowFilter.contact_phones.country_code"];
+          national_number?: parameters["rowFilter.contact_phones.national_number"];
         };
         header: {
           /** Preference */
@@ -2909,6 +3138,8 @@ export interface paths {
           label?: parameters["rowFilter.contact_phones.label"];
           position?: parameters["rowFilter.contact_phones.position"];
           normalised?: parameters["rowFilter.contact_phones.normalised"];
+          country_code?: parameters["rowFilter.contact_phones.country_code"];
+          national_number?: parameters["rowFilter.contact_phones.national_number"];
         };
         body: {
           /** contact_phones */
@@ -3037,6 +3268,9 @@ export interface paths {
           iso?: parameters["rowFilter.country_calling_codes.iso"];
           calling_code?: parameters["rowFilter.country_calling_codes.calling_code"];
           trunk_prefix?: parameters["rowFilter.country_calling_codes.trunk_prefix"];
+          name?: parameters["rowFilter.country_calling_codes.name"];
+          min_length?: parameters["rowFilter.country_calling_codes.min_length"];
+          max_length?: parameters["rowFilter.country_calling_codes.max_length"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -3090,6 +3324,9 @@ export interface paths {
           iso?: parameters["rowFilter.country_calling_codes.iso"];
           calling_code?: parameters["rowFilter.country_calling_codes.calling_code"];
           trunk_prefix?: parameters["rowFilter.country_calling_codes.trunk_prefix"];
+          name?: parameters["rowFilter.country_calling_codes.name"];
+          min_length?: parameters["rowFilter.country_calling_codes.min_length"];
+          max_length?: parameters["rowFilter.country_calling_codes.max_length"];
         };
         header: {
           /** Preference */
@@ -3107,6 +3344,9 @@ export interface paths {
           iso?: parameters["rowFilter.country_calling_codes.iso"];
           calling_code?: parameters["rowFilter.country_calling_codes.calling_code"];
           trunk_prefix?: parameters["rowFilter.country_calling_codes.trunk_prefix"];
+          name?: parameters["rowFilter.country_calling_codes.name"];
+          min_length?: parameters["rowFilter.country_calling_codes.min_length"];
+          max_length?: parameters["rowFilter.country_calling_codes.max_length"];
         };
         body: {
           /** country_calling_codes */
@@ -3420,6 +3660,7 @@ export interface paths {
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
           email?: parameters["rowFilter.org_members.email"];
+          full_name?: parameters["rowFilter.org_members.full_name"];
           /** Filtering Columns */
           select?: parameters["select"];
           /** Ordering */
@@ -3475,6 +3716,7 @@ export interface paths {
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
           email?: parameters["rowFilter.org_members.email"];
+          full_name?: parameters["rowFilter.org_members.full_name"];
         };
         header: {
           /** Preference */
@@ -3494,6 +3736,7 @@ export interface paths {
           role?: parameters["rowFilter.org_members.role"];
           created_at?: parameters["rowFilter.org_members.created_at"];
           email?: parameters["rowFilter.org_members.email"];
+          full_name?: parameters["rowFilter.org_members.full_name"];
         };
         body: {
           /** org_members */
@@ -3517,6 +3760,8 @@ export interface paths {
           args: {
             /** Format: text */
             p_body?: string;
+            /** Format: text */
+            p_channel?: string;
             /** Format: uuid */
             p_contact_id: string;
             /** Format: uuid */
@@ -3524,7 +3769,7 @@ export interface paths {
             /** Format: timestamp with time zone */
             p_occurred_at?: string;
             /** Format: call_outcome */
-            p_outcome: string;
+            p_outcome?: string;
           };
         };
         header: {
@@ -3806,6 +4051,8 @@ export interface paths {
         body: {
           args: {
             /** Format: text */
+            p_about?: string;
+            /** Format: text */
             p_address?: string;
             /** Format: uuid */
             p_contact_id: string;
@@ -4038,6 +4285,26 @@ export interface paths {
       };
     };
   };
+  "/rpc/mail_send": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: int64 */
+            p_id: number;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/contact_apply_field": {
     post: {
       parameters: {
@@ -4077,6 +4344,28 @@ export interface paths {
             p_id: string;
             /** Format: text */
             p_label: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/set_contact_assignee": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid */
+            p_assignee_id: string;
+            /** Format: uuid */
+            p_contact_id: string;
           };
         };
         header: {
@@ -4139,6 +4428,30 @@ export interface paths {
           args: {
             /** Format: text */
             p_value: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/contact_assert_phones_free": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid */
+            p_contact_id: string;
+            /** Format: uuid */
+            p_org_id: string;
+            /** Format: text[] */
+            p_values: string[];
           };
         };
         header: {
@@ -4273,6 +4586,37 @@ export interface paths {
           args: {
             /** Format: uuid */
             p_contact_id: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/vault_secret": {
+    get: {
+      parameters: {
+        query: {
+          p_name: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_name: string;
           };
         };
         header: {
@@ -4513,6 +4857,37 @@ export interface paths {
           args: {
             /** Format: text */
             p_name: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/html_escape": {
+    get: {
+      parameters: {
+        query: {
+          p_value: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_value: string;
           };
         };
         header: {
@@ -4795,6 +5170,8 @@ export interface paths {
       parameters: {
         body: {
           args: {
+            /** Format: boolean */
+            p_delivered?: boolean;
             /** Format: reminder_notification_kind */
             p_kind: string;
             /** Format: uuid */
@@ -4819,6 +5196,34 @@ export interface paths {
           args: {
             /** Format: uuid */
             p_id: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/invite_create_quiet": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_email: string;
+            /** Format: uuid */
+            p_id: string;
+            /** Format: uuid */
+            p_org_id: string;
+            /** Format: jsonb */
+            p_pool_roles: unknown;
+            /** Format: org_role */
+            p_role: string;
           };
         };
         header: {
@@ -4869,6 +5274,34 @@ export interface paths {
             p_label?: string;
             /** Format: text */
             p_value: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/mail_enqueue": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_body: string;
+            /** Format: text */
+            p_html: string;
+            /** Format: text */
+            p_kind: string;
+            /** Format: text */
+            p_subject: string;
+            /** Format: text */
+            p_to: string;
           };
         };
         header: {
@@ -5190,6 +5623,28 @@ export interface paths {
       };
     };
   };
+  "/rpc/invite_mail": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid */
+            p_invite_id: string;
+            /** Format: text */
+            p_token: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/reassign_reminders_on_removal": {
     post: {
       parameters: {
@@ -5313,6 +5768,57 @@ export interface paths {
       };
     };
   };
+  "/rpc/resend_invite_quiet": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid */
+            p_invite_id: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/user_display_name": {
+    get: {
+      parameters: {
+        query: {
+          p_user_id: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid */
+            p_user_id: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/set_app_config": {
     post: {
       parameters: {
@@ -5385,6 +5891,46 @@ export interface paths {
       };
     };
   };
+  "/rpc/mail_layout": {
+    get: {
+      parameters: {
+        query: {
+          p_heading: string;
+          p_lines: string;
+          p_button: string;
+          p_link: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_button: string;
+            /** Format: text */
+            p_heading: string;
+            /** Format: text[] */
+            p_lines: string[];
+            /** Format: text */
+            p_link: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/can_read_contact": {
     get: {
       parameters: {
@@ -5434,6 +5980,26 @@ export interface paths {
           args: {
             /** Format: text */
             p_entity: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/set_my_profile": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_full_name: string;
           };
         };
         header: {
@@ -5546,6 +6112,40 @@ export interface paths {
       };
     };
   };
+  "/rpc/phone_parts": {
+    get: {
+      parameters: {
+        query: {
+          p_value: string;
+          p_country: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_country: string;
+            /** Format: text */
+            p_value: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/timeline_add_entry": {
     post: {
       parameters: {
@@ -5553,6 +6153,8 @@ export interface paths {
           args: {
             /** Format: text */
             p_body: string;
+            /** Format: text */
+            p_channel?: string;
             /** Format: uuid */
             p_contact_id: string;
             /** Format: uuid */
@@ -5614,6 +6216,23 @@ export interface paths {
         200: unknown;
       };
     };
+    post: {
+      parameters: {
+        body: {
+          args: { [key: string]: unknown };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
+  "/rpc/drain_mail_outbox": {
     post: {
       parameters: {
         body: {
@@ -5987,6 +6606,30 @@ export interface paths {
       };
     };
   };
+  "/rpc/move_contacts": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: uuid[] */
+            p_contact_ids: string[];
+            /** Format: uuid */
+            p_from_pool: string;
+            /** Format: uuid */
+            p_to_pool: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/update_field": {
     post: {
       parameters: {
@@ -6040,13 +6683,48 @@ export interface paths {
       };
     };
   };
+  "/rpc/peek_invite": {
+    get: {
+      parameters: {
+        query: {
+          p_token: string;
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: text */
+            p_token: string;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/create_contact": {
     post: {
       parameters: {
         body: {
           args: {
             /** Format: text */
+            p_about?: string;
+            /** Format: text */
             p_address?: string;
+            /** Format: uuid */
+            p_assignee_id?: string;
             /** Format: jsonb */
             p_emails?: unknown;
             /** Format: jsonb */
@@ -6561,6 +7239,26 @@ export interface paths {
       };
     };
   };
+  "/rpc/reminder_assigned_mail": {
+    post: {
+      parameters: {
+        body: {
+          args: {
+            /** Format: int64 */
+            p_notification_id: number;
+          };
+        };
+        header: {
+          /** Preference */
+          Prefer?: parameters["preferParams"];
+        };
+      };
+      responses: {
+        /** OK */
+        200: unknown;
+      };
+    };
+  };
   "/rpc/clear_match_mark": {
     post: {
       parameters: {
@@ -6813,6 +7511,13 @@ export interface definitions {
      * @default now()
      */
     updated_at: string;
+    /**
+     * Format: text
+     * @default
+     */
+    about: string;
+    /** Format: uuid */
+    assignee_id?: string;
   };
   invite_sends: {
     /**
@@ -6922,6 +7627,26 @@ export interface definitions {
      * @default now()
      */
     removed_at: string;
+    /**
+     * Format: text
+     * @default
+     */
+    full_name: string;
+  };
+  profiles: {
+    /**
+     * Format: uuid
+     * @description Note:
+     * This is a Primary Key.<pk/>
+     */
+    user_id: string;
+    /** Format: text */
+    full_name: string;
+    /**
+     * Format: timestamp with time zone
+     * @default now()
+     */
+    updated_at: string;
   };
   contact_emails: {
     /**
@@ -7051,7 +7776,7 @@ export interface definitions {
      * Format: public.reminder_notification_kind
      * @enum {string}
      */
-    kind: "due" | "done";
+    kind: "due" | "done" | "assigned";
     /** Format: uuid */
     recipient_id?: string;
     /**
@@ -7340,6 +8065,42 @@ export interface definitions {
     /** Format: timestamp with time zone */
     due_at: string;
   };
+  mail_outbox: {
+    /**
+     * Format: int64
+     * @description Note:
+     * This is a Primary Key.<pk/>
+     */
+    id: number;
+    /** Format: text */
+    kind: string;
+    /** Format: text */
+    to_email: string;
+    /** Format: text */
+    subject: string;
+    /** Format: text */
+    html?: string;
+    /** Format: text */
+    body?: string;
+    /**
+     * Format: timestamp with time zone
+     * @default now()
+     */
+    created_at: string;
+    /** Format: int64 */
+    request_id?: number;
+    /** Format: timestamp with time zone */
+    requested_at?: string;
+    /** Format: timestamp with time zone */
+    sent_at?: string;
+    /**
+     * Format: int32
+     * @default 0
+     */
+    tries: number;
+    /** Format: text */
+    last_error?: string;
+  };
   contact_field_values: {
     /**
      * Format: uuid
@@ -7451,6 +8212,8 @@ export interface definitions {
     deleted_by?: string;
     /** Format: uuid */
     bulk_operation_id?: string;
+    /** Format: text */
+    call_channel?: string;
   };
   contact_phones: {
     /**
@@ -7478,6 +8241,10 @@ export interface definitions {
     position: number;
     /** Format: text */
     normalised?: string;
+    /** Format: text */
+    country_code?: string;
+    /** Format: text */
+    national_number?: string;
   };
   pools: {
     /**
@@ -7527,6 +8294,21 @@ export interface definitions {
     calling_code: string;
     /** Format: text */
     trunk_prefix?: string;
+    /**
+     * Format: text
+     * @default
+     */
+    name: string;
+    /**
+     * Format: int32
+     * @default 4
+     */
+    min_length: number;
+    /**
+     * Format: int32
+     * @default 15
+     */
+    max_length: number;
   };
   bulk_operations: {
     /**
@@ -7614,6 +8396,11 @@ export interface definitions {
      * @default
      */
     email: string;
+    /**
+     * Format: text
+     * @default
+     */
+    full_name: string;
   };
 }
 
@@ -7701,6 +8488,8 @@ export interface parameters {
   "rowFilter.contacts.created_by": string;
   "rowFilter.contacts.created_at": string;
   "rowFilter.contacts.updated_at": string;
+  "rowFilter.contacts.about": string;
+  "rowFilter.contacts.assignee_id": string;
   /** @description invite_sends */
   "body.invite_sends": definitions["invite_sends"];
   "rowFilter.invite_sends.id": string;
@@ -7732,6 +8521,12 @@ export interface parameters {
   "rowFilter.former_members.user_id": string;
   "rowFilter.former_members.email": string;
   "rowFilter.former_members.removed_at": string;
+  "rowFilter.former_members.full_name": string;
+  /** @description profiles */
+  "body.profiles": definitions["profiles"];
+  "rowFilter.profiles.user_id": string;
+  "rowFilter.profiles.full_name": string;
+  "rowFilter.profiles.updated_at": string;
   /** @description contact_emails */
   "body.contact_emails": definitions["contact_emails"];
   "rowFilter.contact_emails.id": string;
@@ -7854,6 +8649,20 @@ export interface parameters {
   "rowFilter.reminders.created_at": string;
   "rowFilter.reminders.timezone": string;
   "rowFilter.reminders.due_at": string;
+  /** @description mail_outbox */
+  "body.mail_outbox": definitions["mail_outbox"];
+  "rowFilter.mail_outbox.id": string;
+  "rowFilter.mail_outbox.kind": string;
+  "rowFilter.mail_outbox.to_email": string;
+  "rowFilter.mail_outbox.subject": string;
+  "rowFilter.mail_outbox.html": string;
+  "rowFilter.mail_outbox.body": string;
+  "rowFilter.mail_outbox.created_at": string;
+  "rowFilter.mail_outbox.request_id": string;
+  "rowFilter.mail_outbox.requested_at": string;
+  "rowFilter.mail_outbox.sent_at": string;
+  "rowFilter.mail_outbox.tries": string;
+  "rowFilter.mail_outbox.last_error": string;
   /** @description contact_field_values */
   "body.contact_field_values": definitions["contact_field_values"];
   "rowFilter.contact_field_values.contact_id": string;
@@ -7890,6 +8699,7 @@ export interface parameters {
   "rowFilter.timeline_entries.deleted_at": string;
   "rowFilter.timeline_entries.deleted_by": string;
   "rowFilter.timeline_entries.bulk_operation_id": string;
+  "rowFilter.timeline_entries.call_channel": string;
   /** @description contact_phones */
   "body.contact_phones": definitions["contact_phones"];
   "rowFilter.contact_phones.id": string;
@@ -7899,6 +8709,8 @@ export interface parameters {
   "rowFilter.contact_phones.label": string;
   "rowFilter.contact_phones.position": string;
   "rowFilter.contact_phones.normalised": string;
+  "rowFilter.contact_phones.country_code": string;
+  "rowFilter.contact_phones.national_number": string;
   /** @description pools */
   "body.pools": definitions["pools"];
   "rowFilter.pools.id": string;
@@ -7913,6 +8725,9 @@ export interface parameters {
   "rowFilter.country_calling_codes.iso": string;
   "rowFilter.country_calling_codes.calling_code": string;
   "rowFilter.country_calling_codes.trunk_prefix": string;
+  "rowFilter.country_calling_codes.name": string;
+  "rowFilter.country_calling_codes.min_length": string;
+  "rowFilter.country_calling_codes.max_length": string;
   /** @description bulk_operations */
   "body.bulk_operations": definitions["bulk_operations"];
   "rowFilter.bulk_operations.id": string;
@@ -7938,6 +8753,7 @@ export interface parameters {
   "rowFilter.org_members.role": string;
   "rowFilter.org_members.created_at": string;
   "rowFilter.org_members.email": string;
+  "rowFilter.org_members.full_name": string;
 }
 
 export interface operations {}

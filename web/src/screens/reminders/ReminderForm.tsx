@@ -1,5 +1,7 @@
 import { useCallback, useId, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { DayChips } from '@/components/DayChips';
+import { dayFromToday } from '@/lib/dates';
 import type { LocalDb } from '@/db/local';
 import { createReminder, deviceTimeZone } from '@/mutations';
 import { assigneeChoices } from '@/reminders';
@@ -24,7 +26,7 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
   );
   const { data: choices } = useLocalQuery(query);
   const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(() => dayFromToday(1));
   const [dueTime, setDueTime] = useState('');
   const [shared, setShared] = useState(false);
   const [assignee, setAssignee] = useState('');
@@ -33,15 +35,18 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const ok = await run('create_reminder', (ctx) =>
-      createReminder(ctx, {
-        contactId,
-        title,
-        dueDate,
-        dueTime: dueTime || null,
-        visibility: canShare && shared ? 'shared' : 'private',
-        assigneeId: (canShare && assignee) || null,
-      }),
+    const ok = await run(
+      'create_reminder',
+      (ctx) =>
+        createReminder(ctx, {
+          contactId,
+          title,
+          dueDate,
+          dueTime: dueTime || null,
+          visibility: canShare && shared ? 'shared' : 'private',
+          assigneeId: (canShare && assignee) || null,
+        }),
+      'Reminder added',
     );
     if (ok) onDone();
   };
@@ -62,6 +67,7 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
           autoFocus
         />
       </div>
+      <DayChips label="Due" value={dueDate} onChange={setDueDate} />
       <div className="flex flex-wrap gap-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-date`} className="text-sm font-medium">
@@ -112,7 +118,7 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={busy || !title.trim() || !dueDate}>
+        <Button type="submit" size="sm" loading={busy} disabled={!title.trim() || !dueDate}>
           Add reminder
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onDone}>

@@ -13,6 +13,15 @@ Only transient failures are retried next minute. Each platform is independent: w
 set, app devices are skipped; with only a service account, browsers are skipped; with neither, the
 function answers 503 and sends nothing.
 
+## Assignment notices (SPEC v3 §6.5)
+
+Giving a reminder to someone else queues an `assigned` notification for them (trigger
+`reminders_queue_assigned_notification`). With no registered device it is mailed at once. Otherwise
+the sender pushes "Assigned to you" and calls `mark_reminder_notified(reminder, 'assigned', delivered)`;
+`delivered = false` (every device gone or skipped) makes the database mail the assignee instead. An
+assignment the sender has not picked up after three minutes is mailed by `drain_mail_outbox`, so
+assignments reach people even where push is not configured. Mail setup: `docs/MAIL.md`.
+
 ## One-time setup
 
 1. Keys (once): `node scripts/gen-vapid.mjs`. Put the output and a `VAPID_SUBJECT=mailto:you@example.com`

@@ -1,0 +1,64 @@
+import { Sheet } from '@/components/Sheet';
+import { OfflineNote } from '../admin/parts';
+import { useAdminAction, useOnline } from '../admin/useAdminAction';
+
+type PoolChoice = { id: string; name: string; color: string | null };
+
+/**
+ * Org owners and admins move contacts from one pool to another in one step (Appendix A). Online
+ * only; the contacts join the chosen pool before they leave this one.
+ */
+export function MoveContactsSheet({
+  open,
+  contactIds,
+  from,
+  pools,
+  onClose,
+}: {
+  open: boolean;
+  contactIds: readonly string[];
+  from: PoolChoice;
+  pools: readonly PoolChoice[];
+  onClose: (moved: boolean) => void;
+}) {
+  const { busy, run } = useAdminAction();
+  const online = useOnline();
+  const n = contactIds.length;
+  const targets = pools.filter((p) => p.id !== from.id);
+
+  const move = async (to: PoolChoice) => {
+    const what = n === 1 ? 'Contact' : `${n} contacts`;
+    const done = await run('Moving', (api) => api.moveContacts(contactIds, from.id, to.id), `${what} moved to ${to.name}`);
+    if (done) onClose(true);
+  };
+
+  return (
+    <Sheet title={`Move ${n === 1 ? 'contact' : `${n} contacts`} from ${from.name} to`} open={open} onClose={() => onClose(false)}>
+      {!online && <OfflineNote>Moving contacts needs a connection.</OfflineNote>}
+      {targets.length === 0 ? (
+        <p className="text-sm text-neutral-600">There is no other pool to move to.</p>
+      ) : (
+        <ul aria-label="Pools" className="flex flex-col">
+          {targets.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                disabled={busy || !online}
+                onClick={() => void move(p)}
+                className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left transition hover:bg-muted active:scale-[0.99] focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none"
+              >
+                <span aria-hidden className="size-3 rounded-full border border-border" style={{ backgroundColor: p.color || undefined }} />
+                <span className="flex-1 truncate font-medium">{p.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {busy && (
+        <p role="status" className="mt-2 text-sm text-neutral-600">
+          Moving…
+        </p>
+      )}
+    </Sheet>
+  );
+}

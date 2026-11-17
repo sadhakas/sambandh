@@ -1,4 +1,5 @@
 import { useCallback, useId, useState, type FormEvent } from 'react';
+import { Clock, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   CALL_OUTCOMES,
@@ -12,7 +13,8 @@ import {
 import type { LocalDb } from '@/db/local';
 import { addNote, changeTimelineTime, deleteTimelineEntry, editTimelineEntry, type CallOutcome } from '@/mutations';
 import { useLocalQuery, useSession } from '@/shell';
-import { useAction } from '../useAction';
+import { useAction, useDeferredAction } from '../useAction';
+import { usePendingKeys } from '../usePendingKeys';
 import { Section } from './Section';
 
 const fieldClass =
@@ -32,7 +34,7 @@ function AddNote({ contactId }: { contactId: string }) {
   const { busy, run } = useAction();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (await run('add_note', (ctx) => addNote(ctx, contactId, { body }))) setBody('');
+    if (await run('add_note', (ctx) => addNote(ctx, contactId, { body }), 'Note added')) setBody('');
   };
   return (
     <form onSubmit={(e) => void submit(e)} className="mb-4 flex flex-col gap-2">
@@ -48,7 +50,7 @@ function AddNote({ contactId }: { contactId: string }) {
         onChange={(e) => setBody(e.target.value)}
       />
       <div>
-        <Button type="submit" size="sm" disabled={busy || !body.trim()}>
+        <Button type="submit" size="sm" loading={busy} disabled={!body.trim()}>
           Add note
         </Button>
       </div>
@@ -56,16 +58,16 @@ function AddNote({ contactId }: { contactId: string }) {
   );
 }
 
-type Mode = 'view' | 'edit' | 'time' | 'delete';
+type Mode = 'view' | 'edit' | 'time';
 
 function EditForm({ item, onDone }: { item: TimelineItem; onDone: () => void }) {
   const id = useId();
   const [body, setBody] = useState(item.body);
-  const [outcome, setOutcome] = useState<CallOutcome>(item.outcome ?? 'reached');
+  const [outcome, setOutcome] = useState<CallOutcome | ''>(item.outcome ?? '');
   const { busy, run } = useAction();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const changes = item.kind === 'call' ? { body, outcome } : { body };
+    const changes = item.kind === 'call' ? { body, ...(outcome && { outcome }) } : { body };
     if (await run('edit_timeline_entry', (ctx) => editTimelineEntry(ctx, item.id, changes))) onDone();
   };
   return (
@@ -79,8 +81,9 @@ function EditForm({ item, onDone }: { item: TimelineItem; onDone: () => void }) 
             id={`${id}-outcome`}
             className={selectClass}
             value={outcome}
-            onChange={(e) => setOutcome(e.target.value as CallOutcome)}
+            onChange={(e) => setOutcome(e.target.value as CallOutcome | '')}
           >
+            {!item.outcome && <option value="">Not set</option>}
             {CALL_OUTCOMES.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -145,35 +148,26 @@ function TimeForm({ item, onDone }: { item: TimelineItem; onDone: () => void }) 
   );
 }
 
-function DeleteConfirm({ item, onDone }: { item: TimelineItem; onDone: () => void }) {
-  const { busy, run } = useAction();
-  const what = item.kind === 'call' ? 'call log' : 'note';
-  return (
-    <div role="group" aria-label={`Delete this ${what}?`} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-      <span>Delete this {what}?</span>
-      <Button
-        size="sm"
-        disabled={busy}
-        onClick={() => void run('delete_timeline_entry', (ctx) => deleteTimelineEntry(ctx, item.id)).then((ok) => ok && onDone())}
-      >
-        Delete
-      </Button>
-      <Button size="sm" variant="outline" onClick={onDone} autoFocus>
-        Cancel
-      </Button>
-    </div>
-  );
-}
-
 function kindLabel(item: TimelineItem): string {
   if (item.kind === 'note') return 'Note';
-  if (item.kind === 'call') return `Call · ${outcomeText(item.outcome)}`;
+  if (item.kind === 'call') {
+    return [item.channel === 'whatsapp' ? 'WhatsApp call' : 'Call', outcomeText(item.outcome)].filter(Boolean).join(' · ');
+  }
   return 'Update';
 }
+
+const entryAction =
+  'inline-flex size-8 items-center justify-center rounded-full text-neutral-600 transition hover:bg-muted hover:text-neutral-900 active:scale-95 focus-visible:outline-2 motion-reduce:transition-none';
 
 function Entry({ item }: { item: TimelineItem }) {
   const [mode, setMode] = useState<Mode>('view');
   const done = () => setMode('view');
+  const { run } = useAction();
+  const defer = useDeferredAction();
+  const what = item.kind === 'call' ? 'Call log' : 'Note';
+  // Deleting cannot be undone on the server, so it waits for the Undo offer to run out (§6.7).
+  const remove = () =>
+    defer(`timeline:${item.id}`, `${what} deleted`, () => void run('delete_timeline_entry', (ctx) => deleteTimelineEntry(ctx, item.id)));
   const marks = [
     item.occurredAtChanged && item.createdAt && `time changed, added ${entryTimeText(item.createdAt)}`,
     item.occurredAtChanged && !item.createdAt && 'time changed',
@@ -199,23 +193,22 @@ function Entry({ item }: { item: TimelineItem }) {
       )}
       {mode === 'edit' && <EditForm item={item} onDone={done} />}
       {mode === 'time' && <TimeForm item={item} onDone={done} />}
-      {mode === 'delete' && <DeleteConfirm item={item} onDone={done} />}
       {mode === 'view' && (item.canEdit || item.canDelete) && (
-        <div className="mt-1 flex flex-wrap gap-1">
+        <div className="-ml-2 mt-0.5 flex gap-0.5">
           {item.canEdit && (
             <>
-              <Button size="sm" variant="outline" className="h-8" onClick={() => setMode('edit')}>
-                Edit
-              </Button>
-              <Button size="sm" variant="outline" className="h-8" onClick={() => setMode('time')}>
-                Change time
-              </Button>
+              <button type="button" className={entryAction} aria-label="Edit" onClick={() => setMode('edit')}>
+                <Pencil aria-hidden className="size-3.5" />
+              </button>
+              <button type="button" className={entryAction} aria-label="Change time" onClick={() => setMode('time')}>
+                <Clock aria-hidden className="size-3.5" />
+              </button>
             </>
           )}
           {item.canDelete && (
-            <Button size="sm" variant="outline" className="h-8" onClick={() => setMode('delete')}>
-              Delete
-            </Button>
+            <button type="button" className={entryAction} aria-label="Delete" onClick={remove}>
+              <Trash2 aria-hidden className="size-3.5" />
+            </button>
           )}
         </div>
       )}
@@ -235,8 +228,10 @@ export function Timeline({ contactId }: { contactId: string }) {
     [contactId, userId, kind, authorId],
   );
   const { data } = useLocalQuery(query);
+  const pending = usePendingKeys();
   if (!data) return null;
   const filtered = kind !== '' || authorId !== '';
+  const items = data.items.filter((item) => !pending.has(`timeline:${item.id}`));
   return (
     <Section title="Timeline">
       {data.canAdd && <AddNote contactId={contactId} />}
@@ -265,11 +260,11 @@ export function Timeline({ contactId }: { contactId: string }) {
           </select>
         </div>
       )}
-      {data.items.length === 0 ? (
+      {items.length === 0 ? (
         <p className="text-sm text-neutral-600">{filtered ? 'No entries match these filters.' : 'Nothing on the timeline yet.'}</p>
       ) : (
         <ol aria-label="Timeline entries">
-          {data.items.map((item) => (
+          {items.map((item) => (
             <Entry key={item.id} item={item} />
           ))}
         </ol>

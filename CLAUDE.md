@@ -1,7 +1,7 @@
 # Sambandh: working rules
 
 Product spec: `SPEC.md` (source of truth). Task backlog: `PLAN.md` (client phases C1–C4). Running notes: `PROGRESS.md`. Backend history and API reasoning: `docs/PLAN-BACKEND.md`, `docs/PROGRESS-BACKEND.md`, `TRACE.md`.
-Current state: **backend is done** (Supabase, T01–T29, all green). Current work: the **PWA client in `web/`**, one phase per run. C1–C3 (PWA) are done and reviewed. Current phase: **C4, the Android app (Capacitor)**.
+Current state: **backend is done** (Supabase, T01–T29, all green). Current work: the **PWA client in `web/`**, one phase per run. C1–C4 are done. SPEC.md is at v3 since 0.4.0 (about line, assignee, phone parts and dedup, instant call log, WhatsApp, invite mail, code-first sign-in, pool move); mail setup is in `docs/MAIL.md`.
 
 ## Stack (decided, do not revisit)
 - Backend: Supabase (Postgres, Auth, Realtime, Storage). Server logic = SQL migrations + Postgres functions. Migrations in `supabase/migrations/*.sql`; never edit an applied migration, add a new one.
@@ -27,19 +27,21 @@ Current state: **backend is done** (Supabase, T01–T29, all green). Current wor
 - `access_revoked` purges per contact (keep if reachable through another pool); org removal wipes that org; gaining access needs a fresh pull from cursor 0 for that org.
 - Send `x-client-version` on sync calls and call `check_version` on start and foreground.
 - `create_reminder` always carries the user's IANA time zone.
-- Sign-in, signup and reset screens ignore the auth response and always show: "If you have been invited, you will receive an email to sign in."
+- Sign-in never shows whether an email is invited: after a request that reached the server it always says "If you have been invited, you will receive an email to sign in." Only "no connection" and "too many tries" are reported.
+- Phones: the database derives `normalised`, `country_code` and `national_number`; `web/src/phone` mirrors it and the parity test in `web/tests/matching.test.ts` keeps them equal. A number belongs to one contact per org (`duplicate_phone`).
+- A call is logged when it is started (`log_call`, outcome optional, channel `phone` or `whatsapp`); never add a prompt before the dialer.
 
 ## Non-negotiables
 1. Local-first: the UI reads from the local DB and writes locally plus an outbox; the network never blocks the UI (§3.4). Client-generated ids on everything creatable.
 2. Never fabricate database-written fields: timeline automatic events, authors, created times, due times. Show what sync delivers.
 3. Permissions are enforced by the database. Client permission checks are UX only and must never be the only guard. Client tests must not assert access control through the service role; real-user checks use the anon key and fixture users from `tests/helpers`.
 4. Per-account isolation (§1.9): separate local DB per account; sign-out or revocation purges only that account; matching never crosses accounts.
-5. Never weaken, skip or delete a test to get green. If a test is wrong, fix it and explain in PROGRESS.md.
-6. Do not change SPEC.md. If the spec is ambiguous, pick the safest reading, record it in PROGRESS.md under "Decisions", and continue.
-7. Backend bugs found from the client: fix with a new migration plus tests, log under "Backend change" in PROGRESS.md. Keep `tests/` and `TRACE.md` green.
+5. The test suite is deliberately small (cut to essentials in 0.4.0 at the owner's request). Keep it that way: the permission sweep (`tests/matrix-sweep.test.ts`, every new table and callable function must be listed), sync and access loss, closed signup, per-account isolation, local schema upgrades, one small test per new backend behaviour, and a handful of Playwright flows. Do not add layers of duplicate coverage. Never weaken or skip one of these to get green; removing a test needs the owner's say-so.
+6. Change SPEC.md only when the owner asks for a behaviour change. If the spec is ambiguous, pick the safest reading, record it in PROGRESS.md under "Decisions", and continue.
+7. Backend bugs found from the client: fix with a new migration plus tests, log under "Backend change" in PROGRESS.md. Keep `tests/` green. `TRACE.md` and `CLIENT-TRACE.md` are historical and not enforced.
 
 ## Gate
-`npm run check` (root) must pass before every commit: backend typecheck, lint and tests, plus the `web/` typecheck, lint, tests and stale-types check. Playwright flows run in the gate once they exist (phase C2 onward).
+`npm run check` (root) must pass before every commit: backend typecheck, lint and tests, plus the `web/` typecheck, lint, tests and stale-types check. The Playwright flows run last, against the dev server only.
 From the Mac host, `loop/check.sh` runs the gate natively against the local Supabase (starting OrbStack and Supabase if needed), with its own `node_modules` in Docker volumes; `loop/check.sh <command>` runs anything else there. Only the Android build needs the emulated x86-64 C4 image.
 
 ## Style

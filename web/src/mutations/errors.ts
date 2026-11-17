@@ -9,6 +9,8 @@ export type MutationErrorCode =
   | 'pool_archived'
   | 'last_pool'
   | 'invalid_value'
+  | 'duplicate_phone'
+  | 'invalid_assignee'
   | 'invalid_mark'
   | 'invalid_level'
   | 'invalid_field'

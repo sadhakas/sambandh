@@ -1,14 +1,14 @@
 import { useCallback, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Mail, Pencil, Phone } from 'lucide-react';
+import { ArrowLeft, ArrowRightLeft, Mail, MessageCircle, Pencil, Phone, PhoneCall, Plus, UserRound, X } from 'lucide-react';
+import { Sheet } from '@/components/Sheet';
+import { Skeleton } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
-import { LoadingState } from '@/components/BlankState';
 import {
   fieldDateText,
   lastContactedText,
   loadArchiveState,
   loadContactDetail,
-  telHref,
   type ArchiveState,
   type ContactDetail,
   type DetailField,
@@ -16,9 +16,14 @@ import {
 } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import { unifiedContact, type MatchSource, type UnifiedContact, type UnifiedValue } from '@/matching';
-import { markErrorText, roleLabel } from '@/runtime';
+import { addContactToPool, removeContactFromPool, setContactAssignee } from '@/mutations';
+import { formatPhone, normalisePhone, telHref, whatsappHref } from '@/phone';
+import { assigneeChoices } from '@/reminders';
+import { markErrorText, roleLabel, scopeAccess } from '@/runtime';
 import { useDeviceHints, useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
+import { useAction } from '../useAction';
 import { ArchiveActions } from './ArchiveActions';
+import { MoveContactsSheet } from './MoveContactsSheet';
 import { ContactPhoto } from './ContactPhoto';
 import { Section } from './Section';
 import { ContactReminders } from '../reminders/ContactReminders';
@@ -40,14 +45,175 @@ function FromLabel({ from }: { from: MatchSource }) {
   return <span className="block text-xs text-neutral-600">from {sourceText(from)}</span>;
 }
 
-function PoolChip({ pool }: { pool: DetailPool }) {
+function PoolChip({ pool, onRemove }: { pool: DetailPool; onRemove?: () => void }) {
   return (
     <li className={chip}>
       {pool.color && <span aria-hidden className="mr-1.5 size-2 rounded-full" style={{ backgroundColor: pool.color }} />}
       <span>{pool.name}</span>
       {pool.archived && <span className="ml-1 text-neutral-600">(archived)</span>}
       {pool.role && <span className="ml-1.5 text-xs text-neutral-600">{roleLabel(pool.role, pool.implicit)}</span>}
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={`Remove from ${pool.name}`}
+          onClick={onRemove}
+          className="-mr-1.5 ml-1 inline-flex size-6 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2"
+        >
+          <X aria-hidden className="size-3.5" />
+        </button>
+      )}
     </li>
+  );
+}
+
+const quiet =
+  'inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-sm text-neutral-700 transition hover:bg-muted active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none';
+
+/** §3.2: editors add the contact to their pools or take it out; org admins move it (Appendix A). */
+function HeldIn({ detail }: { detail: ContactDetail }) {
+  const { org } = useScope();
+  const { run } = useAction();
+  const [adding, setAdding] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const mine = org?.id === detail.orgId ? org.pools : [];
+  const canEditIn = (poolId: string) => mine.some((p) => p.id === poolId && p.role !== 'viewer');
+  const addable = detail.canEdit ? mine.filter((p) => p.role !== 'viewer' && !detail.pools.some((d) => d.id === p.id)) : [];
+  const only = detail.pools.length === 1 ? detail.pools[0]! : null;
+  const canMove = scopeAccess(org, null).orgAdmin && only !== null && mine.length > 1 && !detail.archived;
+
+  return (
+    <Section title="Held in">
+      <p className="mb-2 text-sm">
+        <span className="text-neutral-600">Organisation: </span>
+        <span className="font-medium" data-testid="contact-org">
+          {detail.orgName || 'Unknown organisation'}
+        </span>
+      </p>
+      <ul className="flex flex-wrap items-center gap-1.5" aria-label="Pools">
+        {detail.pools.map((p) => (
+          <PoolChip
+            key={p.id}
+            pool={p}
+            onRemove={
+              detail.canEdit && detail.pools.length > 1 && canEditIn(p.id)
+                ? () =>
+                    void run(
+                      'remove_contact_from_pool',
+                      (ctx) => removeContactFromPool(ctx, detail.id, p.id),
+                      `Removed from ${p.name}`,
+                      (ctx) => addContactToPool(ctx, detail.id, p.id),
+                    )
+                : undefined
+            }
+          />
+        ))}
+        {addable.length > 0 && (
+          <li>
+            <button type="button" className={quiet} onClick={() => setAdding(true)}>
+              <Plus aria-hidden className="size-3.5" />
+              Add to pool
+            </button>
+          </li>
+        )}
+        {canMove && (
+          <li>
+            <button type="button" className={quiet} onClick={() => setMoving(true)}>
+              <ArrowRightLeft aria-hidden className="size-3.5" />
+              Move
+            </button>
+          </li>
+        )}
+      </ul>
+      <Sheet title="Add to pool" open={adding} onClose={() => setAdding(false)}>
+        <ul aria-label="Pools" className="flex flex-col">
+          {addable.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-muted focus-visible:outline-2"
+                onClick={() => {
+                  setAdding(false);
+                  void run('add_contact_to_pool', (ctx) => addContactToPool(ctx, detail.id, p.id), `Added to ${p.name}`);
+                }}
+              >
+                <span aria-hidden className="size-3 rounded-full border border-border" style={{ backgroundColor: p.color || undefined }} />
+                <span className="flex-1 truncate font-medium">{p.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+      {only && <MoveContactsSheet open={moving} contactIds={[detail.id]} from={only} pools={mine} onClose={() => setMoving(false)} />}
+    </Section>
+  );
+}
+
+/** §3.1: who looks after the contact. Editors pick from the people who can see it. */
+function Assignee({ detail }: { detail: ContactDetail }) {
+  const userId = useSession().session.accountId;
+  const { run } = useAction();
+  const [open, setOpen] = useState(false);
+  const query = useCallback(
+    (db: LocalDb) => (open ? assigneeChoices(db, detail.id, userId) : Promise.resolve([])),
+    [open, detail.id, userId],
+  );
+  const { data: choices } = useLocalQuery(query);
+  const current = detail.assignee;
+  const assign = (id: string | null, name: string) => {
+    setOpen(false);
+    if (id === (current?.id ?? null)) return;
+    void run('set_contact_assignee', (ctx) => setContactAssignee(ctx, detail.id, id), id ? `Assigned to ${name}` : 'Unassigned', (ctx) =>
+      setContactAssignee(ctx, detail.id, current?.id ?? null),
+    );
+  };
+  const label = current ? current.name : 'Unassigned';
+  const body = (
+    <>
+      <UserRound aria-hidden className="size-3.5" />
+      <span className="truncate">{label}</span>
+    </>
+  );
+  const option = 'flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left hover:bg-muted focus-visible:outline-2 aria-[current=true]:font-semibold';
+  return (
+    <>
+      {detail.canEdit ? (
+        <button
+          type="button"
+          aria-label={`Assignee: ${label}. Change`}
+          data-testid="contact-assignee"
+          onClick={() => setOpen(true)}
+          className="mt-2 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm transition hover:bg-border active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none"
+        >
+          {body}
+        </button>
+      ) : (
+        <p data-testid="contact-assignee" className="mt-2 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm">
+          <span className="sr-only">Assignee: </span>
+          {body}
+        </p>
+      )}
+      <Sheet title="Assign to" open={open} onClose={() => setOpen(false)}>
+        <ul aria-label="People" className="flex flex-col">
+          <li>
+            <button type="button" className={option} aria-current={current?.id === userId} onClick={() => assign(userId, 'you')}>
+              Me
+            </button>
+          </li>
+          {choices?.map((c) => (
+            <li key={c.id}>
+              <button type="button" className={option} aria-current={current?.id === c.id} onClick={() => assign(c.id, c.name)}>
+                <span className="truncate">{c.name}</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" className={`${option} text-neutral-600`} aria-current={current === null} onClick={() => assign(null, '')}>
+              No one
+            </button>
+          </li>
+        </ul>
+      </Sheet>
+    </>
   );
 }
 
@@ -77,7 +243,7 @@ function FieldValue({ field }: { field: DetailField }) {
       );
     case 'phone':
       return (
-        <a href={telHref(value)} className="underline">
+        <a href={telHref(value, null)} className="underline">
           {value}
         </a>
       );
@@ -95,39 +261,67 @@ function FieldValue({ field }: { field: DetailField }) {
 function PhoneRow({
   contactId,
   value,
+  normalised,
+  country,
   label,
   from,
   onPhone,
 }: {
   contactId: string;
   value: string;
+  /** E.164 form when known; without it the country falls back to the org's. */
+  normalised?: string | null;
+  country: string | null;
   label?: string;
   from: MatchSource | null;
   /** §5.2: the name this phone has for the number, read-only and never uploaded. */
   onPhone?: string | null;
 }) {
   const { session } = useSession();
+  const e164 = normalised ?? normalisePhone(value, country);
+  const whatsapp = whatsappHref(e164);
+  const shown = formatPhone(value, country);
   return (
-    <li className="flex items-center gap-3 py-1.5">
+    <li className="flex items-center gap-1.5 py-1.5">
       <span className="min-w-0 flex-1">
-        <span className="block">{value}</span>
+        <span className="block">{shown}</span>
         {label && <span className="block text-xs text-neutral-600">{label}</span>}
         {from && <FromLabel from={from} />}
         {onPhone && <span className="block text-xs text-neutral-600">On your phone as {onPhone}</span>}
       </span>
       <a
-        href={telHref(value)}
-        aria-label={`Call ${value}`}
-        // Remembered before the dialer opens, so "Log this call?" survives the app being killed (§6.3).
-        onClick={() => session.startCall(contactId, value)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+        href={telHref(value, e164)}
+        aria-label={`Call ${shown}`}
+        // Logged as the dialer opens (§6.3).
+        onClick={() => session.startCall(contactId, shown)}
+        className={phoneAction}
       >
-        <Phone aria-hidden className="size-4" />
-        Call
+        <Phone aria-hidden className="size-[18px]" />
       </a>
+      {whatsapp && (
+        <>
+          <a href={whatsapp} target="_blank" rel="noreferrer noopener" aria-label={`WhatsApp message to ${shown}`} className={`${phoneAction} text-emerald-700`}>
+            <MessageCircle aria-hidden className="size-[18px]" />
+          </a>
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={`WhatsApp call to ${shown}`}
+            // WhatsApp has no link that starts a call: the chat opens and the attempt is logged (§6.3).
+            onClick={() => session.startCall(contactId, shown, 'whatsapp')}
+            className={`${phoneAction} text-emerald-700`}
+          >
+            <PhoneCall aria-hidden className="size-[18px]" />
+          </a>
+        </>
+      )}
     </li>
   );
 }
+
+const phoneAction =
+  'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
 
 function EmailRow({ value, label, from }: { value: string; label?: string; from: MatchSource | null }) {
   return (
@@ -252,20 +446,27 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
               ))}
             </ul>
           )}
+          {detail.about && (
+            <p className="text-neutral-700 break-words" data-testid="contact-about">
+              {detail.about}
+            </p>
+          )}
           <p className="mt-1 text-sm text-neutral-600" data-testid="contact-level">
             Level: <span className="font-medium text-neutral-800">{detail.level?.name ?? 'None'}</span>
           </p>
           <p className="text-sm text-neutral-600" data-testid="contact-last-contacted">
             Last contacted: <span className="font-medium text-neutral-800">{lastContactedText(detail.lastContacted)}</span>
           </p>
+          <Assignee detail={detail} />
         </div>
         {detail.canEdit && (
           <Link
             to={`/contacts/${detail.id}/edit`}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
+            viewTransition
+          aria-label="Edit"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
           >
             <Pencil aria-hidden className="size-4" />
-            Edit
           </Link>
         )}
       </div>
@@ -282,30 +483,32 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
         )
       )}
 
-      <Section title="Held in">
-        <p className="mb-2 text-sm">
-          <span className="text-neutral-600">Organisation: </span>
-          <span className="font-medium" data-testid="contact-org">
-            {detail.orgName || 'Unknown organisation'}
-          </span>
-        </p>
-        <ul className="flex flex-wrap gap-1.5" aria-label="Pools">
-          {detail.pools.map((p) => (
-            <PoolChip key={p.id} pool={p} />
-          ))}
-        </ul>
-      </Section>
-
       <Section title="Phones">
         {detail.phones.length + otherPhones.length === 0 ? (
           <p className="text-sm text-neutral-600">No phone numbers.</p>
         ) : (
           <ul aria-label="Phone numbers">
             {detail.phones.map((p) => (
-              <PhoneRow key={p.id} contactId={detail.id} value={p.value} label={p.label} from={null} onPhone={deviceHint(p.value)} />
+              <PhoneRow
+                key={p.id}
+                contactId={detail.id}
+                value={p.value}
+                normalised={p.normalised}
+                country={detail.country}
+                label={p.label}
+                from={null}
+                onPhone={deviceHint(p.value)}
+              />
             ))}
             {otherPhones.map((p) => (
-              <PhoneRow key={`${p.from.id}-${p.value}`} contactId={p.from.id} value={p.value} from={p.from} onPhone={deviceHint(p.value)} />
+              <PhoneRow
+                key={`${p.from.id}-${p.value}`}
+                contactId={p.from.id}
+                value={p.value}
+                country={detail.country}
+                from={p.from}
+                onPhone={deviceHint(p.value)}
+              />
             ))}
           </ul>
         )}
@@ -374,6 +577,8 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
 
       <Timeline contactId={detail.id} />
 
+      <HeldIn detail={detail} />
+
       {unified && unified.matches.length > 0 && <Matches detail={detail} unified={unified} />}
 
       {archive && <ArchiveSection detail={detail} archive={archive} />}
@@ -395,7 +600,7 @@ function ContactDetailView({ contactId }: { contactId: string }) {
   const location = useLocation();
   const query = useCallback(
     async (db: LocalDb) => {
-      const detail = await loadContactDetail(db, contactId);
+      const detail = await loadContactDetail(db, contactId, userId);
       if (!detail) return null;
       const unified = await unifiedContact(db, contactId, poolId ? { poolId } : {});
       const archive = await loadArchiveState(db, contactId, userId);
@@ -416,7 +621,14 @@ function ContactDetailView({ contactId }: { contactId: string }) {
         </Button>
       </div>
       {data === undefined ? (
-        <LoadingState>Loading contact…</LoadingState>
+        <div role="status" aria-label="Loading contact…" className="flex items-start gap-4 px-4 pb-4">
+          <Skeleton className="size-16 rounded-full" />
+          <div className="flex flex-1 flex-col gap-2 pt-1">
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-4 w-1/3" />
+          </div>
+        </div>
       ) : data === null ? (
         <div className="p-4 text-sm text-neutral-600">
           <h1 className="mb-1 text-lg font-semibold text-neutral-900">Contact not found</h1>

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { invitePath, inviteToken, type InviteDetails } from '@/invites';
+import { invitePath, inviteToken, takeJoin, type InviteDetails } from '@/invites';
 import { AuthFrame } from '@/screens/auth/AuthFrame';
 import { linkClass } from '@/screens/auth/forms';
 import { useApp, useRuntime } from '@/shell';
 import { UpdateRequiredScreen } from '@/shell/screens';
 import type { InviteController, InviteView } from './controller';
 import { CLOSED_TITLE, closedText, ROLE_TEXT } from './messages';
+import { JoinPanel } from './JoinPanel';
 import { useInvite } from './useInvite';
 
 const TITLES: Record<Exclude<InviteView['kind'], 'closed'>, string> = {
@@ -23,7 +24,7 @@ const TITLES: Record<Exclude<InviteView['kind'], 'closed'>, string> = {
 const titleOf = (view: InviteView) => (view.kind === 'closed' ? CLOSED_TITLE[view.reason] : TITLES[view.kind]);
 
 function Summary({ invite }: { invite: InviteDetails }) {
-  const by = invite.inviterEmail ?? 'Someone';
+  const by = invite.inviterName ?? invite.inviterEmail ?? 'Someone';
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-4 text-sm" data-testid="invite-summary">
       <p>
@@ -71,7 +72,7 @@ function OpenInvite({ controller, view, busy }: { controller: InviteController; 
         Signed in as <span data-testid="invite-account">{view.account.email}</span>
       </p>
       <div className="flex gap-2">
-        <Button className="flex-1" disabled={busy} onClick={() => void controller.accept()}>
+        <Button className="flex-1" loading={busy} onClick={() => void controller.accept()}>
           {busy ? 'Joining…' : 'Accept'}
         </Button>
         <Button className="flex-1" variant="outline" disabled={busy} onClick={() => setConfirming(true)}>
@@ -117,6 +118,24 @@ function InviteBody({ token }: { token: string | null }) {
   const { view, busy, error } = state;
   const path = token ? invitePath(token) : '/invite';
 
+  // Join was tapped before signing in (§1.8): that was the accept, so finish it without asking again.
+  const [joining, setJoining] = useState(false);
+  const openFor = view.kind === 'open' ? view.account.id : null;
+  useEffect(() => {
+    if (!openFor || !token) return;
+    const join = takeJoin(token);
+    if (!join) return;
+    void (async () => {
+      setJoining(true);
+      if (join.fullName) {
+        // A name that fails to save can be set later in Settings; joining goes ahead.
+        await Promise.resolve(runtime.manager.client(openFor).rpc('set_my_profile', { p_full_name: join.fullName })).catch(() => undefined);
+      }
+      await controller.accept();
+      setJoining(false);
+    })();
+  }, [openFor, token, controller, runtime]);
+
   useEffect(() => {
     if (view.kind !== 'accepted') return;
     runtime.notices.push({ kind: 'info', text: `You joined ${view.invite.orgName}.` });
@@ -124,7 +143,7 @@ function InviteBody({ token }: { token: string | null }) {
   }, [view, runtime, navigate]);
 
   if (gate.status === 'update_required') return <UpdateRequiredScreen />;
-  if (view.kind === 'signed_out') return <Navigate to="/signin" replace state={{ from: path }} />;
+  if (view.kind === 'signed_out' && token) return <JoinPanel token={token} path={path} />;
 
   const home = accounts.length > 0 && view.kind !== 'loading' && (
     <Link to="/contacts" className={linkClass}>
@@ -139,7 +158,14 @@ function InviteBody({ token }: { token: string | null }) {
           Checking the invite…
         </p>
       )}
-      {view.kind === 'open' && <OpenInvite controller={controller} view={view} busy={busy} />}
+      {view.kind === 'open' &&
+        (joining ? (
+          <p role="status" className="text-center text-sm text-neutral-600">
+            Joining {view.invite.orgName}…
+          </p>
+        ) : (
+          <OpenInvite controller={controller} view={view} busy={busy} />
+        ))}
       {view.kind === 'wrong_email' && <WrongEmail controller={controller} view={view} path={path} />}
       {view.kind === 'closed' && (
         <p role="status" data-testid="invite-closed" className="text-sm">

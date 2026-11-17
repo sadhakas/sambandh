@@ -1,5 +1,6 @@
 import type { LocalDbOps } from '@/db/local';
 import { HAS_VALUE } from './list';
+import { memberNames } from './people';
 
 export type PoolRoleName = 'viewer' | 'editor' | 'admin';
 
@@ -17,6 +18,8 @@ export type DetailChannel = {
   id: string;
   value: string;
   label: string;
+  /** Phones only: the E.164 form, null when the number cannot be read. */
+  normalised?: string | null;
 };
 
 export interface DetailField {
@@ -34,6 +37,10 @@ export interface ContactDetail {
   /** The org's default country, for reading national phone numbers (§3.8, §5.2). */
   country: string | null;
   fullName: string;
+  /** The short line under the name (§3.1). */
+  about: string;
+  /** Who looks after this contact (§3.1); null when unassigned. */
+  assignee: { id: string; name: string } | null;
   address: string;
   photoPath: string | null;
   archived: boolean;
@@ -87,13 +94,15 @@ function displayValues(type: string, value: unknown, labels: Map<string, { label
  * level, the org and the pools holding it. Matches from other pools and orgs come from
  * `unifiedContact`. Null when this account does not hold the contact.
  */
-export async function loadContactDetail(db: LocalDbOps, contactId: string): Promise<ContactDetail | null> {
+export async function loadContactDetail(db: LocalDbOps, contactId: string, userId = ''): Promise<ContactDetail | null> {
   const [c] = await db.query<{
     id: string;
     org_id: string;
     org_name: string | null;
     country: string | null;
     full_name: string;
+    about: string;
+    assignee_id: string | null;
     address: string;
     photo_path: string | null;
     archived: number;
@@ -103,7 +112,7 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
     level_name: string | null;
     last_contacted: string | null;
   }>(
-    `SELECT c.id, c.org_id, o.name AS org_name, o.default_country AS country, c.full_name, c.address, c.photo_path, c.archived, c.source, c.source_ref,
+    `SELECT c.id, c.org_id, o.name AS org_name, o.default_country AS country, c.full_name, coalesce(c.about, '') AS about, c.assignee_id, c.address, c.photo_path, c.archived, c.source, c.source_ref,
        l.id AS level_id, l.name AS level_name,
        (SELECT t.occurred_at FROM timeline_entries t
         WHERE t.contact_id = c.id AND t.kind IN ('note', 'call') AND t.deleted_at IS NULL
@@ -115,7 +124,9 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
   if (!c) return null;
 
   const [phones, emails, tags, values, options, pools] = await Promise.all([
-    db.query<DetailChannel>('SELECT id, value, label FROM contact_phones WHERE contact_id = ? ORDER BY position, id', [contactId]),
+    db.query<DetailChannel>('SELECT id, value, label, normalised FROM contact_phones WHERE contact_id = ? ORDER BY position, id', [
+      contactId,
+    ]),
     db.query<DetailChannel>('SELECT id, value, label FROM contact_emails WHERE contact_id = ? ORDER BY position, id', [contactId]),
     db.query<{ tag: string }>('SELECT tag FROM contact_tags WHERE contact_id = ? ORDER BY tag COLLATE NOCASE', [contactId]),
     db.query<{ id: string; name: string; type: string; value: string }>(
@@ -151,12 +162,15 @@ export async function loadContactDetail(db: LocalDbOps, contactId: string): Prom
   }
 
   const archived = c.archived === 1;
+  const person = c.assignee_id ? await memberNames(db, c.org_id, userId) : null;
   return {
     id: c.id,
     orgId: c.org_id,
     orgName: c.org_name ?? '',
     country: c.country,
     fullName: c.full_name,
+    about: c.about,
+    assignee: c.assignee_id && person ? { id: c.assignee_id, name: person(c.assignee_id) } : null,
     address: c.address,
     photoPath: c.photo_path,
     archived,

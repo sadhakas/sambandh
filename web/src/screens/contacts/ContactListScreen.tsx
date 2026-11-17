@@ -1,6 +1,22 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Archive, Check, ListChecks, Plus, Search, SlidersHorizontal, Smartphone, Upload, X } from 'lucide-react';
+import {
+  Archive,
+  ArrowRightLeft,
+  Check,
+  ListChecks,
+  MessageCircle,
+  Phone,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Smartphone,
+  Upload,
+  UserCheck,
+  X,
+} from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
+import { SkeletonRows } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/VirtualList';
@@ -15,33 +31,66 @@ import {
   type ContactFilter,
   type ContactListRow,
 } from '@/contacts';
-import { BlankState, LoadingState } from '@/components/BlankState';
+import { BlankState } from '@/components/BlankState';
 import type { LocalDb } from '@/db/local';
 import { phoneImportMode } from '@/device';
 import { contactsBlank, scopeAccess } from '@/runtime';
-import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
+import { formatPhone, telHref, whatsappHref } from '@/phone';
+import { NoOrgState, useDownload, useLocalQuery, useScope, useSession } from '@/shell';
+import { MoveContactsSheet } from './MoveContactsSheet';
 import { BulkEditPanel } from './BulkEditPanel';
 import { ContactFilters } from './ContactFilters';
 
-const ROW_HEIGHT = 64;
+const ROW_HEIGHT = 68;
 
+const rowAction =
+  'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-neutral-700 transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
+
+/** A contact row: the name opens it; Call and WhatsApp act straight from the list (§3.6). */
 function ContactRow({ row, now }: { row: ContactListRow; now: Date }) {
-  const details = [row.phone, row.level_name].filter(Boolean).join(' · ');
-  const last = lastContactedText(row.last_contacted, now);
+  const { session } = useSession();
+  const last = row.last_contacted ? lastContactedText(row.last_contacted, now) : null;
+  const details = [row.about || (row.phone && formatPhone(row.phone_normalised ?? row.phone, null)), row.level_name, last].filter(Boolean).join(' · ');
+  const whatsapp = whatsappHref(row.phone_normalised);
   return (
-    <Link
-      to={`/contacts/${row.id}`}
-      className="flex h-full items-center gap-3 border-b border-border px-4 hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{row.full_name}</span>
-        {details && <span className="block truncate text-sm text-neutral-600">{details}</span>}
-      </span>
-      <span className="shrink-0 text-right text-xs text-neutral-600" data-testid="last-contacted">
-        <span className="block">Last contacted</span>
-        <span className="block font-medium text-neutral-800">{last}</span>
-      </span>
-    </Link>
+    <div className="flex h-full items-center gap-1 border-b border-border pr-2 hover:bg-muted/60">
+      <Link
+        to={`/contacts/${row.id}`}
+        viewTransition
+        className="flex h-full min-w-0 flex-1 items-center gap-3 pl-4 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2"
+      >
+        <Avatar name={row.full_name} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{row.full_name}</span>
+          {details && (
+            <span className="block truncate text-sm text-neutral-600" data-testid="row-details">
+              {details}
+            </span>
+          )}
+        </span>
+      </Link>
+      {row.phone && (
+        <a
+          href={telHref(row.phone, row.phone_normalised)}
+          aria-label={`Call ${row.full_name}`}
+          onClick={() => session.startCall(row.id, row.phone ?? '')}
+          className={rowAction}
+        >
+          <Phone aria-hidden className="size-[18px]" />
+        </a>
+      )}
+      {whatsapp && (
+        <a
+          href={whatsapp}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label={`WhatsApp ${row.full_name}`}
+          className={`${rowAction} text-emerald-700`}
+        >
+          <MessageCircle aria-hidden className="size-[18px]" />
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -103,6 +152,8 @@ export function ContactListScreen() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const userId = useSession().session.accountId;
   const toggle = useCallback(
     (id: string) =>
       setSelected((s) => {
@@ -128,8 +179,8 @@ export function ContactListScreen() {
   const filtersOn = activeFilterCount(filter);
 
   const rowsQuery = useCallback(
-    (db: LocalDb) => (orgId ? listContacts(db, { orgId, poolId }, query) : Promise.resolve([])),
-    [orgId, poolId, query],
+    (db: LocalDb) => (orgId ? listContacts(db, { orgId, poolId, userId }, query) : Promise.resolve([])),
+    [orgId, poolId, userId, query],
   );
   const choicesQuery = useCallback(
     (db: LocalDb) =>
@@ -150,7 +201,7 @@ export function ContactListScreen() {
     return mode === 'native' || mode === 'picker';
   }, []);
   const download = useDownload();
-  const narrowed = Boolean(filter.text.trim()) || filtersOn > 0;
+  const narrowed = Boolean(filter.text.trim()) || filtersOn > 0 || filter.mine;
   const n = rows?.length;
 
   if (!org)
@@ -220,7 +271,18 @@ export function ContactListScreen() {
             <Button variant="outline" size="sm" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
               Clear
             </Button>
-            <Button size="sm" className="ml-auto" disabled={selected.size === 0} onClick={() => setBulkOpen(true)}>
+            {access.orgAdmin && pool && org.pools.length > 1 && (
+              <Button variant="outline" size="sm" className="ml-auto" disabled={selected.size === 0} onClick={() => setMoveOpen(true)}>
+                <ArrowRightLeft aria-hidden className="size-4" />
+                Move to pool
+              </Button>
+            )}
+            <Button
+              size="sm"
+              className={access.orgAdmin && pool && org.pools.length > 1 ? '' : 'ml-auto'}
+              disabled={selected.size === 0}
+              onClick={() => setBulkOpen(true)}
+            >
               Change selected
             </Button>
             <Button variant="outline" size="sm" onClick={stopSelecting}>
@@ -234,12 +296,16 @@ export function ContactListScreen() {
             <Input
               type="search"
               aria-label="Search contacts"
-              placeholder="Search name, phone, email, tag"
+              placeholder="Search name, about, phone, email, tag"
               className="pl-9"
               value={text}
               onChange={(e) => setText(e.target.value)}
             />
           </div>
+          <Button variant={filter.mine ? 'default' : 'outline'} aria-pressed={filter.mine} onClick={() => setFilter({ ...filter, mine: !filter.mine })}>
+            <UserCheck aria-hidden className="size-4" />
+            Mine
+          </Button>
           <Button
             variant="outline"
             aria-expanded={showFilters}
@@ -273,13 +339,25 @@ export function ContactListScreen() {
           onClose={(done) => (done ? stopSelecting() : setBulkOpen(false))}
         />
       ) : rows === undefined ? (
-        <LoadingState>Loading contacts…</LoadingState>
+        <SkeletonRows label="Loading contacts…" />
       ) : rows.length === 0 ? (
         <BlankState blank={contactsBlank(access, { narrowed, downloading: download.downloading, poolChosen: pool !== null })} />
       ) : (
         <VirtualList items={rows} rowHeight={ROW_HEIGHT} label="Contacts" getKey={(r) => r.id} renderRow={(r) =>
             selecting ? <SelectRow row={r} selected={selected.has(r.id)} onToggle={toggle} /> : <ContactRow row={r} now={now} />
           }
+        />
+      )}
+      {pool && (
+        <MoveContactsSheet
+          open={moveOpen}
+          contactIds={[...selected]}
+          from={pool}
+          pools={org.pools}
+          onClose={(moved) => {
+            setMoveOpen(false);
+            if (moved) stopSelecting();
+          }}
         />
       )}
     </section>

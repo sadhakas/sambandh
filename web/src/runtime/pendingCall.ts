@@ -7,6 +7,9 @@ export interface PendingCall {
   phone: string;
   /** When Call was tapped, on this device's clock; the call is logged at this time. */
   startedAt: string;
+  /** The timeline entry written when the call was started; outcome and note are added to it. */
+  entryId: string;
+  channel: 'phone' | 'whatsapp';
 }
 
 const KEY = 'pendingCall';
@@ -20,9 +23,10 @@ export function readPendingCall(store: KvStore, accountId: string): PendingCall 
   try {
     const v: unknown = raw ? JSON.parse(raw) : null;
     if (!v || typeof v !== 'object') return null;
-    const { contactId, phone, startedAt } = v as Record<string, unknown>;
-    return typeof contactId === 'string' && typeof phone === 'string' && typeof startedAt === 'string'
-      ? { contactId, phone, startedAt }
+    const { contactId, phone, startedAt, entryId, channel } = v as Record<string, unknown>;
+    // A call stored by an older build has no entry: it is dropped rather than logged twice.
+    return typeof contactId === 'string' && typeof phone === 'string' && typeof startedAt === 'string' && typeof entryId === 'string'
+      ? { contactId, phone, startedAt, entryId, channel: channel === 'whatsapp' ? 'whatsapp' : 'phone' }
       : null;
   } catch {
     return null;

@@ -1,9 +1,16 @@
 export type NoticeKind = 'error' | 'warning' | 'info';
 
+export interface NoticeAction {
+  label: string;
+  run: () => void;
+}
+
 export interface Notice {
   id: number;
   kind: NoticeKind;
   text: string;
+  /** One button on the notice, e.g. Undo; tapping it also dismisses the notice. */
+  action?: NoticeAction;
 }
 
 export interface NoticeInput {
@@ -11,9 +18,10 @@ export interface NoticeInput {
   text: string;
   /** Dismissed by itself after this long; errors and warnings stay until dismissed by default. */
   ttlMs?: number;
+  action?: NoticeAction;
 }
 
-const INFO_TTL_MS = 6_000;
+const INFO_TTL_MS = 4_000;
 
 /** App-wide notices (errors, rejected and discarded edits, info), newest last. */
 export class Notices {
@@ -35,7 +43,7 @@ export class Notices {
     const existing = this.list.find((n) => n.kind === input.kind && n.text === input.text);
     if (existing) return existing.id;
     const id = this.next++;
-    this.set([...this.list, { id, kind: input.kind, text: input.text }]);
+    this.set([...this.list, { id, kind: input.kind, text: input.text, ...(input.action && { action: input.action }) }]);
     const ttl = input.ttlMs ?? (input.kind === 'info' ? INFO_TTL_MS : undefined);
     if (ttl !== undefined) this.timers.set(id, setTimeout(() => this.dismiss(id), ttl));
     return id;

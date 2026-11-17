@@ -24,6 +24,7 @@ import { photoErrorText, saveErrorText } from '@/runtime';
 import { useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
 import { ContactPhoto } from './ContactPhoto';
 import { ChannelList, FieldInput, GroupChips, TagInput } from './formInputs';
+import { PhoneList } from './PhoneList';
 import { PhotoFileError, preparePhoto } from './photoFile';
 
 type PhotoChange = { kind: 'keep' } | { kind: 'new'; blob: Blob; url: string } | { kind: 'remove' };
@@ -196,13 +197,14 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
         );
       }
       if (another) {
-        notices.push({ kind: 'info', text: `Saved ${final.fullName.trim()}.` });
+        notices.push({ kind: 'info', text: `${final.fullName.trim()} added` });
         setDraft({ ...emptyDraft(final.poolId), levelId: final.levelId, phones: [newChannel()] });
         setTagText('');
         setPhoto({ kind: 'keep' });
         setNameError(null);
         nameRef.current?.focus();
       } else {
+        notices.push({ kind: 'info', text: contactId === null ? `${final.fullName.trim()} added` : 'Changes saved' });
         navigate(`/contacts/${id}`, { replace: true });
       }
     } catch (e) {
@@ -244,7 +246,21 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
         )}
       </div>
 
-      {contactId === null && (
+      <div>
+        <label htmlFor="contact-about" className="mb-1 block text-sm font-medium">
+          About <span className="font-normal text-neutral-600">(shown under the name)</span>
+        </label>
+        <Input
+          id="contact-about"
+          autoComplete="off"
+          maxLength={500}
+          placeholder="Who they are, in a line"
+          value={draft.about}
+          onChange={(e) => set({ about: e.target.value })}
+        />
+      </div>
+
+      {contactId === null && schema.pools.length > 1 && (
         <div>
           <label htmlFor="contact-pool" className="mb-1 block text-sm font-medium">
             Add to pool
@@ -259,7 +275,13 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
         </div>
       )}
 
-      <ChannelList kind="phone" items={draft.phones} onChange={(phones) => set({ phones })} />
+      <PhoneList
+        items={draft.phones}
+        country={schema.country}
+        orgId={schema.orgId}
+        contactId={contactId}
+        onChange={(phones) => set({ phones })}
+      />
       <ChannelList kind="email" items={draft.emails} onChange={(emails) => set({ emails })} />
 
       <div>
@@ -335,7 +357,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
       )}
 
       <div className="sticky bottom-16 z-30 -mx-4 flex flex-wrap gap-2 border-t border-border bg-background px-4 py-3 md:bottom-0">
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" loading={busy}>
           Save
         </Button>
         {contactId === null && (

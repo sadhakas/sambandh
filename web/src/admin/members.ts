@@ -23,7 +23,7 @@ const ROLE_ORDER = "CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 E
 export async function loadMembers(db: LocalDbOps, orgId: string, userId: string): Promise<MemberList> {
   const [rows, grants] = await Promise.all([
     db.query<{ user_id: string; email: string; role: OrgRoleName }>(
-      `SELECT m.user_id, m.email, m.role FROM org_members m WHERE m.org_id = ?
+      `SELECT m.user_id, CASE WHEN coalesce(m.full_name, '') <> '' THEN m.full_name || ' (' || m.email || ')' ELSE m.email END AS email, m.role FROM org_members m WHERE m.org_id = ?
        ORDER BY ${ROLE_ORDER}, m.email COLLATE NOCASE, m.user_id`,
       [orgId],
     ),

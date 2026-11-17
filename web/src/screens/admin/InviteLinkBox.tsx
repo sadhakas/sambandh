@@ -5,8 +5,8 @@ import { appPublicOrigin } from '@/lib/origin';
 import { useRuntime } from '@/shell';
 
 /**
- * The app does not email invites: the admin hands each person their link (copy, or open a
- * prefilled mail). The token is shown only here; the server keeps only its hash.
+ * The server emails each invite (§1.6). The link is also shown once here, to copy as a fallback
+ * when the mail does not arrive; the server keeps only its hash.
  */
 export function InviteLinkBox({ email, token }: { email: string; token: string }) {
   const { notices } = useRuntime();
@@ -14,12 +14,6 @@ export function InviteLinkBox({ email, token }: { email: string; token: string }
   const origin = appPublicOrigin();
   // Without the website's address the token is still shown once, as a path to open on the website.
   const link = origin ? inviteLink(origin, token) : invitePath(token);
-  const mail = `mailto:${encodeURIComponent(email)}?${new URLSearchParams({
-    subject: 'Your invite to Sambandh',
-    body: `Open this link to join: ${link}\n\nSign in with this email address (${email}). The link works once and expires in 7 days.`,
-  })
-    .toString()
-    .replace(/\+/g, '%20')}`;
 
   const copy = async () => {
     try {
@@ -45,13 +39,6 @@ export function InviteLinkBox({ email, token }: { email: string; token: string }
         <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy link for ${email}`}>
           Copy
         </Button>
-        <a
-          href={mail}
-          aria-label={`Email link to ${email}`}
-          className="inline-flex h-9 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Email
-        </a>
       </div>
       {!origin && (
         <p className="text-xs text-muted-foreground sm:basis-full">

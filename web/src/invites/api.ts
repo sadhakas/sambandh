@@ -11,6 +11,8 @@ export interface InviteDetails {
   orgName: string;
   role: InviteRole;
   inviterEmail: string | null;
+  /** Full name of the inviter, their email until they set one (§1.13). */
+  inviterName: string | null;
   /** An org-creator invite: the invitee becomes the org's first owner (§1.2). */
   createsOrg: boolean;
   expiresAt: string;
@@ -79,8 +81,50 @@ export function parseInvite(data: unknown): InviteLookup {
     orgName: text(raw.org_name) ?? '',
     role,
     inviterEmail: text(raw.inviter_email),
+    inviterName: text(raw.inviter_name) ?? text(raw.inviter_email),
     createsOrg: raw.creates_org === true,
     expiresAt,
+  };
+}
+
+/** What the invite page shows before anyone is signed in (§1.8); the token is the secret. */
+export type InvitePeek =
+  | { state: 'not_found' }
+  | {
+      state: 'pending' | 'expired' | 'used' | 'declined' | 'revoked';
+      invitedEmail: string;
+      orgName: string;
+      inviterName: string | null;
+      role: InviteRole;
+      createsOrg: boolean;
+      /** The invited email already has an account: no name to ask for. */
+      hasAccount: boolean;
+    };
+
+const PEEK_STATES = ['pending', 'expired', 'used', 'declined', 'revoked'] as const;
+
+/** Reads an invite with no session; never consumes the token. */
+export async function peekInvite(client: SupabaseClient, token: string): Promise<InvitePeek> {
+  let res: Awaited<ReturnType<typeof client.rpc>>;
+  try {
+    res = await client.rpc('peek_invite', { p_token: token });
+  } catch {
+    throw new InviteError('offline');
+  }
+  if (res.error) throw new InviteError(res.error.code ? 'server' : 'offline');
+  const raw = (res.data ?? {}) as Record<string, unknown>;
+  const state = PEEK_STATES.find((s) => s === raw.state);
+  const invitedEmail = text(raw.invited_email);
+  const role = ROLES.find((r) => r === raw.role);
+  if (!state || !invitedEmail || !role) return { state: 'not_found' };
+  return {
+    state,
+    invitedEmail,
+    orgName: text(raw.org_name) ?? '',
+    inviterName: text(raw.inviter_name),
+    role,
+    createsOrg: raw.creates_org === true,
+    hasAccount: raw.has_account === true,
   };
 }
 

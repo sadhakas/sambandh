@@ -10,6 +10,7 @@ export type PushType =
   | 'add_contact_to_pool'
   | 'remove_contact_from_pool'
   | 'set_contact_archived'
+  | 'set_contact_assignee'
   | 'add_contact_phone'
   | 'remove_contact_phone'
   | 'add_contact_email'

@@ -9,13 +9,15 @@ export interface ContactFilter {
   /** Has a value in any live field of this group (§3.6). */
   group: string | null;
   field: { id: string; value: string } | null;
+  /** Only contacts assigned to this account (§3.6). */
+  mine: boolean;
 }
 
 export const NO_LEVEL = 'none';
 
-export const EMPTY_FILTER: ContactFilter = { text: '', level: null, tag: null, flag: null, group: null, field: null };
+export const EMPTY_FILTER: ContactFilter = { text: '', level: null, tag: null, flag: null, group: null, field: null, mine: false };
 
-type Key = 'q' | 'level' | 'tag' | 'flag' | 'group' | 'field' | 'value';
+type Key = 'q' | 'level' | 'tag' | 'flag' | 'group' | 'field' | 'value' | 'mine';
 
 /** Filters live in the address so going back from a contact restores the list. */
 export function filterFromParams(params: URLSearchParams): ContactFilter {
@@ -28,6 +30,7 @@ export function filterFromParams(params: URLSearchParams): ContactFilter {
     flag: get('flag'),
     group: get('group'),
     field: fieldId ? { id: fieldId, value: params.get('value') ?? '' } : null,
+    mine: params.get('mine') === '1',
   };
 }
 
@@ -38,6 +41,7 @@ export function filterToParams(f: ContactFilter): URLSearchParams {
   if (f.tag) p.set('tag', f.tag);
   if (f.flag) p.set('flag', f.flag);
   if (f.group) p.set('group', f.group);
+  if (f.mine) p.set('mine', '1');
   if (f.field) {
     p.set('field', f.field.id);
     if (f.field.value) p.set('value', f.field.value);

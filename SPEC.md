@@ -1,4 +1,4 @@
-# Sambandh: product spec (v2)
+# Sambandh: product spec (v3)
 
 **Platforms:** PWA (web; installable on Android and iOS) + Capacitor Android app (sideloaded APK, not on the Play Store).
 One web codebase serves both. The Capacitor app adds native plugins and over-the-air web updates.
@@ -33,7 +33,7 @@ iOS is supported through the installed PWA only.
 
 ## 1. Accounts, access, invites
 
-* 1.1 Auth is email magic link and email password. Signup is closed: a link or code is never sent to, and no user is created for, an email without a pending invite or global-admin entry. Enforced server-side (including password signup and password reset). Responses are identical for invited and non-invited emails.
+* 1.1 Auth is an emailed 6-digit code (with a magic link in the same mail) by default; a password is optional and set from the profile once signed in. There is no password signup and no separate reset flow: a forgotten password is replaced after signing in with a code. Signup is closed: a link or code is never sent to, and no user is created for, an email without a pending invite or global-admin entry. Enforced server-side. Responses are identical for invited and non-invited emails.
 * 1.2 A fresh user arrives only via (a) invite to join an org, or (b) invite to create an org. The org creator becomes the org's first owner.
 * 1.3 Global admin (platform level): creates orgs, invites org creators, promotes org admins to org owners. Seed `sadhakashq@gmail.com` as the single global admin, keyed by email and linked to the user on first verified sign-in. The global admin has no implicit access to org data.
 * 1.4 Org roles: owner, admin, member.
@@ -41,16 +41,17 @@ iOS is supported through the installed PWA only.
   * The last owner of an org cannot be removed or demoted.
   * Pool admins add existing org members to pools. Org owners and admins are implicit pool admins on every pool (2.5).
 * 1.5 One email can belong to several orgs.
-* 1.6 Invites are email-bound (lowercased), single-use, expiring, revocable, resendable. Statuses: pending / accepted / declined / expired / revoked. Resending invalidates the previous link. An invite to an email that is already a member, or a second pending invite for the same org and email, is rejected.
+* 1.6 Invites are email-bound (lowercased), single-use, expiring, revocable, resendable. Statuses: pending / accepted / declined / expired / revoked. Resending invalidates the previous link. Creating or resending an invite emails the link to the invitee from the server; the admin can also copy the link as a fallback. An invite to an email that is already a member, or a second pending invite for the same org and email, is rejected.
 * 1.7 Admin invite UI: invite by email with role picker; paste multiple emails; invite list with status, resend, revoke. An invite can optionally pre-assign pool memberships and roles.
-* 1.8 Accept screen shows inviter, org, role; Accept / Decline. Handles expired, used, declined, and wrong-email links. If the link's email differs from the active account, offer to switch to or add the matching account; never accept silently on the wrong account. Accepting requires a session whose verified email matches the invite, checked in the accept function on the server, not only in the UI. The link token is consumed only on explicit Accept, not on page load.
+* 1.8 The invite link opens a page that shows inviter and org even when signed out (looked up by the secret token). A signed-out invitee enters their full name and taps Join, which is the explicit accept: a code is sent to the invited email, and entering it signs them in, saves the name and accepts. A signed-in user sees inviter, org, role; Accept / Decline. Handles expired, used, declined, and wrong-email links. If the link's email differs from the active account, offer to switch to or add the matching account; never accept silently on the wrong account. Accepting requires a session whose verified email matches the invite, checked in the accept function on the server, not only in the UI. The link token is consumed only on explicit Accept, not on page load.
 * 1.9 Multiple signed-in accounts (different emails) with an account switcher and "add account". Each account has its own local database; sign-out or revocation purges only that account. Org switching is separate from account switching. Cross-org matching (3.8) happens only among orgs of the same account, never across accounts.
 * 1.10 Global admin console: create org, invite org creator, promote owner.
 * 1.11 Email verification and sign-in:
   * A verified email is required before an invite can be accepted (password accounts included).
   * Sign-in emails contain both a magic link and a 6-digit code, so mail scanners cannot burn the link and the Android app does not depend on deep links.
   * Rate limits per email and per IP on sign-in, code entry, invite and reset emails.
-* 1.12 Member removal and leaving: the person's authored notes and calls stay and show their name (labelled "former member"). Their pool memberships are removed and local data purged (8.4). Reminders they own are reassigned to an org admin. Reminders assigned to them return to the creator.
+* 1.13 Profile: every user has a full name, asked at first sign-up and editable by the user in Settings. Notes, calls, reminders, assignees and member lists show the full name, falling back to the email when none is set.
+* 1.12 Member removal and leaving: the person's authored notes and calls stay and show their name (labelled "former member"). Their pool memberships are removed and local data purged (8.4). Reminders they own are reassigned to an org admin. Reminders assigned to them return to the creator. Contacts assigned to them become unassigned.
 
 ## 2. Orgs and pools
 
@@ -66,16 +67,19 @@ iOS is supported through the installed PWA only.
 
 ## 3. Contacts
 
-* 3.1 Standard fields: full name, phones (multiple), emails (multiple), photo, address.
+* 3.1 Standard fields: full name, about (a short free-text line shown directly under the name), phones (multiple), emails (multiple), photo, address, assignee.
+  * Assignee: one member per contact, by default the person who created it. It must be someone who can read the contact (a role in one of its pools, or org owner/admin), checked by the database. Editors and admins can change it; the change is a timeline event. If the assignee loses access to every pool holding the contact, the contact becomes unassigned.
+  * Phones are stored as typed plus a country calling code and national number derived by the database (3.8). Input accepts numbers with or without spaces, punctuation, country code, `+`, `00` or a leading trunk `0`.
+  * The same number cannot be saved twice on one contact. A number already held by another contact in the org cannot be added to a second contact: the app opens the existing contact instead, and the database rejects the write. Existing contacts are never merged automatically.
 * 3.2 Contacts are org-scoped. A contact can belong to multiple pools of its org. Read access = any pool the user is in (or implicit org admin/owner). Edit access = editor or admin in any pool holding the contact; the edit is stored on the contact and visible in every pool that holds it. A contact must belong to at least one pool; it cannot be removed from its last pool (archive it instead).
 * 3.3 Add, edit, archive (soft delete). Archive is global to the contact and needs editor in any pool holding it; restore likewise. An **org owner** can permanently purge an archived contact (erasure request). A purge removes the contact's notes, timeline and reminders, and leaves only a minimal audit entry with no personal data.
 * 3.4 Rapid save: write locally first, sync in the background; UI never waits on the network. Contacts and rows get client-generated ids so offline creates are retry-safe.
 * 3.5 Source (manual / imported) and optional source reference.
-* 3.6 Contact list: search; filters by pool, field value, tag/flag, level, and field group ("has a value in any field of group X"). Defaults to the current org.
-* 3.7 Detail screen: standard fields, all non-empty custom fields, tags/flags, level, timeline (§6), reminders, call/edit actions, and an org/pool-context indicator showing which org and pools hold the contact.
+* 3.6 Contact list: search (name, about, phones, emails, address, tags); quick call and WhatsApp actions per row; a "Mine" filter (assigned to me); filters by pool, field value, tag/flag, level, and field group ("has a value in any field of group X"). Defaults to the current org.
+* 3.7 Detail screen: standard fields, all non-empty custom fields, tags/flags, level, timeline (§6), reminders, call, WhatsApp message, WhatsApp call and edit actions, and an org/pool-context indicator showing which org and pools hold the contact.
 * 3.8 Unified view: contacts matched across pools and across the user's orgs by phone or email are shown as one entry on the detail screen, and in an optional "All orgs" search. The contact list itself stays within the current org.
   * Matching is client-side only, over data the user can already read. The server never offers a lookup of contacts outside the user's access.
-  * Phones are normalised to E.164 using a default country set per org; emails are lowercased.
+  * Phones are normalised to E.164 using a default country set per org, and the calling code and national number are stored separately; emails are lowercased.
   * Values from the pool the user opened it from come first; differing values from other pools are listed underneath, labelled with pool and org. Nothing is overwritten automatically. Writes go to a specific org.
   * Any user who can see both entries can mark them "not the same person", and mark a shared number or inbox as "ignore for matching". These marks are stored per user account.
 
@@ -99,19 +103,19 @@ iOS is supported through the installed PWA only.
 
 * 6.1 Timeline per contact, newest first, visible to everyone who can see the contact (across all its pools). Contains:
   * manual notes (body; author; occurred-at defaulting to now, editable only via a secondary "change time" action). The user never picks a note type: one "Add note" action, one text box. Any pool role (viewer and above) can add notes.
-  * call entries, created only by the post-call prompt (6.3), so their kind is set by the app, not chosen by the user,
-  * automatic events: level change, field edits (field, old → new, who), added to/removed from a pool, archived/restored, and reminder created/assigned/completed **for shared reminders only**. Private reminders produce no timeline events.
+  * call entries, created by the app the moment the user taps a call action (6.3), so their kind is set by the app, not chosen by the user. A call entry records the channel (phone or WhatsApp); outcome and note are optional,
+  * automatic events: level change, assignee change, field edits (field, old → new, who), added to/removed from a pool, archived/restored, and reminder created/assigned/completed **for shared reminders only**. Private reminders produce no timeline events.
   * A bulk action (CSV import, bulk tag/level change) produces one collapsed entry per contact (e.g. "imported via CSV", "bulk level change"), not one per field, and carries a bulk-operation id.
   * Automatic events and authors are written by the database, not trusted from the client. Each entry has an immutable created time, separate from the editable occurred-at, and a changed occurred-at is shown as such.
   * Rapid edits within one editing session are coalesced into one field-edit event.
 * 6.2 Timeline filters by entry kind (notes / calls / automatic events) and author. List shows "last contacted" = the time of the latest call or note (automatic events do not count); "never" if none.
-* 6.3 After tapping Call, on return the app asks "Log this call?" (outcome: reached / no answer / call back; note; optional follow-up date). No call-log permission. The pending prompt is persisted locally, so it survives the app being killed during the call. Every pool role (including viewers) gets the prompt.
+* 6.3 Tapping Call or WhatsApp call logs the attempt on the timeline at once, with no prompt. On return the app shows a dismissible bar offering an outcome (reached / no answer / call back) and a note with an optional follow-up date; ignoring it leaves the bare attempt. No call-log permission. Every pool role (including viewers) can call. WhatsApp message opens the chat and logs nothing. WhatsApp offers no link that starts a call, so WhatsApp call opens the chat, where the user starts the call.
 * 6.4 A log entry can create a follow-up reminder in one step.
 * 6.5 Reminders: title, due date (and optional time), done state, owner, optional assignee, visibility (private / shared).
   * **Private:** visible only to owner and assignee; no timeline events. It ceases to be visible if the owner loses access to the contact.
   * **Shared:** visible to everyone who can see the contact.
   * Viewers can create only private reminders for themselves. Editors and admins can assign to any member of a pool the contact is in.
-  * Delivery: a server-side scheduler sends push notifications (Web Push for the PWA, FCM for the Android app) at the due time to the assignee (or owner if none). The owner is notified by push when the assignee marks it done. The Android app additionally schedules local notifications so reminders fire while offline.
+  * Delivery: a server-side scheduler sends push notifications (Web Push for the PWA, FCM for the Android app) at the due time to the assignee (or owner if none). The owner is notified by push when the assignee marks it done. When a reminder is assigned to someone else, the assignee is notified at once: by push when they have a registered device, otherwise (or when every push fails) by email. The Android app additionally schedules local notifications so reminders fire while offline.
   * Views: due and overdue.
 * 6.6 Levels: one org-wide, org-editable ordered list of levels (managed by org admins/owners); one level per contact (nullable); board view grouped by level plus list view. Deleting a level that contacts use requires moving them to another level or clearing it. No deals.
 * 6.7 Note editing: authors can edit their own notes and call entries (edits are marked "edited"; the original time is kept). The author, or a pool admin of a pool holding the contact, can delete an entry. Deletion is a soft delete (hidden, retained).
@@ -157,6 +161,8 @@ iOS is supported through the installed PWA only.
 | Create contact in a pool | No | Yes | No | No | Yes | Yes |
 | Edit standard fields, field values, tags, level | No | Yes | No | No | Yes | Yes |
 | Add to pool / remove from pool (not the last) | No | Yes | No | No | Yes (pools they edit) | Yes |
+| Move contacts from one pool to another (single or bulk) | No | Yes | No | No | No | No |
+| Change a contact's assignee | No | Yes | No | No | Yes | Yes |
 | Archive / restore | No | Yes | No | No | Yes | Yes |
 | Purge archived contact | No | Owner only | No | No | No | No |
 | Add notes, log calls | No | Yes | No | Yes | Yes | Yes |
@@ -177,6 +183,16 @@ iOS is supported through the installed PWA only.
 * The single global admin and the absence of MFA or an audit log for global-admin actions is an accepted risk, as decided.
 * Identical responses (1.1) are met at the app level: the client always shows the same generic notice. The auth service's own responses may differ between invited and non-invited emails; accepted, limited by rate limits (1.11).
 * Reminder times carry an IANA time zone set at creation (6.5). Org removal sends one org-level wipe event to the member's devices, not one per contact (8.4).
+
+## Appendix D: changes in v3 (0.4.0)
+
+* About line and assignee on every contact (3.1); search covers about (3.6).
+* Country code stored separately, tolerant phone input, numbers unique within a contact and across an org's contacts (3.1, 3.8).
+* Calls logged instantly, outcome optional, WhatsApp actions (6.1, 6.3).
+* Invite emails sent by the server; join page with full name (1.6, 1.8); code-first sign-in with optional password (1.1); profile name (1.13).
+* Assigned-reminder notice with email fallback (6.5).
+* Org owners and admins can move contacts between pools (Appendix A).
+* Confirmations are kept only for actions that cannot be undone; reversible actions offer Undo instead.
 
 ## Appendix C: changes from the previous draft
 

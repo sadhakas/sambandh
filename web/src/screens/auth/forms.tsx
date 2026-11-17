@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { AuthMethod, AuthStep, SignInController } from './controller';
@@ -26,7 +26,7 @@ function submit(action: () => void) {
 export const linkClass = 'rounded text-neutral-700 underline underline-offset-2 focus-visible:outline-2 disabled:opacity-50';
 
 const SUBMIT: Record<AuthMethod, string> = {
-  code: 'Email me a sign-in code',
+  code: 'Email me a code',
   password: 'Sign in',
   signup: 'Create password',
   reset: 'Email me a reset code',
@@ -84,7 +84,7 @@ export function StartForm({
           )}
         </Field>
       )}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" loading={busy}>
         {SUBMIT[method]}
       </Button>
     </form>
@@ -96,6 +96,11 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const reset = step.method === 'reset';
+  // Six digits are the whole code: no button to press (a reset still needs its new password).
+  const digits = code.replace(/\D/g, '');
+  useEffect(() => {
+    if (!reset && digits.length === 6) void controller.verifyCode(digits);
+  }, [digits, reset, controller]);
   return (
     <form className="flex flex-col gap-3" onSubmit={submit(() => void controller.verifyCode(code, password))}>
       <p className="text-sm text-neutral-600">
@@ -111,6 +116,8 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
             pattern="[0-9 ]*"
             required
             autoFocus
+            maxLength={12}
+            className="text-center text-xl tracking-[0.4em] sm:text-xl"
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
@@ -131,7 +138,7 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
           )}
         </Field>
       )}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" loading={busy}>
         {reset ? 'Set password and sign in' : 'Sign in'}
       </Button>
       <div className="flex justify-between text-sm">
@@ -164,7 +171,7 @@ export function NewPasswordForm({ controller, busy }: { controller: SignInContro
           />
         )}
       </Field>
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" loading={busy}>
         Save password
       </Button>
     </form>

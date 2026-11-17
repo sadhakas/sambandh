@@ -121,7 +121,7 @@ export function InviteFormPanel({
           </p>
           {invited.length > 0 && (
             <p className="text-sm text-neutral-600">
-              The app does not email invites. Send each person their link; it works once, for that email only, and expires in 7 days.
+              Each person was emailed their link. It works once, for that email only, and expires in 7 days. You can also copy a link below.
             </p>
           )}
           <ul className="flex flex-col gap-3">

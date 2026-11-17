@@ -7,6 +7,7 @@ import { memoryDriver } from '@/db/local/memory';
 import { migrateLocalSchema } from '@/db/schema';
 import {
   COUNTRY_CALLING_CODES,
+  type CallingCode,
   MatchMarks,
   findMatches,
   normalisePhone,
@@ -84,22 +85,16 @@ describe('normalisation parity with the server', () => {
   it('uses the same country table the server reads', async () => {
     const alice = await createUser('match-parity');
     const client = await clientFor(alice);
-    const rows = must(await client.from('country_calling_codes').select('iso, calling_code, trunk_prefix')).data as {
-      iso: string;
-      calling_code: string;
-      trunk_prefix: string | null;
-    }[];
+    const rows = must(await client.from('country_calling_codes').select('iso, name, calling_code, trunk_prefix, min_length, max_length')).data as ({ iso: string } & CallingCode)[];
     expect(rows.length).toBeGreaterThan(0);
-    expect(Object.fromEntries(rows.map((r) => [r.iso, { calling_code: r.calling_code, trunk_prefix: r.trunk_prefix }]))).toEqual(
-      COUNTRY_CALLING_CODES,
-    );
+    expect(Object.fromEntries(rows.map(({ iso, ...c }) => [iso, c]))).toEqual(COUNTRY_CALLING_CODES);
   });
 
   it('normalises every phone exactly as the server stored it', async () => {
     const alice = await createUser('match-parity');
     const values = [
       '098450 12345', '98450-12345', '+91 98450 12345', '0091 (98450) 12345', '07700 900123', '+44 7700 900123',
-      '12345', '+0123456789', ' 0 22 1234 5678 ', '1234567890123456', 'call me',
+      '12345', '+0123456789', '919845012345', '+91 (0) 98450 12346', '+44 (0)20 7946 0958', '00 91 98450 12347', ' 0 22 1234 5678 ', '1234567890123456', 'call me',
     ];
     for (const country of ['IN', 'GB', 'US', null]) {
       const o = await org(`Parity ${country}`, country, alice, 'viewer');
@@ -107,7 +102,16 @@ describe('normalisation parity with the server', () => {
       const rows = must(
         await o.owner.from('contact_phones').select('value, normalised').eq('contact_id', c),
       ).data as { value: string; normalised: string | null }[];
-      expect(rows).toHaveLength(values.length);
+      // A number is kept once per contact (§3.1): later spellings of the same number are dropped.
+      const seen = new Set<string>();
+      const kept = values.filter((v) => {
+        const n = normalisePhone(v, country);
+        if (n === null) return true;
+        if (seen.has(n)) return false;
+        seen.add(n);
+        return true;
+      });
+      expect(rows.map((r) => r.value).sort()).toEqual([...kept].sort());
       for (const r of rows) expect([country, r.value, normalisePhone(r.value, country)]).toEqual([country, r.value, r.normalised]);
     }
   });
@@ -119,8 +123,9 @@ describe('matching against the real backend', () => {
     const india = await org('India', 'IN', alice, 'editor', 2);
     const uk = await org('UK', 'GB', alice, 'viewer');
     const [i1, i2] = india.pools as [string, string];
-    const a1 = await contact(india, i1, 'Asha Rao', ['098450 12345']);
-    const a2 = await contact(india, i2, 'Asha R', ['+91 98450-12345'], ['Asha@Example.com']);
+    // Within an org a number belongs to one contact (§3.1), so same-org matches come from emails.
+    const a1 = await contact(india, i1, 'Asha Rao', ['098450 12345'], ['Asha@Example.com']);
+    const a2 = await contact(india, i2, 'Asha R', [], ['asha@example.com']);
     const b1 = await contact(uk, uk.pools[0]!, 'A. Rao', ['0091 98450 12345']);
     const b2 = await contact(uk, uk.pools[0]!, 'Asha', [], ['asha@example.com']);
     const b3 = await contact(uk, uk.pools[0]!, 'Unrelated', ['07700 900123']);
@@ -128,23 +133,33 @@ describe('matching against the real backend', () => {
     const d = await device(await clientFor(alice), alice.id);
     await d.runner.run();
 
-    expect(await matchIds(d.db, a1)).toEqual([a2, b1].sort());
-    expect(await matchIds(d.db, a2)).toEqual([a1, b1, b2].sort());
+    expect(await matchIds(d.db, a1)).toEqual([a2, b1, b2].sort());
+    expect(await matchIds(d.db, a2)).toEqual([a1, b2].sort());
     expect(await matchIds(d.db, b3)).toEqual([]);
 
     const u = (await unifiedContact(d.db, a1, { poolId: i1 }))!;
-    expect(u.matches.map((m) => m.contact.id)).toEqual([a2, b1]);
-    expect(u.matches[1]!.contact).toMatchObject({ orgId: uk.id, orgName: 'UK', pools: [{ id: uk.pools[0], name: 'UK P1' }] });
+    expect(u.matches.map((m) => m.contact.id).sort()).toEqual([a2, b1, b2].sort());
+    expect(u.matches.find((m) => m.contact.id === b1)!.contact).toMatchObject({
+      orgId: uk.id,
+      orgName: 'UK',
+      pools: [{ id: uk.pools[0], name: 'UK P1' }],
+    });
     expect(u.phones.map((p) => [p.value, p.from?.id ?? null])).toEqual([['098450 12345', null]]);
-    expect(u.emails.map((e) => [e.value, e.from?.orgName ?? null])).toEqual([['Asha@Example.com', 'India']]);
 
-    // A contact typed offline matches before the server has normalised its phone.
-    const typed = await createContact(d.ctx, { poolId: i1, fullName: 'Typed', phones: [{ value: '98450 12345' }] });
-    expect(await matchIds(d.db, typed)).toEqual([a1, a2, b1].sort());
+    // The same number typed for a second contact of the org is refused before anything is written.
+    await expect(createContact(d.ctx, { poolId: i1, fullName: 'Typed', phones: [{ value: '98450 12345' }] })).rejects.toEqual(
+      new MutationError('duplicate_phone'),
+    );
+    // A new number is normalised on the device exactly as the server then stores it.
+    const typed = await createContact(d.ctx, { poolId: i1, fullName: 'Typed', phones: [{ value: '98450 12399' }] });
+    const local = await d.db.query<{ normalised: string }>('SELECT normalised FROM contact_phones WHERE contact_id = ?', [typed]);
+    expect(local[0]!.normalised).toBe('+919845012399');
     await d.runner.run();
-    const [row] = await d.db.query<{ normalised: string }>('SELECT normalised FROM contact_phones WHERE contact_id = ?', [typed]);
-    expect(row!.normalised).toBe('+919845012345');
-    expect(await matchIds(d.db, typed)).toEqual([a1, a2, b1].sort());
+    const [row] = await d.db.query<{ normalised: string; country_code: string; national_number: string }>(
+      'SELECT normalised, country_code, national_number FROM contact_phones WHERE contact_id = ?',
+      [typed],
+    );
+    expect(row).toEqual({ normalised: '+919845012399', country_code: '91', national_number: '9845012399' });
 
     const hits = await searchAllOrgs(d.db, { text: 'asha' });
     const shown = hits.flatMap((h) => [h.contact.id, ...h.matches.map((m) => m.id)]);
@@ -153,21 +168,20 @@ describe('matching against the real backend', () => {
 
     // Marks go through the server and come back through the marks stream.
     const apart = await d.marks.notSamePerson(a1, b1);
-    expect(await matchIds(d.db, a1)).toEqual([a2, typed].sort());
-    expect(await matchIds(d.db, a2)).toEqual([a1, b1, b2, typed].sort());
-    const ignore = await d.marks.ignoreValue('+91 98450 12345');
+    expect(await matchIds(d.db, a1)).toEqual([a2, b2].sort());
+    const ignore = await d.marks.ignoreValue('asha@example.com');
     expect(await matchIds(d.db, a1)).toEqual([]);
-    expect(await matchIds(d.db, a2)).toEqual([b2]);
-    expect((await d.marks.ignored()).map((m) => m.value)).toEqual(['+919845012345']);
+    expect(await matchIds(d.db, a2)).toEqual([]);
+    expect((await d.marks.ignored()).map((m) => m.value)).toEqual(['asha@example.com']);
 
     // Marks are per account but shared by its devices.
     const other = await device(await clientFor(alice), alice.id);
     await other.runner.run();
-    expect(await matchIds(other.db, a2)).toEqual([b2]);
+    expect(await matchIds(other.db, a2)).toEqual([]);
 
     await d.marks.clear(ignore);
     await d.marks.clear(apart);
-    expect(await matchIds(d.db, a1)).toEqual([a2, b1, typed].sort());
+    expect(await matchIds(d.db, a1)).toEqual([a2, b1, b2].sort());
   });
 
   it('refuses marks on contacts the user cannot read, and they never match', async () => {
@@ -177,8 +191,8 @@ describe('matching against the real backend', () => {
     must(
       await india.owner.rpc('remove_pool_member', { p_pool_id: i2, p_user_id: alice.id }),
     );
-    const mine = await contact(india, i1, 'Visible', ['+919845012345']);
-    const hidden = await contact(india, i2, 'Hidden', ['+919845012345']);
+    const mine = await contact(india, i1, 'Visible', [], ['shared@example.com']);
+    const hidden = await contact(india, i2, 'Hidden', [], ['shared@example.com']);
     const d = await device(await clientFor(alice), alice.id);
     await d.runner.run();
     expect(await matchIds(d.db, mine)).toEqual([]);

@@ -71,6 +71,10 @@ export function describeEvent(type: string | null, d: Data, bulk: boolean, names
       const name = (id && names.pool(id)) ?? str(d.pool_name) ?? 'a pool';
       return type === 'pool_added' ? `Added to pool ${name}` : `Removed from pool ${name}`;
     }
+    case 'assignee_changed': {
+      const to = str(d.to_id);
+      return to ? `Assigned to ${names.person(to)}` : 'Unassigned';
+    }
     case 'archived':
       return 'Archived';
     case 'restored':

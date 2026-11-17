@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tick } from '@/lib/haptics';
 import type { AdminApi } from '@/admin';
 import { adminErrorText } from '@/runtime';
 import { useRuntime, useSession } from '@/shell';
@@ -17,11 +18,29 @@ export function useAdminAction() {
     call: (api: AdminApi) => Promise<T>,
     done?: string,
     synced = true,
+    /** The call that reverses this one; offered as Undo on the notice. */
+    undo?: (api: AdminApi) => Promise<unknown>,
   ): Promise<{ value: T } | undefined> => {
     setBusy(true);
     try {
       const value = synced ? await session.adminChange(call) : await session.adminCall(call);
-      if (done) notices.push({ kind: 'info', text: done });
+      tick();
+      if (done) {
+        notices.push({
+          kind: 'info',
+          text: done,
+          ...(undo && {
+            ttlMs: 5_000,
+            action: {
+              label: 'Undo',
+              run: () =>
+                void (synced ? session.adminChange(undo) : session.adminCall(undo)).catch((e: unknown) =>
+                  notices.push({ kind: 'error', text: adminErrorText(what, e) }),
+                ),
+            },
+          }),
+        });
+      }
       return { value };
     } catch (e) {
       notices.push({ kind: 'error', text: adminErrorText(what, e) });

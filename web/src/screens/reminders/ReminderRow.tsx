@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type FormEvent } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { entryTimeText } from '@/contacts';
@@ -16,19 +16,32 @@ function AssignForm({ item, onDone }: { item: ReminderItem; onDone: () => void }
   const userId = session.accountId;
   const query = useCallback((db: LocalDb) => assigneeChoices(db, item.contactId, userId), [item.contactId, userId]);
   const { data: choices } = useLocalQuery(query);
-  const [assignee, setAssignee] = useState(item.assigneeId ?? '');
   const { busy, run } = useAction();
   const current = item.assigneeId && !choices?.some((c) => c.id === item.assigneeId) ? item.assigneeId : null;
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (await run('assign_reminder', (ctx) => assignReminder(ctx, item.id, assignee || null))) onDone();
+  // Choosing a person assigns at once; there is nothing else to confirm.
+  const assign = async (to: string) => {
+    const name = choices?.find((c) => c.id === to)?.name;
+    const ok = await run(
+      'assign_reminder',
+      (ctx) => assignReminder(ctx, item.id, to || null),
+      to ? `Assigned to ${name ?? 'them'}` : 'Assigned to you',
+      (ctx) => assignReminder(ctx, item.id, item.assigneeId),
+    );
+    if (ok) onDone();
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="mt-2 flex flex-wrap items-center gap-2">
+    <div className="mt-2 flex flex-wrap items-center gap-2">
       <label htmlFor={id} className="text-sm">
         Assign to
       </label>
-      <select id={id} className={selectClass} value={assignee} onChange={(e) => setAssignee(e.target.value)} autoFocus>
+      <select
+        id={id}
+        className={selectClass}
+        value={item.assigneeId ?? ''}
+        disabled={busy || choices === undefined}
+        onChange={(e) => void assign(e.target.value)}
+        autoFocus
+      >
         <option value="">Me</option>
         {current && <option value={current}>{item.assignee}</option>}
         {choices?.map((c) => (
@@ -37,13 +50,10 @@ function AssignForm({ item, onDone }: { item: ReminderItem; onDone: () => void }
           </option>
         ))}
       </select>
-      <Button type="submit" size="sm" disabled={busy || choices === undefined}>
-        Save
-      </Button>
-      <Button type="button" size="sm" variant="outline" onClick={onDone}>
+      <Button type="button" size="sm" variant="ghost" onClick={onDone}>
         Cancel
       </Button>
-    </form>
+    </div>
   );
 }
 
@@ -81,7 +91,12 @@ export function ReminderRow({ item, now, showContact = false }: { item: Reminder
             disabled={busy}
             onChange={(e) => {
               const value = e.target.checked;
-              void run('set_reminder_done', (ctx) => setReminderDone(ctx, item.id, value));
+              void run(
+                'set_reminder_done',
+                (ctx) => setReminderDone(ctx, item.id, value),
+                value ? 'Marked done' : 'Reopened',
+                (ctx) => setReminderDone(ctx, item.id, !value),
+              );
             }}
           />
         ) : (

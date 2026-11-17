@@ -17,16 +17,20 @@ export interface ArchiveChoices {
  * result arrives with the sync that follows it. The database decides all three.
  */
 export function ArchiveActions({ contactId, name, choices, onPurged }: { contactId: string; name: string; choices: ArchiveChoices; onPurged?: () => void }) {
-  const [confirming, setConfirming] = useState<'archive' | 'purge' | null>(null);
+  const [confirming, setConfirming] = useState<'purge' | null>(null);
   const local = useAction();
   const purger = useAdminAction();
   const online = useOnline();
   const busy = local.busy || purger.busy;
 
-  const setArchived = async (archived: boolean) => {
-    const ok = await local.run('set_contact_archived', (ctx) => setContactArchived(ctx, contactId, archived));
-    if (ok) setConfirming(null);
-  };
+  // Archiving is undone by restoring, so it needs no question: the notice offers Undo.
+  const setArchived = (archived: boolean) =>
+    local.run(
+      'set_contact_archived',
+      (ctx) => setContactArchived(ctx, contactId, archived),
+      archived ? `${name} archived` : `${name} restored`,
+      (ctx) => setContactArchived(ctx, contactId, !archived),
+    );
   const purge = async () => {
     const ok = await purger.run('Purging the contact', (api) => api.purgeContact(contactId), `${name} was purged.`);
     if (ok) {
@@ -35,17 +39,6 @@ export function ArchiveActions({ contactId, name, choices, onPurged }: { contact
     }
   };
 
-  if (confirming === 'archive')
-    return (
-      <ConfirmBar
-        question={`Archive ${name}?`}
-        detail="It leaves contact lists and cannot be edited until it is restored. Its notes, calls and reminders are kept."
-        confirm="Archive"
-        busy={busy}
-        onConfirm={() => void setArchived(true)}
-        onCancel={() => setConfirming(null)}
-      />
-    );
   if (confirming === 'purge')
     return (
       <ConfirmBar
@@ -60,7 +53,7 @@ export function ArchiveActions({ contactId, name, choices, onPurged }: { contact
   return (
     <div className="flex flex-wrap gap-2">
       {choices.canArchive && (
-        <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming('archive')}>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => void setArchived(true)}>
           Archive
         </Button>
       )}

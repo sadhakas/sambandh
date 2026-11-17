@@ -18,6 +18,8 @@ export interface TimelineItem {
   kind: TimelineKind;
   body: string;
   outcome: CallOutcome | null;
+  /** Calls only: how the call was placed (§6.3). */
+  channel: 'phone' | 'whatsapp' | null;
   /** The automatic event as text; empty for notes and calls. */
   text: string;
   /** Null for events the database wrote without a user. */
@@ -59,6 +61,7 @@ interface Row {
   data: string;
   body: string;
   call_outcome: CallOutcome | null;
+  call_channel: 'phone' | 'whatsapp' | null;
   author_id: string | null;
   created_at: string | null;
   occurred_at: string;
@@ -114,7 +117,7 @@ export async function loadTimeline(db: LocalDbOps, contactId: string, opts: Time
   );
   if (!c) return null;
   const rows = await db.query<Row & Record<string, string | number | null>>(
-    `SELECT id, kind, event_type, data, body, call_outcome, author_id, created_at, occurred_at, occurred_at_changed,
+    `SELECT id, kind, event_type, data, body, call_outcome, call_channel, author_id, created_at, occurred_at, occurred_at_changed,
        edited_at, bulk_operation_id
      FROM timeline_entries WHERE contact_id = ? AND deleted_at IS NULL
      ORDER BY julianday(occurred_at) DESC, created_at IS NOT NULL, julianday(created_at) DESC, rowid DESC`,
@@ -135,6 +138,7 @@ export async function loadTimeline(db: LocalDbOps, contactId: string, opts: Time
       kind: r.kind,
       body: r.body,
       outcome: r.call_outcome,
+      channel: r.call_channel,
       text: r.kind === 'event' ? describeEvent(r.event_type, parse(r.data), r.bulk_operation_id !== null, names) : '',
       authorId,
       author: authorId ? person(authorId) : 'System',

@@ -5,7 +5,7 @@ import type { PhotoTransport } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import type { AccountLease } from '@/lease';
 import type { PlatformApi } from '@/platform';
-import { editableContact, MutationError, type MutationContext } from '@/mutations';
+import { editableContact, logCall, MutationError, type MutationContext } from '@/mutations';
 import type { MatchMarks } from '@/matching';
 import type { ReminderNotifications } from '@/notify';
 import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
@@ -286,20 +286,40 @@ export class AccountSession {
     writeFormGroups(this.opts.store, this.accountId, orgId, groupIds);
   }
 
-  /** Call was tapped: remember it before the dialer opens, so the prompt survives a kill (§6.3). */
-  startCall(contactId: string, phone: string): void {
-    const call = { contactId, phone, startedAt: new Date().toISOString() };
+  /**
+   * Call was tapped (§6.3): the attempt goes on the timeline at once. It is remembered in
+   * synchronous storage first, so a kill before the local write finishes still logs it on the
+   * next start, and the bar offering an outcome survives too.
+   */
+  startCall(contactId: string, phone: string, channel: PendingCall['channel'] = 'phone'): void {
+    const call: PendingCall = { contactId, phone, startedAt: new Date().toISOString(), entryId: crypto.randomUUID(), channel };
     writePendingCall(this.opts.store, this.accountId, call);
     this.set({ pendingCall: { ...call, waiting: true } });
+    void this.logPendingCall();
   }
 
-  /** The user came back from the dialer: time to ask "Log this call?". */
+  /** Writes the pending call's timeline entry unless it is already there. */
+  async logPendingCall(): Promise<void> {
+    const call = this.current.pendingCall;
+    const ctx = this.mutationContext();
+    if (!call || !ctx) return;
+    try {
+      const rows = await ctx.db.query('SELECT 1 FROM timeline_entries WHERE id = ?', [call.entryId]);
+      if (rows.length > 0) return;
+      await logCall(ctx, call.contactId, { id: call.entryId, channel: call.channel, occurredAt: new Date(call.startedAt) });
+    } catch {
+      // The contact left this device (or is archived): there is nothing to log the call on.
+      this.endCall();
+    }
+  }
+
+  /** The user came back from the dialer: time to offer an outcome. */
   callReturned(): void {
     const call = this.current.pendingCall;
     if (call?.waiting) this.set({ pendingCall: { ...call, waiting: false } });
   }
 
-  /** The call was logged or the prompt dismissed. */
+  /** The outcome bar was used or dismissed. */
   endCall(): void {
     writePendingCall(this.opts.store, this.accountId, null);
     this.set({ pendingCall: null });
@@ -411,6 +431,7 @@ export class AccountSession {
     ];
     await this.loadOrgNames();
     this.set({ status: 'ready', live: sync.live.state, version: this.current.version + 1 });
+    void this.logPendingCall();
     void this.opts.notifications?.refresh(db, this.accountId);
     sync.live.start();
   }

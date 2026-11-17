@@ -18,7 +18,7 @@ import { InviteScreen } from '@/screens/invite';
 import {
   ArchivedPoolScreen,
   ArchiveScreen,
-  CallLogPrompt,
+  CallBar,
   ContactDetailScreen,
   ContactEditScreen,
   ContactListScreen,
@@ -31,18 +31,19 @@ import { AppLockGate } from '@/screens/lock';
 import { PlatformScreen } from '@/screens/platform';
 import { RemindersScreen } from '@/screens/reminders';
 import { SettingsScreen } from '@/screens/settings';
-import { AppShell, NotFoundScreen, RuntimeProvider, useDocumentTitle } from '@/shell';
+import { AppShell, NamePrompt, NotFoundScreen, RuntimeProvider, useDocumentTitle } from '@/shell';
 
 const LocalDbPage = import.meta.env.DEV
   ? lazy(() => import('@/dev/LocalDbPage').then((m) => ({ default: m.LocalDbPage })))
   : null;
 
-/** Screens of a signed-in account, with the post-call prompt over whichever is open (§6.3). */
+/** Screens of a signed-in account, with the call outcome bar over whichever is open (§6.3). */
 function AccountScreens() {
   return (
     <>
       <Outlet />
-      <CallLogPrompt />
+      <CallBar />
+      <NamePrompt />
     </>
   );
 }

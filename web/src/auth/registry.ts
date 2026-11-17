@@ -13,6 +13,9 @@ export interface RegistryState {
 
 const KEY = 'sambandh.accounts';
 
+/** The storage key other tabs watch to notice a sign-in done elsewhere. */
+export const REGISTRY_KEY = KEY;
+
 /** Local db name for an account; one database per account (§1.9). */
 export function accountDbName(accountId: string): string {
   return `acct-${accountId}`;

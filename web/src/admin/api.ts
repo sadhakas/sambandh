@@ -59,6 +59,11 @@ export interface AdminApi extends OrgSettingsApi, ContactBulkApi {
   setPoolArchived(poolId: string, archived: boolean): Promise<void>;
   setPoolMember(poolId: string, userId: string, role: PoolRoleChoice): Promise<void>;
   removePoolMember(poolId: string, userId: string): Promise<void>;
+  /** This account's full name (§1.13); null until one is set. */
+  profileName(): Promise<string | null>;
+  setProfileName(fullName: string): Promise<void>;
+  /** Moves contacts from one pool of the org to another (Appendix A); returns how many moved. */
+  moveContacts(contactIds: readonly string[], fromPool: string, toPool: string): Promise<number>;
   /** Permanently erases an archived contact (§3.3); org owners only. */
   purgeContact(contactId: string): Promise<void>;
 }
@@ -147,6 +152,20 @@ export function supabaseAdmin(client: SupabaseClient): AdminApi {
     },
     async removePoolMember(poolId, userId) {
       await rpc('remove_pool_member', { p_pool_id: poolId, p_user_id: userId });
+    },
+    async profileName() {
+      const res = await Promise.resolve(client.from('profiles').select('full_name').maybeSingle()).catch(() => null);
+      if (!res) throw new AdminError('offline');
+      if (res.error) throw adminError(res.error);
+      const name = (res.data as { full_name?: unknown } | null)?.full_name;
+      return typeof name === 'string' ? name : null;
+    },
+    async setProfileName(fullName) {
+      await rpc('set_my_profile', { p_full_name: fullName });
+    },
+    async moveContacts(contactIds, fromPool, toPool) {
+      const moved = await rpc('move_contacts', { p_contact_ids: [...contactIds], p_from_pool: fromPool, p_to_pool: toPool });
+      return typeof moved === 'number' ? moved : 0;
     },
     async purgeContact(contactId) {
       await rpc('purge_contact', { p_contact_id: contactId });

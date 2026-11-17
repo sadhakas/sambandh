@@ -51,11 +51,11 @@ export const LOCAL_TABLES = [
   mirror('orgs', 'read', { key: ['id'], columns: ['id', 'name', 'created_at', 'default_country'] }),
   mirror('org_members', 'read', {
     key: ['org_id', 'user_id'],
-    columns: ['org_id', 'user_id', 'role', 'created_at', 'email'],
+    columns: ['org_id', 'user_id', 'role', 'created_at', 'email', 'full_name'],
   }),
   mirror('former_members', 'read', {
     key: ['org_id', 'user_id'],
-    columns: ['org_id', 'user_id', 'email', 'removed_at'],
+    columns: ['org_id', 'user_id', 'email', 'removed_at', 'full_name'],
   }),
   mirror('pool_members', 'read', { key: ['pool_id', 'user_id'], columns: ['pool_id', 'user_id', 'role', 'created_at'] }),
   mirror('pools', 'sync', {
@@ -92,6 +92,8 @@ export const LOCAL_TABLES = [
       'created_by',
       'created_at',
       'updated_at',
+      'about',
+      'assignee_id',
     ],
     bool: ['archived'],
   }),
@@ -101,7 +103,7 @@ export const LOCAL_TABLES = [
   }),
   mirror('contact_phones', 'sync', {
     key: ['id'],
-    columns: ['id', 'contact_id', 'org_id', 'value', 'label', 'position', 'normalised'],
+    columns: ['id', 'contact_id', 'org_id', 'value', 'label', 'position', 'normalised', 'country_code', 'national_number'],
   }),
   mirror('contact_emails', 'sync', {
     key: ['id'],
@@ -132,6 +134,7 @@ export const LOCAL_TABLES = [
       'deleted_at',
       'deleted_by',
       'bulk_operation_id',
+      'call_channel',
     ],
     json: ['data'],
     bool: ['occurred_at_changed'],

@@ -5,8 +5,10 @@ import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import type { LocalDb } from '@/db/local';
 import { useLocalQuery, useSession } from '@/shell';
-import { Badge, ConfirmBar, Field, OfflineNote, PoolRoleSelect, selectClass } from './parts';
+import { Badge, Field, OfflineNote, PoolRoleSelect, selectClass } from './parts';
 import { PoolFields } from './PoolsTab';
+import { useDeferredAction } from '../useAction';
+import { usePendingKeys } from '../usePendingKeys';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 /** One pool: settings and archive for org owners and admins (§2.4, §2.6), members and roles for pool admins (§2.2). */
@@ -52,7 +54,6 @@ function PoolSettings({ data, online }: { data: PoolAdmin; online: boolean }) {
   const [name, setName] = useState(pool.name);
   const [description, setDescription] = useState(pool.description);
   const [color, setColor] = useState(pool.color);
-  const [confirming, setConfirming] = useState(false);
   const { busy, run } = useAdminAction();
   const changed = name !== pool.name || description !== pool.description || color !== pool.color;
 
@@ -69,14 +70,15 @@ function PoolSettings({ data, online }: { data: PoolAdmin; online: boolean }) {
       'Pool saved.',
     );
   };
-  const archive = async () => {
-    const ok = await run(
+  // Archiving is undone by restoring, so the notice offers Undo instead of asking first.
+  const archive = () =>
+    run(
       pool.archived ? 'Restoring the pool' : 'Archiving the pool',
       (api) => api.setPoolArchived(pool.id, !pool.archived),
-      pool.archived ? `${pool.name} restored.` : `${pool.name} archived.`,
+      pool.archived ? `${pool.name} restored` : `${pool.name} archived`,
+      true,
+      (api) => api.setPoolArchived(pool.id, pool.archived),
     );
-    if (ok) setConfirming(false);
-  };
 
   return (
     <section aria-labelledby="pool-settings-title" className="flex flex-col gap-3 rounded-md border border-border p-3">
@@ -86,31 +88,21 @@ function PoolSettings({ data, online }: { data: PoolAdmin; online: boolean }) {
       <form onSubmit={(e) => void save(e)} aria-label="Pool settings" className="flex flex-col gap-3">
         <PoolFields name={name} description={description} color={color} onName={setName} onDescription={setDescription} onColor={setColor} />
         <div>
-          <Button type="submit" disabled={!online || busy || !changed || !name.trim()}>
+          <Button type="submit" loading={busy} disabled={!online || !changed || !name.trim()}>
             Save
           </Button>
         </div>
       </form>
-      {confirming ? (
-        <ConfirmBar
-          question={pool.archived ? `Restore ${pool.name}?` : `Archive ${pool.name}?`}
-          detail={
-            pool.archived
-              ? 'It shows in pool lists again and its members can be changed.'
-              : 'Pools cannot be deleted. An archived pool is hidden from pool lists and its members cannot be changed; contacts in it stay in their other pools.'
-          }
-          confirm={pool.archived ? 'Restore' : 'Archive'}
-          busy={busy}
-          onConfirm={() => void archive()}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <div>
-          <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => setConfirming(true)}>
-            {pool.archived ? 'Restore pool' : 'Archive pool'}
-          </Button>
-        </div>
-      )}
+      <div>
+        <p className="mb-2 text-sm text-neutral-600">
+          {pool.archived
+            ? 'This pool is archived: hidden from pool lists, and its members cannot be changed.'
+            : 'Pools cannot be deleted. Archiving hides a pool; contacts in it stay in their other pools.'}
+        </p>
+        <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => void archive()}>
+          {pool.archived ? 'Restore pool' : 'Archive pool'}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -188,16 +180,20 @@ function AddMember({ data, online }: { data: PoolAdmin; online: boolean }) {
 }
 
 function PoolMemberRow({ member, data, online }: { member: PoolMemberEntry; data: PoolAdmin; online: boolean }) {
-  const [confirming, setConfirming] = useState(false);
   const { busy, run } = useAdminAction();
+  const defer = useDeferredAction();
+  const pending = usePendingKeys();
   const { session } = useSession();
   const you = member.userId === session.accountId;
+  const key = `pool-member:${data.pool.id}:${member.userId}`;
   const setRole = (role: string) =>
     void run('Changing the role', (api) => api.setPoolMember(data.pool.id, member.userId, role as PoolRoleChoice), `${member.email} is now ${role}.`);
-  const remove = async () => {
-    const ok = await run('Removing from the pool', (api) => api.removePoolMember(data.pool.id, member.userId), `${member.email} removed from ${data.pool.name}.`);
-    if (ok) setConfirming(false);
-  };
+  // Removal purges their devices and cannot be taken back, so it waits for the Undo offer to run out.
+  const remove = () =>
+    defer(key, `${member.email} removed from ${data.pool.name}`, () =>
+      void run('Removing from the pool', (api) => api.removePoolMember(data.pool.id, member.userId)),
+    );
+  if (pending.has(key)) return null;
   return (
     <li className="flex flex-col gap-2 p-3" aria-label={member.email}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -206,10 +202,10 @@ function PoolMemberRow({ member, data, online }: { member: PoolMemberEntry; data
           {you && <span className="font-normal text-neutral-600"> (you)</span>}
           {member.orgRole === null && <span className="font-normal text-neutral-600"> (not an org member)</span>}
         </span>
-        {confirming ? null : data.manageMembers ? (
+        {data.manageMembers ? (
           <div className="flex items-center gap-2">
             <PoolRoleSelect label={`Role of ${member.email}`} value={member.role} disabled={!online || busy} onChange={setRole} />
-            <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => setConfirming(true)}>
+            <Button size="sm" variant="outline" disabled={!online || busy} onClick={remove}>
               Remove
             </Button>
           </div>
@@ -217,20 +213,6 @@ function PoolMemberRow({ member, data, online }: { member: PoolMemberEntry; data
           <Badge>{member.role}</Badge>
         )}
       </div>
-      {confirming && (
-        <ConfirmBar
-          question={`Remove ${member.email} from ${data.pool.name}?`}
-          detail={
-            you
-              ? 'You lose this pool role. Contacts you can no longer reach are removed from your devices.'
-              : 'Contacts they can no longer reach are removed from their devices. Their notes and calls stay.'
-          }
-          confirm="Remove"
-          busy={busy}
-          onConfirm={() => void remove()}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
     </li>
   );
 }

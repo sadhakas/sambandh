@@ -6,7 +6,10 @@ export type ContactListRow = {
   id: string;
   full_name: string;
   level_name: string | null;
+  about: string;
   phone: string | null;
+  /** E.164 form of that phone, for WhatsApp; null when it cannot be read. */
+  phone_normalised: string | null;
   /** Time of the latest note or call; automatic events do not count (§6.2). Null: never. */
   last_contacted: string | null;
 };
@@ -15,6 +18,8 @@ export interface ListScope {
   orgId: string;
   /** null = every pool of the org this account can read. */
   poolId: string | null;
+  /** This account, for the "Mine" filter. */
+  userId?: string;
 }
 
 /**
@@ -28,7 +33,8 @@ const LAST_CONTACTED = `(SELECT t.occurred_at FROM timeline_entries t
   WHERE t.contact_id = c.id AND t.kind IN ('note', 'call') AND t.deleted_at IS NULL
   ORDER BY julianday(t.occurred_at) DESC LIMIT 1)`;
 
-const FIRST_PHONE = '(SELECT p.value FROM contact_phones p WHERE p.contact_id = c.id ORDER BY p.position, p.id LIMIT 1)';
+const firstPhone = (col: string) =>
+  `(SELECT p.${col} FROM contact_phones p WHERE p.contact_id = c.id ORDER BY p.position, p.id LIMIT 1)`;
 
 const fieldValueOf = (cond: string) =>
   `EXISTS (SELECT 1 FROM contact_field_values v WHERE v.contact_id = c.id AND v.field_id = :field AND ${cond})`;
@@ -77,6 +83,10 @@ export async function listContacts(db: LocalDbOps, scope: ListScope, filter: Con
     where.push('EXISTS (SELECT 1 FROM contact_pools cp WHERE cp.contact_id = c.id AND cp.pool_id = :pool)');
     params[':pool'] = scope.poolId;
   }
+  if (filter.mine) {
+    where.push('c.assignee_id = :me');
+    params[':me'] = scope.userId ?? '';
+  }
   if (filter.level === NO_LEVEL) {
     where.push('c.level_id IS NULL');
   } else if (filter.level) {
@@ -113,7 +123,8 @@ export async function listContacts(db: LocalDbOps, scope: ListScope, filter: Con
   }
 
   return db.query<ContactListRow>(
-    `SELECT c.id, c.full_name, l.name AS level_name, ${FIRST_PHONE} AS phone, ${LAST_CONTACTED} AS last_contacted
+    `SELECT c.id, c.full_name, coalesce(c.about, '') AS about, l.name AS level_name, ${firstPhone('value')} AS phone,
+       ${firstPhone('normalised')} AS phone_normalised, ${LAST_CONTACTED} AS last_contacted
      FROM ${from}
      LEFT JOIN levels l ON l.id = c.level_id
      WHERE ${where.join(' AND ')}

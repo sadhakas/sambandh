@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { rememberReturn, takeReturn } from '@/auth';
 import { useApp } from '@/shell';
 import { AuthFrame } from './AuthFrame';
-import type { AuthMethod, AuthStep } from './controller';
+import type { AuthStep } from './controller';
 import { CodeForm, linkClass, NewPasswordForm, StartForm } from './forms';
+import { useSignedInElsewhere } from './useSignedInElsewhere';
 import { useSignIn } from './useSignIn';
-
-const TITLES: Record<AuthMethod, string> = {
-  code: 'Sign in',
-  password: 'Sign in',
-  signup: 'Create a password',
-  reset: 'Reset password',
-};
 
 function titleOf(step: AuthStep, adding: boolean): string {
   if (step.kind === 'new-password') return 'Choose a new password';
   if (step.kind === 'done') return 'Signed in';
-  if (adding && (step.method === 'code' || step.method === 'password')) return 'Add account';
-  return TITLES[step.method];
+  if (step.kind === 'code') return 'Check your email';
+  return adding ? 'Add account' : 'Sign in';
 }
 
 /** Where to go after signing in: back to the page that sent us here, else the contacts. */
@@ -34,8 +28,9 @@ export function initialEmail(state: unknown): string {
 }
 
 /**
- * Sign in by emailed code or link, or by password; create a password; reset it (§1.1, §1.11).
- * With an account already signed in this is "Add account" (§1.9).
+ * Sign in with a code sent by email (the same mail carries a link), or with a password by those
+ * who set one in Settings (§1.1). A forgotten password needs no reset: sign in with a code and
+ * set a new one. With an account already signed in this is "Add account" (§1.9).
  */
 export function SignInScreen() {
   const { accounts } = useApp();
@@ -45,41 +40,31 @@ export function SignInScreen() {
   const [email, setEmail] = useState(() => initialEmail(location.state));
   const { step, busy } = state;
   const adding = accounts.length > 0;
+  const target = returnPath(location.state);
+
+  // The link in the mail may be opened instead of typing the code: it lands on the same page.
+  useEffect(() => {
+    if (target !== '/contacts') rememberReturn(target);
+  }, [target]);
+  useSignedInElsewhere(step.kind === 'code', target);
 
   useEffect(() => {
-    if (step.kind === 'done') navigate(returnPath(location.state), { replace: true });
-  }, [step, navigate, location.state]);
+    if (step.kind !== 'done') return;
+    takeReturn();
+    navigate(target, { replace: true });
+  }, [step, navigate, target]);
 
-  const methodTab = (method: 'code' | 'password', label: string) => (
-    <button
-      type="button"
-      aria-pressed={step.kind === 'start' && step.method === method}
-      onClick={() => controller.choose(method)}
-      className={cn(
-        'flex-1 rounded-md px-3 py-2 text-sm focus-visible:outline-2',
-        step.kind === 'start' && step.method === method ? 'bg-background font-medium shadow-sm' : 'text-neutral-600',
-      )}
-    >
-      {label}
-    </button>
-  );
-
-  const signingIn = step.kind === 'start' && (step.method === 'code' || step.method === 'password');
+  const method = step.kind === 'start' ? step.method : null;
   const footer = (
     <>
-      {signingIn && (
-        <>
-          <button type="button" className={linkClass} onClick={() => controller.choose('reset')}>
-            Forgot password?
-          </button>
-          <button type="button" className={linkClass} onClick={() => controller.choose('signup')}>
-            Invited? Create a password
-          </button>
-        </>
+      {method === 'code' && (
+        <button type="button" className={linkClass} onClick={() => controller.choose('password')}>
+          Use a password instead
+        </button>
       )}
-      {step.kind === 'start' && !signingIn && (
+      {method === 'password' && (
         <button type="button" className={linkClass} onClick={() => controller.choose('code')}>
-          Back to sign in
+          Forgot it? Sign in with an emailed code
         </button>
       )}
       {adding && step.kind !== 'new-password' && (
@@ -92,14 +77,15 @@ export function SignInScreen() {
 
   return (
     <AuthFrame title={titleOf(step, adding)} state={state} footer={footer}>
-      {signingIn && (
-        <div className="flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Sign-in method">
-          {methodTab('code', 'Email code or link')}
-          {methodTab('password', 'Password')}
-        </div>
-      )}
       {step.kind === 'start' && (
-        <StartForm key={step.method} controller={controller} method={step.method} busy={busy} email={email} onEmail={setEmail} />
+        <StartForm
+          key={step.method}
+          controller={controller}
+          method={step.method === 'password' ? 'password' : 'code'}
+          busy={busy}
+          email={email}
+          onEmail={setEmail}
+        />
       )}
       {step.kind === 'code' && <CodeForm key={step.method} controller={controller} step={step} busy={busy} />}
       {step.kind === 'new-password' && <NewPasswordForm controller={controller} busy={busy} />}

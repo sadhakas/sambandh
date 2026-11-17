@@ -1,14 +1,16 @@
-import { X } from 'lucide-react';
+import { CircleAlert, CircleCheck, TriangleAlert, X } from 'lucide-react';
 import type { NoticeKind } from '@/runtime';
 import { useNotices, useRuntime } from './context';
 
 const TONES: Record<NoticeKind, string> = {
-  error: 'border-red-300 bg-red-50 text-red-900',
-  warning: 'border-amber-300 bg-amber-50 text-amber-900',
-  info: 'border-border bg-background text-foreground',
+  error: 'bg-red-700 text-white',
+  warning: 'bg-amber-600 text-white',
+  info: 'bg-neutral-900 text-white',
 };
 
-/** Errors and notices from sync and screens; errors and warnings stay until dismissed. */
+const ICONS = { error: CircleAlert, warning: TriangleAlert, info: CircleCheck } as const;
+
+/** Toasts for what just happened: info goes away by itself, errors and warnings stay until dismissed. */
 export function NoticeRegion() {
   const { notices } = useRuntime();
   const list = useNotices();
@@ -16,26 +18,42 @@ export function NoticeRegion() {
     <section
       aria-label="Notices"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-16 z-50 flex flex-col items-center gap-2 px-3 md:bottom-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-3 md:bottom-4"
     >
-      {list.map((n) => (
-        <div
-          key={n.id}
-          role={n.kind === 'error' ? 'alert' : 'status'}
-          data-kind={n.kind}
-          className={`pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-md border p-3 text-sm shadow-sm ${TONES[n.kind]}`}
-        >
-          <p className="flex-1">{n.text}</p>
-          <button
-            type="button"
-            aria-label="Dismiss"
-            onClick={() => notices.dismiss(n.id)}
-            className="rounded p-0.5 hover:bg-black/5 focus-visible:outline-2"
+      {list.map((n) => {
+        const Icon = ICONS[n.kind];
+        return (
+          <div
+            key={n.id}
+            role={n.kind === 'error' ? 'alert' : 'status'}
+            data-kind={n.kind}
+            className={`toast pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-xl py-2 pr-2 pl-3.5 text-sm shadow-lg ${TONES[n.kind]}`}
           >
-            <X aria-hidden className="size-4" />
-          </button>
-        </div>
-      ))}
+            <Icon aria-hidden className="size-4 shrink-0 opacity-90" />
+            <p className="flex-1 py-1">{n.text}</p>
+            {n.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  n.action?.run();
+                  notices.dismiss(n.id);
+                }}
+                className="rounded-lg px-2.5 py-1.5 font-semibold underline-offset-2 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              >
+                {n.action.label}
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Dismiss"
+              onClick={() => notices.dismiss(n.id)}
+              className="rounded-lg p-1.5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <X aria-hidden className="size-4" />
+            </button>
+          </div>
+        );
+      })}
     </section>
   );
 }

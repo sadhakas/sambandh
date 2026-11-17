@@ -1,5 +1,6 @@
 import type { EmailOtpType, Session, SupabaseClient } from '@supabase/supabase-js';
-import { AuthFlowError, flowError } from './errors';
+import type { AuthError } from '@supabase/supabase-js';
+import { AuthFlowError, flowError, isOffline } from './errors';
 import { INVITE_NOTICE } from './notice';
 import type { Account } from './registry';
 
@@ -17,9 +18,20 @@ export class SignInFlow {
     private readonly redirectTo?: string,
   ) {}
 
-  /** Sends the sign-in email (magic link plus 6-digit code). */
+  /**
+   * Sends the sign-in email (magic link plus 6-digit code). Whether the email is invited or known
+   * is never shown; only "no connection" and "too many tries" are reported, which say nothing
+   * about the address (§1.1).
+   */
   async requestEmail(email: string): Promise<string> {
-    await ignore(this.client.auth.signInWithOtp({ email: normalise(email), options: { emailRedirectTo: this.redirectTo } }));
+    let error: AuthError | null;
+    try {
+      ({ error } = await this.client.auth.signInWithOtp({ email: normalise(email), options: { emailRedirectTo: this.redirectTo } }));
+    } catch {
+      throw new AuthFlowError('offline');
+    }
+    if (error && isOffline(error)) throw new AuthFlowError('offline');
+    if (error?.status === 429) throw new AuthFlowError('rate_limited');
     return INVITE_NOTICE;
   }
 
