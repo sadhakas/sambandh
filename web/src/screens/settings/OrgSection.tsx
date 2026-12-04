@@ -41,7 +41,7 @@ function CountryForm({ profile }: { profile: OrgProfile }) {
       <h2 id="org-title" className="text-base font-semibold">
         {profile.name}
       </h2>
-      <p data-testid="org-country" className="text-sm text-neutral-700">
+      <p data-testid="org-country" className="text-sm text-foreground/80">
         {current
           ? `Phone numbers without a country code are read as ${current} numbers when matching contacts.`
           : 'No default country: only numbers written with a country code (+…) match across contacts.'}
@@ -67,7 +67,7 @@ function CountryForm({ profile }: { profile: OrgProfile }) {
       )}
       {profile.manage && !online && <OfflineNote>Changing the country needs a connection.</OfflineNote>}
       {profile.manage && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           Changing it re-reads every phone number of the org, on the server and then on each device as it syncs.
         </p>
       )}

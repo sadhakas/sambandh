@@ -16,10 +16,10 @@ export function InstallSection() {
       <h2 id="install-title" className="text-base font-semibold">
         Install the app
       </h2>
-      {state === 'installed' && <p className="text-sm text-neutral-700">Sambandh is installed on this device.</p>}
+      {state === 'installed' && <p className="text-sm text-foreground/80">Sambandh is installed on this device.</p>}
       {state === 'prompt' && (
         <>
-          <p className="text-sm text-neutral-700">{KEEPS_DATA}</p>
+          <p className="text-sm text-foreground/80">{KEEPS_DATA}</p>
           <Button className="self-start" onClick={() => void install?.install().then((r) => setDismissed(r === 'dismissed'))}>
             Install Sambandh
           </Button>
@@ -27,8 +27,8 @@ export function InstallSection() {
       )}
       {state === 'ios' && (
         <>
-          <p className="text-sm text-neutral-700">{KEEPS_DATA} On iPhone and iPad it is also needed for notifications.</p>
-          <ol className="list-decimal pl-5 text-sm text-neutral-700">
+          <p className="text-sm text-foreground/80">{KEEPS_DATA} On iPhone and iPad it is also needed for notifications.</p>
+          <ol className="list-decimal pl-5 text-sm text-foreground/80">
             <li>Open this page in Safari.</li>
             <li>Tap the Share button.</li>
             <li>Tap Add to Home Screen, then Add.</li>
@@ -37,12 +37,12 @@ export function InstallSection() {
         </>
       )}
       {state === 'manual' && (
-        <p className="text-sm text-neutral-700">
+        <p className="text-sm text-foreground/80">
           {KEEPS_DATA} Use your browser’s menu: Install app, or Add to Home screen.
         </p>
       )}
       {dismissed && state !== 'installed' && (
-        <p role="status" className="text-sm text-neutral-600">
+        <p role="status" className="text-sm text-muted-foreground">
           Not installed. You can still install it from your browser’s menu.
         </p>
       )}

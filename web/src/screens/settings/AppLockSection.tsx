@@ -87,11 +87,11 @@ export function AppLockSection() {
       <h2 id="applock-title" className="text-base font-semibold">
         App lock
       </h2>
-      <p data-testid="applock-status" className="text-sm text-neutral-800">
+      <p data-testid="applock-status" className="text-sm text-foreground">
         {state.enabled ? ON_TEXT : kind === 'biometric' ? OFF_TEXT_APP : OFF_TEXT}
       </p>
       {done && (
-        <p role="status" className="text-sm text-neutral-600">
+        <p role="status" className="text-sm text-muted-foreground">
           {done}
         </p>
       )}
@@ -139,7 +139,7 @@ export function AppLockSection() {
               Also unlock with {name}
             </Button>
           ) : (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               {kind === 'biometric'
                 ? 'This phone has no fingerprint or face set up for Sambandh; the PIN unlocks.'
                 : 'This browser offers no fingerprint, face or screen lock here; the PIN unlocks.'}
@@ -188,7 +188,7 @@ export function AppLockSection() {
             </>
           )}
           {mode === 'enable' && (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               If you forget it, the only way back in is to sign out of every account on this device, which removes their
               data here, including changes not yet sent.
             </p>
@@ -204,7 +204,7 @@ export function AppLockSection() {
         </form>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-sm text-red-800 dark:text-red-200">
           {error}
         </p>
       )}

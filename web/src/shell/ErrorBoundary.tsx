@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="mx-auto max-w-md p-6 text-center">
         <h2 className="text-lg font-semibold">Something went wrong</h2>
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-muted-foreground">
           This screen could not be shown. Your data and unsynced changes are safe on this device.
         </p>
         <div className="mt-4 flex justify-center gap-2">

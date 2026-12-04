@@ -36,7 +36,7 @@ export function MoveContactsSheet({
     <Sheet title={`Move ${n === 1 ? 'contact' : `${n} contacts`} from ${from.name} to`} open={open} onClose={() => onClose(false)}>
       {!online && <OfflineNote>Moving contacts needs a connection.</OfflineNote>}
       {targets.length === 0 ? (
-        <p className="text-sm text-neutral-600">There is no other pool to move to.</p>
+        <p className="text-sm text-muted-foreground">There is no other pool to move to.</p>
       ) : (
         <ul aria-label="Pools" className="flex flex-col">
           {targets.map((p) => (
@@ -55,7 +55,7 @@ export function MoveContactsSheet({
         </ul>
       )}
       {busy && (
-        <p role="status" className="mt-2 text-sm text-neutral-600">
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
           Moving…
         </p>
       )}

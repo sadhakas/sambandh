@@ -8,7 +8,7 @@ import { assigneeChoices, dueText, type ReminderItem } from '@/reminders';
 import { useLocalQuery, useSession } from '@/shell';
 import { useAction } from '../useAction';
 
-export const selectClass = 'h-9 min-w-0 max-w-full rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-2';
+export const selectClass = 'h-9 min-w-0 max-w-full rounded-xl border border-border bg-card shadow-xs px-2 text-sm focus-visible:outline-2';
 
 function AssignForm({ item, onDone }: { item: ReminderItem; onDone: () => void }) {
   const { session } = useSession();
@@ -103,9 +103,9 @@ export function ReminderRow({ item, now, showContact = false }: { item: Reminder
           <span aria-hidden className="mt-1 size-5 shrink-0" />
         )}
         <div className="min-w-0 flex-1">
-          <p className={`break-words font-medium ${item.done ? 'text-neutral-600 line-through' : ''}`}>{item.title}</p>
+          <p className={`break-words font-medium ${item.done ? 'text-muted-foreground line-through' : ''}`}>{item.title}</p>
           <p className="text-sm">
-            <span className={item.overdue ? 'font-medium text-red-700' : 'text-neutral-700'}>
+            <span className={item.overdue ? 'font-medium text-red-700 dark:text-red-300' : 'text-foreground/80'}>
               {item.overdue ? `Overdue · ${due}` : due}
             </span>
             {showContact && (
@@ -114,11 +114,11 @@ export function ReminderRow({ item, now, showContact = false }: { item: Reminder
                 <Link to={`/contacts/${item.contactId}`} className="underline">
                   {item.contactName}
                 </Link>
-                {item.contactArchived && <span className="text-neutral-600"> (archived)</span>}
+                {item.contactArchived && <span className="text-muted-foreground"> (archived)</span>}
               </>
             )}
           </p>
-          <p className="flex flex-wrap gap-x-2 text-xs text-neutral-600">
+          <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
             {meta.map((m) => (
               <span key={m} className={m === 'not synced yet' ? 'italic' : undefined}>
                 {m}

@@ -87,7 +87,7 @@ export function RemindersScreen() {
                 to={href(view, w.value)}
                 replace
                 aria-current={who === w.value ? 'true' : undefined}
-                className={cn(tab, who === w.value ? 'bg-muted ring-1 ring-border' : 'text-neutral-600 hover:bg-muted')}
+                className={cn(tab, who === w.value ? 'bg-muted ring-1 ring-border' : 'text-muted-foreground hover:bg-muted')}
               >
                 {w.label}
               </Link>

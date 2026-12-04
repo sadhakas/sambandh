@@ -5,7 +5,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
       className={cn(
-        'h-10 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50 sm:text-sm',
+        'h-10 w-full rounded-xl border border-border bg-card px-3 text-base shadow-xs placeholder:text-muted-foreground/70 disabled:opacity-50 sm:text-sm',
         className,
       )}
       {...props}

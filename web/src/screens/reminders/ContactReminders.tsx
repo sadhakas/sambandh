@@ -31,7 +31,7 @@ export function ContactReminders({ contactId }: { contactId: string }) {
           </Button>
         ))}
       {data.open.length === 0 ? (
-        <p className="text-sm text-neutral-600">No open reminders.</p>
+        <p className="text-sm text-muted-foreground">No open reminders.</p>
       ) : (
         <ul aria-label="Open reminders">
           {data.open.map((r) => (

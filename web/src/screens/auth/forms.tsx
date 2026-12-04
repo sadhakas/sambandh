@@ -23,7 +23,7 @@ function submit(action: () => void) {
   };
 }
 
-export const linkClass = 'rounded text-neutral-700 underline underline-offset-2 focus-visible:outline-2 disabled:opacity-50';
+export const linkClass = 'rounded text-foreground/80 underline underline-offset-2 focus-visible:outline-2 disabled:opacity-50';
 
 const SUBMIT: Record<AuthMethod, string> = {
   code: 'Email me a code',
@@ -103,7 +103,7 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
   }, [digits, reset, controller]);
   return (
     <form className="flex flex-col gap-3" onSubmit={submit(() => void controller.verifyCode(code, password))}>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         Enter the 6-digit code from the email sent to <span className="font-medium">{step.email}</span>, or open the link
         in that email on this device.
       </p>

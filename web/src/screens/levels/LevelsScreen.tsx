@@ -89,7 +89,7 @@ export function LevelsScreen() {
           </nav>
         </div>
         <div className="relative max-w-md">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" />
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
             aria-label="Search contacts"
@@ -100,7 +100,7 @@ export function LevelsScreen() {
           />
         </div>
         {data && !noPools && data.levels.length === 0 && (
-          <p className="text-sm text-neutral-600">This organisation has no levels yet. Org admins add them.</p>
+          <p className="text-sm text-muted-foreground">This organisation has no levels yet. Org admins add them.</p>
         )}
       </div>
       {!org ? (

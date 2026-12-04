@@ -44,7 +44,7 @@ import { ContactFilters } from './ContactFilters';
 const ROW_HEIGHT = 68;
 
 const rowAction =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-neutral-700 transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
+  'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-foreground/80 transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
 
 /** A contact row: the name opens it; Call and WhatsApp act straight from the list (§3.6). */
 function ContactRow({ row, now }: { row: ContactListRow; now: Date }) {
@@ -63,7 +63,7 @@ function ContactRow({ row, now }: { row: ContactListRow; now: Date }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{row.full_name}</span>
           {details && (
-            <span className="block truncate text-sm text-neutral-600" data-testid="row-details">
+            <span className="block truncate text-sm text-muted-foreground" data-testid="row-details">
               {details}
             </span>
           )}
@@ -85,7 +85,7 @@ function ContactRow({ row, now }: { row: ContactListRow; now: Date }) {
           target="_blank"
           rel="noreferrer noopener"
           aria-label={`WhatsApp ${row.full_name}`}
-          className={`${rowAction} text-emerald-700`}
+          className={`${rowAction} text-emerald-700 dark:text-emerald-300`}
         >
           <MessageCircle aria-hidden className="size-[18px]" />
         </a>
@@ -106,13 +106,13 @@ function SelectRow({ row, selected, onToggle }: { row: ContactListRow; selected:
     >
       <span
         aria-hidden
-        className={`flex size-5 shrink-0 items-center justify-center rounded border ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-neutral-400'}`}
+        className={`flex size-5 shrink-0 items-center justify-center rounded border ${selected ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/30'}`}
       >
         {selected && <Check className="size-3.5" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{row.full_name}</span>
-        {row.phone && <span className="block truncate text-sm text-neutral-600">{row.phone}</span>}
+        {row.phone && <span className="block truncate text-sm text-muted-foreground">{row.phone}</span>}
       </span>
     </button>
   );
@@ -222,24 +222,24 @@ export function ContactListScreen() {
             Contacts
           </h1>
           {n !== undefined && (
-            <span data-testid="contact-count" role="status" className="text-sm text-neutral-600">
+            <span data-testid="contact-count" role="status" className="text-sm text-muted-foreground">
               {n} {n === 1 ? 'contact' : 'contacts'}
             </span>
           )}
           <div className="ml-auto flex flex-wrap justify-end gap-2">
-            <Link to="/contacts/archive" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+            <Link to="/contacts/archive" className={`${linkButton} border border-border bg-card hover:bg-muted`}>
               <Archive aria-hidden className="size-4" />
               <span className="sr-only sm:not-sr-only">Archive</span>
             </Link>
             {canAdd && (
               <>
                 {fromPhone && (
-                  <Link to="/contacts/from-phone" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                  <Link to="/contacts/from-phone" className={`${linkButton} border border-border bg-card hover:bg-muted`}>
                     <Smartphone aria-hidden className="size-4" />
                     <span className="sr-only sm:not-sr-only">From phone</span>
                   </Link>
                 )}
-                <Link to="/contacts/import" className={`${linkButton} border border-border bg-background hover:bg-muted`}>
+                <Link to="/contacts/import" className={`${linkButton} border border-border bg-card hover:bg-muted`}>
                   <Upload aria-hidden className="size-4" />
                   <span className="sr-only sm:not-sr-only">Import</span>
                 </Link>
@@ -292,7 +292,7 @@ export function ContactListScreen() {
         )}
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" />
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               aria-label="Search contacts"
@@ -321,7 +321,7 @@ export function ContactListScreen() {
           {showFilters && choices && <ContactFilters filter={filter} choices={choices} onChange={setFilter} />}
         </div>
         {!showFilters && filtersOn > 0 && (
-          <div className="flex items-center gap-2 text-sm text-neutral-600">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>
               {filtersOn} {filtersOn === 1 ? 'filter' : 'filters'} on
             </span>

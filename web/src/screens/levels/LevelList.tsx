@@ -22,12 +22,12 @@ export function LevelList({ data }: { data: LevelContacts }) {
             >
               {c.fullName}
             </Link>
-            {c.queued && <span className="block text-xs text-neutral-600">not synced yet</span>}
+            {c.queued && <span className="block text-xs text-muted-foreground">not synced yet</span>}
           </span>
           {c.canEdit ? (
             <LevelSelect contact={c} levels={data.levels} />
           ) : (
-            <span className="shrink-0 text-sm text-neutral-600">{c.levelName ?? 'No level'}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">{c.levelName ?? 'No level'}</span>
           )}
         </div>
       )}

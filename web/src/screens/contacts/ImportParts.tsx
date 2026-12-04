@@ -34,7 +34,7 @@ const title = (w: RowWording) => `${w.noun[0]!.toUpperCase()}${w.noun.slice(1)}s
 /** The §5.1 and §5.3 notice: importing uploads other people's details. */
 export function UploadNotice() {
   return (
-    <p role="note" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+    <p role="note" className="rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-900 dark:text-amber-200">
       Importing uploads other people&apos;s details to the organisation. A contact with the phone or email of a contact already in the
       organisation is skipped; existing contacts are never changed.
     </p>
@@ -93,7 +93,7 @@ export function PreviewPanel({ preview, wording: w }: { preview: ImportPreview; 
         {plural(preview.rows.length, w.noun)}: {preview.ready} ready, {plural(preview.withProblems, w.noun)} with problems
         {preview.withProblems > 0 ? ' (left out)' : ''}, {preview.matches} likely already in the organisation.
       </p>
-      <div className="overflow-x-auto rounded-md border border-border">
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">First {w.noun}s as they will be imported</caption>
           <thead className="bg-muted/50 text-xs">
@@ -145,10 +145,10 @@ function RowList({ title, total, children }: { title: string; total: number; chi
       <h3 id={id} className="text-sm font-medium">
         {title} ({total})
       </h3>
-      <ul aria-labelledby={id} className="mt-1 flex flex-col gap-1 text-sm text-neutral-700">
+      <ul aria-labelledby={id} className="mt-1 flex flex-col gap-1 text-sm text-foreground/80">
         {children}
       </ul>
-      {total > SHOWN && <p className="mt-1 text-xs text-neutral-600">and {total - SHOWN} more</p>}
+      {total > SHOWN && <p className="mt-1 text-xs text-muted-foreground">and {total - SHOWN} more</p>}
     </div>
   );
 }

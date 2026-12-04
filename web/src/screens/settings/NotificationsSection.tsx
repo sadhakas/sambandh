@@ -60,13 +60,13 @@ export function NotificationsSection() {
       <h2 id="notifications-title" className="text-base font-semibold">
         Notifications
       </h2>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         {WHAT}{' '}
         {native
           ? 'They arrive when this device is online; reminders you own or are assigned also appear at their due time without a connection.'
           : 'They arrive when this device is online.'}
       </p>
-      <p data-testid="push-status" className="text-sm text-neutral-800">
+      <p data-testid="push-status" className="text-sm text-foreground">
         {statusText(status, session.account.email, otherEmail, native)}
       </p>
       {canToggle && !online && <OfflineNote>You are offline. Turning notifications on or off needs a connection.</OfflineNote>}
@@ -90,7 +90,7 @@ export function NotificationsSection() {
           </Button>
         ))}
       {error && (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-sm text-red-800 dark:text-red-200">
           {error}
         </p>
       )}

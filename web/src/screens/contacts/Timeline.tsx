@@ -18,8 +18,8 @@ import { usePendingKeys } from '../usePendingKeys';
 import { Section } from './Section';
 
 const fieldClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
-const selectClass = 'h-9 min-w-0 max-w-full rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-2';
+  'w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
+const selectClass = 'h-9 min-w-0 max-w-full rounded-xl border border-border bg-card shadow-xs px-2 text-sm focus-visible:outline-2';
 
 const KINDS: { value: TimelineKind | ''; label: string }[] = [
   { value: '', label: 'All entries' },
@@ -157,7 +157,7 @@ function kindLabel(item: TimelineItem): string {
 }
 
 const entryAction =
-  'inline-flex size-8 items-center justify-center rounded-full text-neutral-600 transition hover:bg-muted hover:text-neutral-900 active:scale-95 focus-visible:outline-2 motion-reduce:transition-none';
+  'inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95 focus-visible:outline-2 motion-reduce:transition-none';
 
 function Entry({ item }: { item: TimelineItem }) {
   const [mode, setMode] = useState<Mode>('view');
@@ -176,8 +176,8 @@ function Entry({ item }: { item: TimelineItem }) {
   ].filter(Boolean);
   return (
     <li className="border-b border-border py-3 last:border-b-0" data-kind={item.kind}>
-      <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-neutral-600">
-        {item.kind !== 'event' && <span className="font-semibold text-neutral-800">{kindLabel(item)}</span>}
+      <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
+        {item.kind !== 'event' && <span className="font-semibold text-foreground">{kindLabel(item)}</span>}
         <span className="break-all">{item.author}</span>
         <time dateTime={item.occurredAt}>{entryTimeText(item.occurredAt)}</time>
         {marks.map((m) => (
@@ -187,7 +187,7 @@ function Entry({ item }: { item: TimelineItem }) {
         ))}
       </div>
       {item.kind === 'event' ? (
-        <p className="mt-0.5 text-sm text-neutral-700">{item.text}</p>
+        <p className="mt-0.5 text-sm text-foreground/80">{item.text}</p>
       ) : (
         mode !== 'edit' && item.body && <p className="mt-1 whitespace-pre-wrap break-words">{item.body}</p>
       )}
@@ -261,7 +261,7 @@ export function Timeline({ contactId }: { contactId: string }) {
         </div>
       )}
       {items.length === 0 ? (
-        <p className="text-sm text-neutral-600">{filtered ? 'No entries match these filters.' : 'Nothing on the timeline yet.'}</p>
+        <p className="text-sm text-muted-foreground">{filtered ? 'No entries match these filters.' : 'Nothing on the timeline yet.'}</p>
       ) : (
         <ol aria-label="Timeline entries">
           {items.map((item) => (

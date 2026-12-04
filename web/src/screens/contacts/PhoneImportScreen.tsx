@@ -36,7 +36,7 @@ export function PhoneImportScreen() {
   if (mode !== 'native' && mode !== 'picker')
     return (
       <Frame>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           {mode === 'ios'
             ? 'Adding from the phone is not available on iPhone and iPad.'
             : 'This browser cannot open your phone’s contacts. Chrome on Android can.'}{' '}
@@ -58,7 +58,7 @@ export function PhoneImportScreen() {
   if (setup.pools.length === 0)
     return (
       <Frame>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           Adding contacts needs the editor or admin role in a pool of {org.name}. Ask a pool admin if you need it.
         </p>
       </Frame>
@@ -74,7 +74,7 @@ export function PhoneImportScreen() {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4" aria-labelledby="phone-import-title">
-      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-neutral-600 hover:underline">
+      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:underline">
         <ArrowLeft aria-hidden className="size-4" />
         Contacts
       </Link>
@@ -151,7 +151,7 @@ function PhoneFlow({ mode, setup, startPool }: { mode: 'native' | 'picker'; setu
   return (
     <div className="flex flex-col gap-4">
       <UploadNotice />
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         Only the contacts you choose are read, once. Nothing is kept in step with your phone afterwards.
       </p>
       <PoolPicker pools={setup.pools} value={poolId} onChange={setPoolId} />
@@ -164,7 +164,7 @@ function PhoneFlow({ mode, setup, startPool }: { mode: 'native' | 'picker'; setu
             {picked ? 'Pick again' : 'Pick contacts'}
           </Button>
           {pickError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
               {pickError} You can also{' '}
               <Link className="underline" to="/contacts/import">
                 import a CSV file

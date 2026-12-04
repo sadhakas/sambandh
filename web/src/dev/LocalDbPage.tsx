@@ -39,7 +39,7 @@ export function LocalDbPage() {
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {results.map((r) => (
-              <li key={r.name} className={r.ok ? 'text-green-700' : 'text-red-700'}>
+              <li key={r.name} className={r.ok ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}>
                 {r.ok ? '✓' : '✗'} {r.name}
                 {r.error && <div className="text-xs">{r.error}</div>}
               </li>

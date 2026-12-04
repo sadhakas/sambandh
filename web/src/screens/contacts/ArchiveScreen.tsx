@@ -9,7 +9,7 @@ import { Badge, fieldClass, OfflineNote, shortDate } from '../admin/parts';
 import { useOnline } from '../admin/useAdminAction';
 import { ArchiveActions } from './ArchiveActions';
 
-const backLink = 'inline-flex items-center gap-1 text-sm text-neutral-600 underline focus-visible:outline-2';
+const backLink = 'inline-flex items-center gap-1 text-sm text-muted-foreground underline focus-visible:outline-2';
 
 function ArchivedRow({ contact }: { contact: ArchivedContact }) {
   const pools = contact.pools.map((p) => (p.archived ? `${p.name} (archived)` : p.name)).join(', ');
@@ -19,7 +19,7 @@ function ArchivedRow({ contact }: { contact: ArchivedContact }) {
         <Link to={`/contacts/${contact.id}`} className="block truncate font-medium underline-offset-2 hover:underline focus-visible:outline-2">
           {contact.fullName}
         </Link>
-        <span className="block truncate text-sm text-neutral-600">
+        <span className="block truncate text-sm text-muted-foreground">
           {[pools, contact.archivedAt ? `archived ${shortDate(contact.archivedAt)}` : 'archive not synced yet'].filter(Boolean).join(' · ')}
         </span>
       </div>
@@ -41,7 +41,7 @@ function PoolRow({ pool }: { pool: ArchivedPoolSummary }) {
       >
         <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ backgroundColor: pool.color }} />
         <span className="min-w-0 flex-1 truncate font-medium">{pool.name}</span>
-        <span className="shrink-0 text-sm text-neutral-600">
+        <span className="shrink-0 text-sm text-muted-foreground">
           {pool.contacts} {pool.contacts === 1 ? 'contact' : 'contacts'}
         </span>
       </Link>
@@ -69,7 +69,7 @@ export function ArchiveScreen() {
         <h1 id="archive-title" className="text-lg font-semibold">
           Archive
         </h1>
-        {org && <p className="text-sm text-neutral-600">{org.name}</p>}
+        {org && <p className="text-sm text-muted-foreground">{org.name}</p>}
       </div>
       {!org ? (
         <NoOrgState />
@@ -83,7 +83,7 @@ export function ArchiveScreen() {
               <h2 id="archived-contacts-title" className="text-base font-semibold">
                 Archived contacts
               </h2>
-              <span role="status" data-testid="archived-count" className="text-sm text-neutral-600">
+              <span role="status" data-testid="archived-count" className="text-sm text-muted-foreground">
                 {data.contacts.length} {data.contacts.length === 1 ? 'contact' : 'contacts'}
               </span>
             </div>
@@ -96,12 +96,12 @@ export function ArchiveScreen() {
               onChange={(e) => setText(e.target.value)}
             />
             {data.isOwner && (
-              <p className="text-sm text-neutral-600">As an owner you can purge an archived contact for good, for example on an erasure request.</p>
+              <p className="text-sm text-muted-foreground">As an owner you can purge an archived contact for good, for example on an erasure request.</p>
             )}
             {data.contacts.length === 0 ? (
-              <p className="text-sm text-neutral-600">{text.trim() ? 'No archived contact has that name.' : 'No archived contacts.'}</p>
+              <p className="text-sm text-muted-foreground">{text.trim() ? 'No archived contact has that name.' : 'No archived contacts.'}</p>
             ) : (
-              <ul aria-label="Archived contacts" className="divide-y divide-border rounded-md border border-border">
+              <ul aria-label="Archived contacts" className="divide-y divide-border rounded-xl border border-border bg-card">
                 {data.contacts.map((c) => (
                   <ArchivedRow key={c.id} contact={c} />
                 ))}
@@ -113,9 +113,9 @@ export function ArchiveScreen() {
               Archived pools
             </h2>
             {data.pools.length === 0 ? (
-              <p className="text-sm text-neutral-600">No archived pools.</p>
+              <p className="text-sm text-muted-foreground">No archived pools.</p>
             ) : (
-              <ul aria-label="Archived pools" className="divide-y divide-border rounded-md border border-border">
+              <ul aria-label="Archived pools" className="divide-y divide-border rounded-xl border border-border bg-card">
                 {data.pools.map((p) => (
                   <PoolRow key={p.id} pool={p} />
                 ))}
@@ -153,9 +153,9 @@ export function ArchivedPoolScreen() {
               <span className="break-words">{data.pool.name}</span>
               {data.pool.archived && <Badge>archived</Badge>}
             </h1>
-            {data.pool.description && <p className="break-words text-sm text-neutral-600">{data.pool.description}</p>}
+            {data.pool.description && <p className="break-words text-sm text-muted-foreground">{data.pool.description}</p>}
           </div>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted-foreground">
             {data.pool.archived
               ? 'Pools are archived, never deleted. Its contacts stay in their other pools; those held only here are reachable through this page.'
               : 'This pool has been restored and shows in pool lists again.'}
@@ -169,9 +169,9 @@ export function ArchivedPoolScreen() {
             )}
           </p>
           {data.contacts.length === 0 ? (
-            <p className="text-sm text-neutral-600">No active contacts in this pool.</p>
+            <p className="text-sm text-muted-foreground">No active contacts in this pool.</p>
           ) : (
-            <ul aria-label="Pool contacts" className="divide-y divide-border rounded-md border border-border">
+            <ul aria-label="Pool contacts" className="divide-y divide-border rounded-xl border border-border bg-card">
               {data.contacts.map((c) => (
                 <li key={c.id}>
                   <Link

@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0f766e" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      try {
+        var t = localStorage.getItem('sambandh.theme');
+        var d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        if (d) document.documentElement.classList.add('dark');
+        document.documentElement.style.colorScheme = d ? 'dark' : 'light';
+        document.querySelector('meta[name="theme-color"]').content = d ? '#0b1214' : '#ffffff';
+      } catch (e) {}
+    </script>
     <meta name="description" content="Contacts, notes and reminders for your organisation, offline first." />
     <meta name="apple-mobile-web-app-title" content="Sambandh" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />

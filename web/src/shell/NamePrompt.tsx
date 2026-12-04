@@ -62,7 +62,7 @@ export function NamePrompt() {
   return (
     <Sheet title="What is your name?" open={open} onClose={close}>
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3">
-        <p className="text-sm text-neutral-600">Teammates see it on your notes, calls and reminders instead of your email.</p>
+        <p className="text-sm text-muted-foreground">Teammates see it on your notes, calls and reminders instead of your email.</p>
         <label htmlFor={id} className="sr-only">
           Full name
         </label>

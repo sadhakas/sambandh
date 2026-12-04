@@ -32,7 +32,7 @@ export function PoolScreen() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Link to=".." relative="path" className="text-sm text-neutral-600 underline">
+        <Link to=".." relative="path" className="text-sm text-muted-foreground underline">
           All pools
         </Link>
         <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
@@ -40,7 +40,7 @@ export function PoolScreen() {
           <span className="break-words">{pool.name}</span>
           {pool.archived && <Badge>archived</Badge>}
         </h2>
-        {pool.description && <p className="break-words text-sm text-neutral-600">{pool.description}</p>}
+        {pool.description && <p className="break-words text-sm text-muted-foreground">{pool.description}</p>}
       </div>
       {!online && <OfflineNote>You are offline. Pool changes need a connection.</OfflineNote>}
       {data.editSettings && <PoolSettings key={`${pool.name}|${pool.description}|${pool.color}`} data={data} online={online} />}
@@ -81,7 +81,7 @@ function PoolSettings({ data, online }: { data: PoolAdmin; online: boolean }) {
     );
 
   return (
-    <section aria-labelledby="pool-settings-title" className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <section aria-labelledby="pool-settings-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <h3 id="pool-settings-title" className="text-sm font-semibold">
         Settings
       </h3>
@@ -94,7 +94,7 @@ function PoolSettings({ data, online }: { data: PoolAdmin; online: boolean }) {
         </div>
       </form>
       <div>
-        <p className="mb-2 text-sm text-neutral-600">
+        <p className="mb-2 text-sm text-muted-foreground">
           {pool.archived
             ? 'This pool is archived: hidden from pool lists, and its members cannot be changed.'
             : 'Pools cannot be deleted. Archiving hides a pool; contacts in it stay in their other pools.'}
@@ -113,23 +113,23 @@ function PoolMembers({ data, online }: { data: PoolAdmin; online: boolean }) {
       <h3 id="pool-members-title" className="text-sm font-semibold">
         Members
       </h3>
-      {data.pool.archived && <p className="text-sm text-neutral-600">This pool is archived. Restore it to change its members.</p>}
+      {data.pool.archived && <p className="text-sm text-muted-foreground">This pool is archived. Restore it to change its members.</p>}
       {data.manageMembers && data.candidates.length > 0 && <AddMember data={data} online={online} />}
       {data.manageMembers && data.candidates.length === 0 && (
-        <p className="text-sm text-neutral-600">Every org member is in this pool. Invite people from Invites to add more.</p>
+        <p className="text-sm text-muted-foreground">Every org member is in this pool. Invite people from Invites to add more.</p>
       )}
       {data.members.length === 0 ? (
-        <p className="text-sm text-neutral-600">No one holds a role on this pool yet.</p>
+        <p className="text-sm text-muted-foreground">No one holds a role on this pool yet.</p>
       ) : (
-        <ul aria-label="Pool members" className="divide-y divide-border rounded-md border border-border">
+        <ul aria-label="Pool members" className="divide-y divide-border rounded-xl border border-border bg-card">
           {data.members.map((m) => (
             <PoolMemberRow key={m.userId} member={m} data={data} online={online} />
           ))}
         </ul>
       )}
       <div className="flex flex-col gap-1">
-        <h4 className="text-xs font-semibold text-neutral-700">Admins through their org role</h4>
-        <ul aria-label="Org admins" className="text-sm text-neutral-700">
+        <h4 className="text-xs font-semibold text-foreground/80">Admins through their org role</h4>
+        <ul aria-label="Org admins" className="text-sm text-foreground/80">
           {data.implicit.map((m) => (
             <li key={m.userId} className="break-all">
               {m.email} · admin (org, {m.role})
@@ -153,7 +153,7 @@ function AddMember({ data, online }: { data: PoolAdmin; online: boolean }) {
     if (ok) setUserId('');
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="Add a member" className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+    <form onSubmit={(e) => void submit(e)} aria-label="Add a member" className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card p-3">
       <Field label="Org member">
         {(id) => (
           <select id={id} className={`${selectClass} w-64`} value={userId} onChange={(e) => setUserId(e.target.value)} required>
@@ -199,8 +199,8 @@ function PoolMemberRow({ member, data, online }: { member: PoolMemberEntry; data
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0 break-all text-sm font-medium">
           {member.email}
-          {you && <span className="font-normal text-neutral-600"> (you)</span>}
-          {member.orgRole === null && <span className="font-normal text-neutral-600"> (not an org member)</span>}
+          {you && <span className="font-normal text-muted-foreground"> (you)</span>}
+          {member.orgRole === null && <span className="font-normal text-muted-foreground"> (not an org member)</span>}
         </span>
         {data.manageMembers ? (
           <div className="flex items-center gap-2">

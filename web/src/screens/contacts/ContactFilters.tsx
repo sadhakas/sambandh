@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { EMPTY_FILTER, NO_LEVEL, type ContactFilter, type FieldChoice, type FilterChoices } from '@/contacts';
 
 const selectClass =
-  'h-10 w-full min-w-0 rounded-md border border-border bg-background px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
+  'h-10 w-full min-w-0 rounded-xl border border-border bg-card shadow-xs px-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
 
 function Select({
   label,
@@ -22,7 +22,7 @@ function Select({
   const id = useId();
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-neutral-600">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {label}
       </label>
       <select id={id} className={selectClass} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
@@ -55,7 +55,7 @@ function FieldValueInput({ field, value, onChange }: { field: FieldChoice; value
   const type = field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'search';
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-medium text-neutral-600">
+      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {label}
       </label>
       <Input
@@ -81,7 +81,7 @@ export function ContactFilters({
   const set = (patch: Partial<ContactFilter>) => onChange({ ...filter, ...patch });
   const field = filter.field ? choices.fields.find((f) => f.id === filter.field?.id) : undefined;
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-md border border-border p-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-3">
       <Select
         label="Level"
         value={filter.level}

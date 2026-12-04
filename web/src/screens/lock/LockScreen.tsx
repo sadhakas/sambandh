@@ -63,7 +63,7 @@ export function LockScreen() {
           Use {deviceKeyName(appLock.deviceUnlock.kind)}
         </Button>
       )}
-      <div role="alert" className="min-h-5 text-center text-sm text-red-800">
+      <div role="alert" className="min-h-5 text-center text-sm text-red-800 dark:text-red-200">
         {error && <p>{error}</p>}
         {waiting && state.waitUntil !== null && <p>{waitText(state.waitUntil, now)}</p>}
       </div>

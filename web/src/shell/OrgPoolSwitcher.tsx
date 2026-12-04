@@ -5,8 +5,8 @@ import type { PoolEntry } from '@/runtime/orgs';
 import { useScope } from './context';
 
 const rowClass =
-  'flex w-full min-w-0 items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-muted focus-visible:outline-2';
-const badgeClass = 'shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-neutral-700';
+  'flex w-full min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-accent-foreground focus-visible:outline-2';
+const badgeClass = 'shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-foreground/80';
 /** More pools than this get a search box. */
 const SEARCH_ABOVE = 8;
 
@@ -14,7 +14,7 @@ function Row({ label, current, onChoose, children }: { label: string; current: b
   return (
     <li>
       <button type="button" className={rowClass} aria-label={label} aria-current={current ? 'true' : undefined} onClick={onChoose}>
-        <Check aria-hidden className={`size-4 shrink-0 ${current ? '' : 'invisible'}`} />
+        <Check aria-hidden className={`size-4 shrink-0 text-primary ${current ? 'pop-in' : 'invisible'}`} />
         {children}
       </button>
     </li>
@@ -87,7 +87,7 @@ export function OrgPoolSwitcher() {
   };
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-2 md:w-auto">
+    <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
       <button
         ref={button}
         type="button"
@@ -95,11 +95,11 @@ export function OrgPoolSwitcher() {
         aria-controls={sheetId}
         aria-label={`Organisation and pool: ${current}, ${org.name}`}
         onClick={() => (open ? close(false) : show())}
-        className="flex h-9 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm hover:bg-muted focus-visible:outline-2 md:max-w-80"
+        className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl px-2.5 text-sm transition-colors hover:bg-muted aria-expanded:bg-muted focus-visible:outline-2 md:max-w-80"
       >
         <span className="truncate font-medium">{current}</span>
-        <span className="truncate text-neutral-500">· {org.name}</span>
-        <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-neutral-500" />
+        <span className="hidden truncate text-muted-foreground min-[480px]:inline">· {org.name}</span>
+        <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </button>
       {role && (
         <span data-testid="current-role" className={badgeClass}>
@@ -109,7 +109,7 @@ export function OrgPoolSwitcher() {
       {open &&
         createPortal(
           <>
-            <div aria-hidden className="fixed inset-0 z-50 bg-black/40 md:bg-transparent" onPointerDown={() => close(false)} />
+            <div aria-hidden className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[2px] md:bg-transparent md:backdrop-blur-none" onPointerDown={() => close(false)} />
             <div
               ref={panel}
               id={sheetId}
@@ -118,13 +118,13 @@ export function OrgPoolSwitcher() {
               aria-labelledby={titleId}
               onKeyDown={trap}
               style={{ '--anchor-top': `${anchor.top}px`, '--anchor-left': `${anchor.left}px` } as CSSProperties}
-              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[80vh] flex-col gap-1 overflow-y-auto rounded-t-xl border-t border-border bg-background p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-auto md:top-(--anchor-top) md:left-(--anchor-left) md:max-h-[70vh] md:w-80 md:rounded-md md:border md:shadow-md"
+              className="scope-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[80vh] flex-col gap-1 overflow-y-auto rounded-t-3xl border-t border-border bg-card p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:inset-x-auto md:bottom-auto md:top-(--anchor-top) md:left-(--anchor-left) md:max-h-[70vh] md:w-80 md:rounded-2xl md:border md:shadow-xl"
             >
-              <div aria-hidden className="mx-auto mb-1 h-1 w-8 rounded-full bg-neutral-300 md:hidden" />
+              <div aria-hidden className="mx-auto mt-1 mb-1 h-1.5 w-10 rounded-full bg-border md:hidden" />
               <h2 id={titleId} className="sr-only">
                 Organisation and pool
               </h2>
-              <p className="px-3 pt-1 text-xs font-medium text-neutral-500">Pool</p>
+              <p className="px-3 pt-1 text-xs font-medium text-muted-foreground">Pool</p>
               {org.pools.length > SEARCH_ABOVE && (
                 <input
                   type="search"
@@ -132,11 +132,11 @@ export function OrgPoolSwitcher() {
                   placeholder="Find a pool"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="mx-1 h-9 rounded-md border border-border bg-background px-2 text-sm focus-visible:outline-2"
+                  className="mx-1 h-10 rounded-xl border border-border bg-muted/50 px-3 text-sm"
                 />
               )}
               {org.pools.length === 0 ? (
-                <p className="px-3 py-2 text-sm text-neutral-600">You hold no role on a pool in {org.name}.</p>
+                <p className="px-3 py-2 text-sm text-muted-foreground">You hold no role on a pool in {org.name}.</p>
               ) : (
                 <ul aria-label="Pools">
                   {!term && (
@@ -149,12 +149,12 @@ export function OrgPoolSwitcher() {
                       <PoolName pool={p} />
                     </Row>
                   ))}
-                  {pools.length === 0 && <li className="px-3 py-2 text-sm text-neutral-600">No pool matches.</li>}
+                  {pools.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No pool matches.</li>}
                 </ul>
               )}
               {orgs.length > 1 && (
                 <>
-                  <p className="mt-1 border-t border-border px-3 pt-2 text-xs font-medium text-neutral-500">Organisation</p>
+                  <p className="mt-1 border-t border-border px-3 pt-2 text-xs font-medium text-muted-foreground">Organisation</p>
                   <ul aria-label="Organisations">
                     {orgs.map((o) => (
                       <Row

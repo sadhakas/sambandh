@@ -13,7 +13,7 @@ import { useAction } from '../useAction';
 import { useFlushDeferredOnLeave } from '../usePendingKeys';
 
 const fieldClass =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
+  'w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
 
 /** No dialer took over the screen (a desktop without a calling app): offer the outcome after this anyway. */
 const NO_DIALER_MS = 3000;
@@ -67,7 +67,7 @@ function OutcomeBar({ call }: { call: PendingCall }) {
     <>
       <section
         aria-label="Call logged"
-        className="toast fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-1.5rem)] max-w-md flex-col gap-2.5 rounded-2xl border border-border bg-background p-3 shadow-xl md:bottom-4"
+        className="toast fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-1.5rem)] max-w-md flex-col gap-2.5 rounded-2xl border border-border bg-card p-3 shadow-xl md:bottom-4"
       >
         <div className="flex items-center gap-2">
           <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white">
@@ -75,7 +75,7 @@ function OutcomeBar({ call }: { call: PendingCall }) {
           </span>
           <p className="min-w-0 flex-1 truncate text-sm">
             <span className="font-medium">{via} logged</span>
-            <span className="text-neutral-600"> · {name}</span>
+            <span className="text-muted-foreground"> · {name}</span>
           </p>
           <button
             type="button"

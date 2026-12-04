@@ -7,11 +7,11 @@ import { Badge, ConfirmBar, Field, fieldClass, shortDate } from '../admin/parts'
 import { usePlatformAction } from './usePlatformAction';
 
 const STATUS_STYLE: Record<InviteStatus, string> = {
-  pending: 'border-sky-300 bg-sky-50 text-sky-900',
-  accepted: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  declined: 'border-neutral-300 text-neutral-700',
-  expired: 'border-amber-300 bg-amber-50 text-amber-900',
-  revoked: 'border-neutral-300 text-neutral-700',
+  pending: 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200',
+  accepted: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
+  declined: 'border-border text-foreground/80',
+  expired: 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
+  revoked: 'border-border text-foreground/80',
 };
 
 /** One org in the console: its owners and admins (promote), creator invites (resend, revoke) and a creator invite form. */
@@ -21,19 +21,19 @@ export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: 
   const [links, setLinks] = useState<Record<string, string>>({});
   const setLink = (inviteId: string, token: string) => setLinks((l) => ({ ...l, [inviteId]: token }));
   return (
-    <li aria-labelledby={titleId} className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <li aria-labelledby={titleId} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <div>
         <h3 id={titleId} className="break-words font-semibold">
           {org.name}
         </h3>
-        {org.createdAt && <p className="text-xs text-neutral-600">Created {shortDate(org.createdAt)}</p>}
+        {org.createdAt && <p className="text-xs text-muted-foreground">Created {shortDate(org.createdAt)}</p>}
       </div>
       <div className="flex flex-col gap-1">
         <h4 className="text-sm font-medium">Owners and admins</h4>
         {org.admins.length === 0 ? (
-          <p className="text-sm text-neutral-600">No one yet. The creator becomes owner on accepting the invite.</p>
+          <p className="text-sm text-muted-foreground">No one yet. The creator becomes owner on accepting the invite.</p>
         ) : (
-          <ul aria-label={`Owners and admins of ${org.name}`} className="divide-y divide-border rounded-md border border-border">
+          <ul aria-label={`Owners and admins of ${org.name}`} className="divide-y divide-border rounded-xl border border-border bg-card">
             {org.admins.map((a) => (
               <AdminRow key={a.userId} org={org} admin={a} online={online} onChanged={onChanged} />
             ))}
@@ -43,7 +43,7 @@ export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: 
       {org.creatorInvites.length > 0 && (
         <div className="flex flex-col gap-1">
           <h4 className="text-sm font-medium">Creator invites</h4>
-          <ul aria-label={`Creator invites of ${org.name}`} className="divide-y divide-border rounded-md border border-border">
+          <ul aria-label={`Creator invites of ${org.name}`} className="divide-y divide-border rounded-xl border border-border bg-card">
             {org.creatorInvites.map((i) => (
               <CreatorInviteRow
                 key={i.id}
@@ -140,7 +140,7 @@ function CreatorInviteRow({
         <span className="min-w-0 break-all">{invite.email}</span>
         <Badge className={STATUS_STYLE[invite.status]}>{invite.status}</Badge>
       </div>
-      <p className="text-xs text-neutral-600">
+      <p className="text-xs text-muted-foreground">
         {invite.createdAt && `Invited ${shortDate(invite.createdAt)}`}
         {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
       </p>
@@ -231,7 +231,7 @@ function CreatorInviteForm({
           Invite
         </Button>
       </form>
-      {problem && <p className="text-sm text-red-700">{problem}</p>}
+      {problem && <p className="text-sm text-red-700 dark:text-red-300">{problem}</p>}
     </div>
   );
 }

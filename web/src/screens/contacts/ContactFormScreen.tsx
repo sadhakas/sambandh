@@ -29,7 +29,7 @@ import { PhotoFileError, preparePhoto } from './photoFile';
 
 type PhotoChange = { kind: 'keep' } | { kind: 'new'; blob: Blob; url: string } | { kind: 'remove' };
 
-const select = 'h-10 w-full rounded-md border border-border bg-background px-3 text-base sm:text-sm focus-visible:outline-2';
+const select = 'h-10 w-full rounded-xl border border-border bg-card shadow-xs px-3 text-base sm:text-sm focus-visible:outline-2';
 
 function Frame({ title, back, children }: { title: string; back: () => void; children: ReactNode }) {
   return (
@@ -49,7 +49,7 @@ function Frame({ title, back, children }: { title: string; back: () => void; chi
 }
 
 function Message({ children }: { children: ReactNode }) {
-  return <div className="p-4 text-sm text-neutral-600">{children}</div>;
+  return <div className="p-4 text-sm text-muted-foreground">{children}</div>;
 }
 
 function useBack(fallback: string) {
@@ -91,7 +91,7 @@ function PhotoInput({
       ) : change.kind === 'keep' ? (
         <ContactPhoto name={name} path={path} />
       ) : (
-        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-semibold text-neutral-700">
+        <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-xl font-semibold text-foreground/80">
           <span aria-hidden>{initialsOf(name)}</span>
         </div>
       )}
@@ -118,9 +118,9 @@ function PhotoInput({
             </Button>
           )}
         </div>
-        {!online && <p className="text-xs text-neutral-600">Photos need a connection.</p>}
+        {!online && <p className="text-xs text-muted-foreground">Photos need a connection.</p>}
         {error && (
-          <p role="alert" className="text-xs text-red-700">
+          <p role="alert" className="text-xs text-red-700 dark:text-red-300">
             {error}
           </p>
         )}
@@ -240,7 +240,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
           }}
         />
         {nameError && (
-          <p id="contact-name-error" role="alert" className="mt-1 text-sm text-red-700">
+          <p id="contact-name-error" role="alert" className="mt-1 text-sm text-red-700 dark:text-red-300">
             {nameError}
           </p>
         )}
@@ -248,7 +248,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
 
       <div>
         <label htmlFor="contact-about" className="mb-1 block text-sm font-medium">
-          About <span className="font-normal text-neutral-600">(shown under the name)</span>
+          About <span className="font-normal text-muted-foreground">(shown under the name)</span>
         </label>
         <Input
           id="contact-about"
@@ -291,7 +291,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
         <textarea
           id="contact-address"
           rows={2}
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-base sm:text-sm focus-visible:outline-2"
+          className="w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base sm:text-sm focus-visible:outline-2"
           value={draft.address}
           onChange={(e) => set({ address: e.target.value })}
         />
@@ -322,12 +322,12 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
 
       {schema.fields.length > 0 && (
         <section aria-labelledby="custom-fields" className="flex flex-col gap-3 border-t border-border pt-4">
-          <h2 id="custom-fields" className="text-sm font-semibold text-neutral-700">
+          <h2 id="custom-fields" className="text-sm font-semibold text-foreground/80">
             More details
           </h2>
           {schema.groups.length > 0 && <GroupChips groups={schema.groups} chosen={chosen} onChange={chooseGroups} />}
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500" />
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
               aria-label="Search fields"
@@ -338,7 +338,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
             />
           </div>
           {shown.length === 0 ? (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               {search.trim() ? 'No field matches.' : 'Choose a group or search to fill in more fields.'}
             </p>
           ) : (
@@ -356,7 +356,7 @@ function ContactForm({ schema, initial, contactId, photoPath }: FormProps) {
         </section>
       )}
 
-      <div className="sticky bottom-16 z-30 -mx-4 flex flex-wrap gap-2 border-t border-border bg-background px-4 py-3 md:bottom-0">
+      <div className="sticky bottom-16 z-30 -mx-4 flex flex-wrap gap-2 border-t border-border bg-background/85 backdrop-blur-md px-4 py-3 md:bottom-0">
         <Button type="submit" loading={busy}>
           Save
         </Button>

@@ -120,7 +120,7 @@ export function BulkEditPanel({
         </Button>
       </div>
       {!schema ? (
-        <p className="text-sm text-neutral-600">Loading…</p>
+        <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
         <>
           <Field label="What to change">
@@ -212,7 +212,7 @@ function ChangeInputs(p: {
       <div className="flex flex-col gap-1">
         <TagInput tags={p.tags} text={p.tagText} onTags={p.onTags} onText={p.onTagText} />
         {p.action === 'replace_tags' && (
-          <p className="text-xs text-neutral-600">Each contact ends up with exactly these tags; an empty list removes all tags.</p>
+          <p className="text-xs text-muted-foreground">Each contact ends up with exactly these tags; an empty list removes all tags.</p>
         )}
       </div>
     );
@@ -234,7 +234,7 @@ function ChangeInputs(p: {
       {field && (
         <div>
           <FieldInput key={field.id} field={field} value={p.value} onChange={p.onValue} />
-          <p className="mt-1 text-xs text-neutral-600">Leave it empty to clear the field.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Leave it empty to clear the field.</p>
         </div>
       )}
     </>

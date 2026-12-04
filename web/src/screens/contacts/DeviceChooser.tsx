@@ -49,7 +49,7 @@ export function DeviceChooser({ chosen, disabled, onChosen }: { chosen: boolean;
         {stage.at === 'reading' ? 'Opening your contacts…' : chosen ? 'Choose again' : 'Choose contacts'}
       </Button>
       {stage.at === 'refused' && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
           Sambandh may not read the contacts on this phone. Allow contacts for Sambandh in Android’s app settings, or{' '}
           <Link className="underline" to="/contacts/import">
             import a CSV file
@@ -58,7 +58,7 @@ export function DeviceChooser({ chosen, disabled, onChosen }: { chosen: boolean;
         </p>
       )}
       {stage.at === 'failed' && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
           {stage.message}
         </p>
       )}
@@ -80,7 +80,7 @@ function ChooseList({ list, onCancel, onDone }: { list: DeviceContact[]; onCance
     });
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <label className="flex flex-col gap-1 text-sm font-medium">
         Search your contacts
         <input
@@ -88,13 +88,13 @@ function ChooseList({ list, onCancel, onDone }: { list: DeviceContact[]; onCance
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Name, number or email"
-          className="h-10 rounded-md border border-border px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="h-10 rounded-xl border border-border bg-card px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2"
         />
       </label>
       {list.length === 0 ? (
-        <p className="text-sm text-neutral-600">This phone has no contacts.</p>
+        <p className="text-sm text-muted-foreground">This phone has no contacts.</p>
       ) : found.length === 0 ? (
-        <p className="text-sm text-neutral-600">No contact on this phone matches “{query}”.</p>
+        <p className="text-sm text-muted-foreground">No contact on this phone matches “{query}”.</p>
       ) : (
         <>
           <ul aria-label="Contacts on this phone" className="divide-y divide-border">
@@ -104,14 +104,14 @@ function ChooseList({ list, onCancel, onDone }: { list: DeviceContact[]; onCance
                   <input type="checkbox" className="size-4" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{c.name || 'No name'}</span>
-                    {deviceContactLine(c) && <span className="block text-xs text-neutral-600">{deviceContactLine(c)}</span>}
+                    {deviceContactLine(c) && <span className="block text-xs text-muted-foreground">{deviceContactLine(c)}</span>}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
           {found.length > shown.length && (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               Showing the first {SHOWN} of {found.length}. Search to narrow the list.
             </p>
           )}

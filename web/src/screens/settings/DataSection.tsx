@@ -64,27 +64,27 @@ export function DataSection({ storage = browserStorage() }: { storage?: StorageE
       <h2 id="data-title" className="text-base font-semibold">
         Data on this device
       </h2>
-      <p className="text-sm text-neutral-700">
+      <p className="text-sm text-foreground/80">
         Sambandh keeps a copy of your data in this browser so it works offline. The app does not encrypt it: anyone who
         can use this browser profile can read it, and the app lock only closes the screens. Use a device and browser
         profile that only you use, and sign out on shared devices.
       </p>
-      <p className="text-sm text-neutral-700">
+      <p className="text-sm text-foreground/80">
         An account that does not sync for 14 days is removed from this device, including changes not yet sent, until it
         syncs again.
       </p>
-      <ul data-testid="lease-list" className="list-disc pl-5 text-sm text-neutral-700">
+      <ul data-testid="lease-list" className="list-disc pl-5 text-sm text-foreground/80">
         {accounts.map((a) => (
           <AccountLease key={a.id} account={a} />
         ))}
       </ul>
       {status && (
         <>
-          <p data-testid="storage-status" className="text-sm text-neutral-700">
+          <p data-testid="storage-status" className="text-sm text-foreground/80">
             {persistenceText(status)}
             {status.usage !== null && ` In use: ${formatBytes(status.usage)}.`}
           </p>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-muted-foreground">
             On iPhone and iPad, Safari may also clear it after 7 days of using Safari without opening Sambandh, unless it
             is installed to the Home Screen.
           </p>
@@ -94,7 +94,7 @@ export function DataSection({ storage = browserStorage() }: { storage?: StorageE
             </Button>
           )}
           {asked === false && (
-            <p role="status" className="text-sm text-neutral-600">
+            <p role="status" className="text-sm text-muted-foreground">
               The browser did not agree. Installing the app usually helps.
             </p>
           )}

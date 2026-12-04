@@ -60,7 +60,7 @@ export function Sheet({
         if (e.target === dialog.current) onClose();
       }}
       className={cn(
-        'sheet fixed m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-black/40 sm:m-auto sm:w-[min(30rem,calc(100vw-2rem))] sm:rounded-2xl',
+        'sheet fixed m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-border bg-card p-0 text-foreground shadow-2xl sm:m-auto sm:w-[min(30rem,calc(100vw-2rem))] sm:rounded-3xl',
         className,
       )}
     >
@@ -73,17 +73,17 @@ export function Sheet({
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <span aria-hidden className="h-1 w-10 rounded-full bg-border" />
+            <span aria-hidden className="h-1.5 w-10 rounded-full bg-border" />
           </div>
           <div className="flex items-center gap-2 px-4 pt-1 pb-2 sm:pt-4">
-            <h2 id={`${id}-title`} className="flex-1 text-base font-semibold">
+            <h2 id={`${id}-title`} className="flex-1 text-lg font-semibold tracking-tight">
               {title}
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="inline-flex size-9 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition hover:text-foreground active:scale-95 focus-visible:outline-2"
             >
               <X aria-hidden className="size-4" />
             </button>

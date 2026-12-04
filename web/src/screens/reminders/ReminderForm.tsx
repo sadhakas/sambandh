@@ -10,7 +10,7 @@ import { useAction } from '../useAction';
 import { selectClass } from './ReminderRow';
 
 const fieldClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
+  'w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
 
 /**
  * New reminder on a contact (§6.5): title, date, optional time, in this device's IANA zone.
@@ -52,7 +52,7 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="New reminder" className="mb-3 flex flex-col gap-2 rounded-md border border-border p-3">
+    <form onSubmit={(e) => void submit(e)} aria-label="New reminder" className="mb-3 flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-title`} className="text-sm font-medium">
           Reminder
@@ -95,7 +95,7 @@ export function ReminderForm({ contactId, canShare, onDone }: { contactId: strin
           />
         </div>
       </div>
-      <p className="text-xs text-neutral-600">Time zone: {zone}</p>
+      <p className="text-xs text-muted-foreground">Time zone: {zone}</p>
       {canShare && (
         <>
           <label className="inline-flex items-center gap-2 text-sm">

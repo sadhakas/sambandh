@@ -49,7 +49,7 @@ export function ImportScreen() {
   if (setup.pools.length === 0)
     return (
       <Frame>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           Importing needs the editor or admin role in a pool of {org.name}. Ask a pool admin if you need it.
         </p>
       </Frame>
@@ -65,7 +65,7 @@ export function ImportScreen() {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4" aria-labelledby="import-title">
-      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-neutral-600 hover:underline">
+      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:underline">
         <ArrowLeft aria-hidden className="size-4" />
         Contacts
       </Link>
@@ -150,13 +150,13 @@ function ImportFlow({ setup, startPool }: { setup: ImportSetup; startPool: strin
             type="file"
             accept=".csv,text/csv,text/plain"
             aria-describedby={hintId}
-            className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5"
+            className="text-sm file:mr-3 file:rounded-md file:border file:border-border file:bg-card file:px-3 file:py-1.5"
             onChange={(e) => void onFile(e)}
           />
         )}
       </Field>
       {fileError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
           {fileError}
         </p>
       )}
@@ -164,7 +164,7 @@ function ImportFlow({ setup, startPool }: { setup: ImportSetup; startPool: strin
         <>
           <MappingTable table={file.table} mapping={mapping} setup={setup} onChange={setMapping} />
           {mappingProblem(mapping) && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-red-700 dark:text-red-300">
               {mappingProblem(mapping)}
             </p>
           )}
@@ -204,12 +204,12 @@ function MappingTable({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-sm font-medium">Columns</legend>
-      <ul className="divide-y divide-border rounded-md border border-border">
+      <ul className="divide-y divide-border rounded-xl border border-border bg-card">
         {table.headers.map((h, i) => (
           <li key={i} className="flex flex-wrap items-center gap-2 px-3 py-2">
             <span className="min-w-0 flex-1 basis-40">
               <span className="block truncate text-sm font-medium">{h || `Column ${i + 1}`}</span>
-              <span className="block truncate text-xs text-neutral-600">{sample(i) || 'empty'}</span>
+              <span className="block truncate text-xs text-muted-foreground">{sample(i) || 'empty'}</span>
             </span>
             <select
               aria-label={`Column ${h || i + 1} goes to`}

@@ -57,7 +57,7 @@ export function InviteFormPanel({
   const refused = results?.filter((r) => r.error) ?? [];
 
   return (
-    <section aria-labelledby="invite-form-title" className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <section aria-labelledby="invite-form-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <h2 id="invite-form-title" className="text-base font-semibold">
         Invite people
       </h2>
@@ -76,7 +76,7 @@ export function InviteFormPanel({
           )}
         </Field>
         {parsed.invalid.length > 0 && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
             Not an email: {parsed.invalid.join(', ')}. Fix or remove {parsed.invalid.length === 1 ? 'it' : 'them'} to send.
           </p>
         )}
@@ -111,7 +111,7 @@ export function InviteFormPanel({
           <Button type="submit" disabled={!online || busy || count === 0 || parsed.invalid.length > 0}>
             {count > 1 ? `Send ${count} invites` : 'Send invite'}
           </Button>
-          {parsed.repeated > 0 && <span className="text-sm text-neutral-600">Repeated emails are sent once.</span>}
+          {parsed.repeated > 0 && <span className="text-sm text-muted-foreground">Repeated emails are sent once.</span>}
         </div>
       </form>
       {results && (
@@ -120,7 +120,7 @@ export function InviteFormPanel({
             {invited.length} invited{refused.length > 0 && `, ${refused.length} not invited`}.
           </p>
           {invited.length > 0 && (
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               Each person was emailed their link. It works once, for that email only, and expires in 7 days. You can also copy a link below.
             </p>
           )}
@@ -131,7 +131,7 @@ export function InviteFormPanel({
                 {r.token ? (
                   <InviteLinkBox email={r.email} token={r.token} />
                 ) : (
-                  <span className="text-sm text-red-700">{inviteRefusalText(r.error ?? 'server')}</span>
+                  <span className="text-sm text-red-700 dark:text-red-300">{inviteRefusalText(r.error ?? 'server')}</span>
                 )}
               </li>
             ))}

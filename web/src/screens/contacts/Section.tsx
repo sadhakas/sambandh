@@ -4,7 +4,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   const id = `section-${title.toLowerCase().replace(/\W+/g, '-')}`;
   return (
     <section aria-labelledby={id} className="border-t border-border px-4 py-3">
-      <h2 id={id} className="mb-2 text-sm font-semibold text-neutral-700">
+      <h2 id={id} className="mb-2 text-sm font-semibold text-foreground/80">
         {title}
       </h2>
       {children}

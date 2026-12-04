@@ -54,7 +54,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
   if (peek.kind === 'failed') {
     return (
       <AuthFrame title="Invite" state={{ notice: null, error: null }}>
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
+        <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-900 dark:text-red-200">
           {peek.offline ? 'Cannot reach the server. Opening an invite needs a connection.' : 'The invite could not be loaded.'}
         </p>
         <Button
@@ -122,7 +122,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
               }}
             />
             {nameError && (
-              <p id={`${id}-name-error`} role="alert" className="text-sm text-red-700">
+              <p id={`${id}-name-error`} role="alert" className="text-sm text-red-700 dark:text-red-300">
                 {nameError}
               </p>
             )}
@@ -131,7 +131,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
         <Button type="submit" loading={busy}>
           Join {invite.orgName}
         </Button>
-        <p className="text-center text-xs text-neutral-600">We will email a 6-digit code to confirm it is you.</p>
+        <p className="text-center text-xs text-muted-foreground">We will email a 6-digit code to confirm it is you.</p>
       </form>
     </AuthFrame>
   );

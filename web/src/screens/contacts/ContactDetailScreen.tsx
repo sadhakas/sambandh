@@ -42,7 +42,7 @@ function sourceText(s: MatchSource): string {
 }
 
 function FromLabel({ from }: { from: MatchSource }) {
-  return <span className="block text-xs text-neutral-600">from {sourceText(from)}</span>;
+  return <span className="block text-xs text-muted-foreground">from {sourceText(from)}</span>;
 }
 
 function PoolChip({ pool, onRemove }: { pool: DetailPool; onRemove?: () => void }) {
@@ -50,8 +50,8 @@ function PoolChip({ pool, onRemove }: { pool: DetailPool; onRemove?: () => void 
     <li className={chip}>
       {pool.color && <span aria-hidden className="mr-1.5 size-2 rounded-full" style={{ backgroundColor: pool.color }} />}
       <span>{pool.name}</span>
-      {pool.archived && <span className="ml-1 text-neutral-600">(archived)</span>}
-      {pool.role && <span className="ml-1.5 text-xs text-neutral-600">{roleLabel(pool.role, pool.implicit)}</span>}
+      {pool.archived && <span className="ml-1 text-muted-foreground">(archived)</span>}
+      {pool.role && <span className="ml-1.5 text-xs text-muted-foreground">{roleLabel(pool.role, pool.implicit)}</span>}
       {onRemove && (
         <button
           type="button"
@@ -67,7 +67,7 @@ function PoolChip({ pool, onRemove }: { pool: DetailPool; onRemove?: () => void 
 }
 
 const quiet =
-  'inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-sm text-neutral-700 transition hover:bg-muted active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none';
+  'inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-sm text-foreground/80 transition hover:bg-muted active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none';
 
 /** §3.2: editors add the contact to their pools or take it out; org admins move it (Appendix A). */
 function HeldIn({ detail }: { detail: ContactDetail }) {
@@ -84,7 +84,7 @@ function HeldIn({ detail }: { detail: ContactDetail }) {
   return (
     <Section title="Held in">
       <p className="mb-2 text-sm">
-        <span className="text-neutral-600">Organisation: </span>
+        <span className="text-muted-foreground">Organisation: </span>
         <span className="font-medium" data-testid="contact-org">
           {detail.orgName || 'Unknown organisation'}
         </span>
@@ -207,7 +207,7 @@ function Assignee({ detail }: { detail: ContactDetail }) {
             </li>
           ))}
           <li>
-            <button type="button" className={`${option} text-neutral-600`} aria-current={current === null} onClick={() => assign(null, '')}>
+            <button type="button" className={`${option} text-muted-foreground`} aria-current={current === null} onClick={() => assign(null, '')}>
               No one
             </button>
           </li>
@@ -285,9 +285,9 @@ function PhoneRow({
     <li className="flex items-center gap-1.5 py-1.5">
       <span className="min-w-0 flex-1">
         <span className="block">{shown}</span>
-        {label && <span className="block text-xs text-neutral-600">{label}</span>}
+        {label && <span className="block text-xs text-muted-foreground">{label}</span>}
         {from && <FromLabel from={from} />}
-        {onPhone && <span className="block text-xs text-neutral-600">On your phone as {onPhone}</span>}
+        {onPhone && <span className="block text-xs text-muted-foreground">On your phone as {onPhone}</span>}
       </span>
       <a
         href={telHref(value, e164)}
@@ -300,7 +300,7 @@ function PhoneRow({
       </a>
       {whatsapp && (
         <>
-          <a href={whatsapp} target="_blank" rel="noreferrer noopener" aria-label={`WhatsApp message to ${shown}`} className={`${phoneAction} text-emerald-700`}>
+          <a href={whatsapp} target="_blank" rel="noreferrer noopener" aria-label={`WhatsApp message to ${shown}`} className={`${phoneAction} text-emerald-700 dark:text-emerald-300`}>
             <MessageCircle aria-hidden className="size-[18px]" />
           </a>
           <a
@@ -310,7 +310,7 @@ function PhoneRow({
             aria-label={`WhatsApp call to ${shown}`}
             // WhatsApp has no link that starts a call: the chat opens and the attempt is logged (§6.3).
             onClick={() => session.startCall(contactId, shown, 'whatsapp')}
-            className={`${phoneAction} text-emerald-700`}
+            className={`${phoneAction} text-emerald-700 dark:text-emerald-300`}
           >
             <PhoneCall aria-hidden className="size-[18px]" />
           </a>
@@ -326,12 +326,12 @@ const phoneAction =
 function EmailRow({ value, label, from }: { value: string; label?: string; from: MatchSource | null }) {
   return (
     <li className="flex items-center gap-3 py-1.5">
-      <Mail aria-hidden className="size-4 shrink-0 text-neutral-500" />
+      <Mail aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         <a href={`mailto:${value}`} className="block break-all underline">
           {value}
         </a>
-        {label && <span className="block text-xs text-neutral-600">{label}</span>}
+        {label && <span className="block text-xs text-muted-foreground">{label}</span>}
         {from && <FromLabel from={from} />}
       </span>
     </li>
@@ -357,19 +357,19 @@ function Matches({ detail, unified }: { detail: ContactDetail; unified: UnifiedC
   };
   return (
     <Section title="Same person elsewhere">
-      <p className="mb-2 text-xs text-neutral-600">
+      <p className="mb-2 text-xs text-muted-foreground">
         Matched by phone or email across your pools and organisations. Nothing is merged; changes go to each contact
         separately.
       </p>
       <ul className="flex flex-col gap-3" aria-label="Matched contacts">
         {unified.matches.map((m) => (
-          <li key={m.contact.id} className="rounded-md border border-border p-3">
+          <li key={m.contact.id} className="rounded-xl border border-border bg-card p-3">
             <Link to={`/contacts/${m.contact.id}`} className="font-medium underline">
               {m.contact.fullName}
             </Link>
-            {m.contact.archived && <span className="ml-1 text-sm text-neutral-600">(archived)</span>}
-            <span className="block text-sm text-neutral-600">{placeText(m.contact)}</span>
-            <span className="block text-xs text-neutral-600">Matched on {m.on.join(', ')}</span>
+            {m.contact.archived && <span className="ml-1 text-sm text-muted-foreground">(archived)</span>}
+            <span className="block text-sm text-muted-foreground">{placeText(m.contact)}</span>
+            <span className="block text-xs text-muted-foreground">Matched on {m.on.join(', ')}</span>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -409,7 +409,7 @@ function ArchiveSection({ detail, archive }: { detail: ContactDetail; archive: A
   return (
     <Section title="Archive">
       {archive.archived && archive.archivedAt === null && (
-        <p className="mb-2 text-sm text-neutral-600">The archive reaches the server with the next sync.</p>
+        <p className="mb-2 text-sm text-muted-foreground">The archive reaches the server with the next sync.</p>
       )}
       <ArchiveActions
         contactId={detail.id}
@@ -438,7 +438,7 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
             {detail.fullName}
           </h1>
           {otherNames.length > 0 && (
-            <ul className="text-sm text-neutral-600" aria-label="Other names">
+            <ul className="text-sm text-muted-foreground" aria-label="Other names">
               {otherNames.map((n) => (
                 <li key={`${n.from.id}-${n.value}`}>
                   Also {n.value} <span className="text-xs">({placeText(n.from)})</span>
@@ -447,15 +447,15 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
             </ul>
           )}
           {detail.about && (
-            <p className="text-neutral-700 break-words" data-testid="contact-about">
+            <p className="text-foreground/80 break-words" data-testid="contact-about">
               {detail.about}
             </p>
           )}
-          <p className="mt-1 text-sm text-neutral-600" data-testid="contact-level">
-            Level: <span className="font-medium text-neutral-800">{detail.level?.name ?? 'None'}</span>
+          <p className="mt-1 text-sm text-muted-foreground" data-testid="contact-level">
+            Level: <span className="font-medium text-foreground">{detail.level?.name ?? 'None'}</span>
           </p>
-          <p className="text-sm text-neutral-600" data-testid="contact-last-contacted">
-            Last contacted: <span className="font-medium text-neutral-800">{lastContactedText(detail.lastContacted)}</span>
+          <p className="text-sm text-muted-foreground" data-testid="contact-last-contacted">
+            Last contacted: <span className="font-medium text-foreground">{lastContactedText(detail.lastContacted)}</span>
           </p>
           <Assignee detail={detail} />
         </div>
@@ -485,7 +485,7 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
 
       <Section title="Phones">
         {detail.phones.length + otherPhones.length === 0 ? (
-          <p className="text-sm text-neutral-600">No phone numbers.</p>
+          <p className="text-sm text-muted-foreground">No phone numbers.</p>
         ) : (
           <ul aria-label="Phone numbers">
             {detail.phones.map((p) => (
@@ -563,7 +563,7 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
           <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[minmax(8rem,auto)_1fr]">
             {detail.fields.map((f) => (
               <div key={f.id} className="contents">
-                <dt className="text-sm text-neutral-600">{f.name}</dt>
+                <dt className="text-sm text-muted-foreground">{f.name}</dt>
                 <dd className="mb-1 sm:mb-0">
                   <FieldValue field={f} />
                 </dd>
@@ -584,7 +584,7 @@ function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: 
       {archive && <ArchiveSection detail={detail} archive={archive} />}
 
       {detail.source === 'imported' && (
-        <p className="border-t border-border px-4 py-3 text-xs text-neutral-600">
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
           Imported{detail.sourceRef ? ` from ${detail.sourceRef}` : ''}
         </p>
       )}
@@ -630,8 +630,8 @@ function ContactDetailView({ contactId }: { contactId: string }) {
           </div>
         </div>
       ) : data === null ? (
-        <div className="p-4 text-sm text-neutral-600">
-          <h1 className="mb-1 text-lg font-semibold text-neutral-900">Contact not found</h1>
+        <div className="p-4 text-sm text-muted-foreground">
+          <h1 className="mb-1 text-lg font-semibold text-foreground">Contact not found</h1>
           <p>This contact is not on this device. It may have been removed, or you may no longer have access to it.</p>
         </div>
       ) : (

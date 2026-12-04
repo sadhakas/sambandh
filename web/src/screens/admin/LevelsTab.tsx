@@ -27,7 +27,7 @@ export function LevelsTab() {
   return (
     <div className="flex flex-col gap-3">
       {data.manage && !online && <OfflineNote>You are offline. Level changes need a connection.</OfflineNote>}
-      {!data.manage && <p className="text-sm text-neutral-600">Org owners and admins manage levels. You can read them here.</p>}
+      {!data.manage && <p className="text-sm text-muted-foreground">Org owners and admins manage levels. You can read them here.</p>}
       {data.manage && <NewLevelForm key={data.levels.length} orgId={org.id} online={online} />}
       {data.levels.length === 0 ? (
         <BlankState
@@ -39,7 +39,7 @@ export function LevelsTab() {
           }}
         />
       ) : (
-        <ol aria-label="Levels" className="divide-y divide-border rounded-md border border-border">
+        <ol aria-label="Levels" className="divide-y divide-border rounded-xl border border-border bg-card">
           {data.levels.map((l, i) => (
             <LevelRow key={l.id} level={l} index={i} data={data} orgId={org.id} online={online} movedRef={movedRef} />
           ))}
@@ -59,7 +59,7 @@ function NewLevelForm({ orgId, online }: { orgId: string; online: boolean }) {
     await run('Adding the level', (api) => api.createLevel(id, orgId, name), `Level ${name.trim()} added.`);
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="Add a level" className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
+    <form onSubmit={(e) => void submit(e)} aria-label="Add a level" className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card p-3">
       <div className="min-w-0 flex-1 basis-48">
         <Field label="New level">
           {(fid) => <input id={fid} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} required />}
@@ -129,10 +129,10 @@ function LevelRow({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 flex-col">
             <span className="break-words text-sm font-medium">
-              <span className="text-neutral-600">{index + 1}. </span>
+              <span className="text-muted-foreground">{index + 1}. </span>
               {level.name}
             </span>
-            <span className="text-xs text-neutral-600">{contactsText(level.contacts)} on this device</span>
+            <span className="text-xs text-muted-foreground">{contactsText(level.contacts)} on this device</span>
           </span>
           {data.manage && mode === 'view' && (
             <div className="flex flex-wrap gap-2">
@@ -184,7 +184,7 @@ function DeleteLevel({ level, data, online, onCancel }: { level: LevelEntry; dat
       <p className="font-medium">Delete {level.name}?</p>
       {inUse ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-neutral-700">
+          <legend className="mb-1 text-foreground/80">
             {level.contacts > 0 ? `${contactsText(level.contacts)} on this device have this level.` : 'Contacts still have this level.'} What should
             they get instead?
           </legend>
@@ -209,7 +209,7 @@ function DeleteLevel({ level, data, online, onCancel }: { level: LevelEntry; dat
           </label>
         </fieldset>
       ) : (
-        <p className="text-neutral-600">No contact on this device has this level.</p>
+        <p className="text-muted-foreground">No contact on this device has this level.</p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={!online || busy || (inUse && choice === 'move' && !targetName)} autoFocus>

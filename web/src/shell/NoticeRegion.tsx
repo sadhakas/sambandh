@@ -5,7 +5,7 @@ import { useNotices, useRuntime } from './context';
 const TONES: Record<NoticeKind, string> = {
   error: 'bg-red-700 text-white',
   warning: 'bg-amber-600 text-white',
-  info: 'bg-neutral-900 text-white',
+  info: 'bg-foreground text-background',
 };
 
 const ICONS = { error: CircleAlert, warning: TriangleAlert, info: CircleCheck } as const;
@@ -38,7 +38,7 @@ export function NoticeRegion() {
                   n.action?.run();
                   notices.dismiss(n.id);
                 }}
-                className="rounded-lg px-2.5 py-1.5 font-semibold underline-offset-2 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+                className="rounded-lg px-2.5 py-1.5 font-semibold underline-offset-2 hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-current"
               >
                 {n.action.label}
               </button>
@@ -47,7 +47,7 @@ export function NoticeRegion() {
               type="button"
               aria-label="Dismiss"
               onClick={() => notices.dismiss(n.id)}
-              className="rounded-lg p-1.5 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
+              className="rounded-lg p-1.5 hover:bg-current/15 focus-visible:outline-2 focus-visible:outline-current"
             >
               <X aria-hidden className="size-4" />
             </button>

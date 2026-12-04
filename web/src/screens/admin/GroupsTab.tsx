@@ -5,7 +5,8 @@ import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import type { LocalDb } from '@/db/local';
 import { useLocalQuery, useScope, useSession } from '@/shell';
-import { Badge, Field, OfflineNote, fieldClass } from './parts';
+import { Check } from 'lucide-react';
+import { Badge, OfflineNote, chipClass, fieldClass } from './parts';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 export const useGroups = () => {
@@ -21,24 +22,14 @@ export const useGroups = () => {
 export function GroupsTab() {
   const { org, data } = useGroups();
   const online = useOnline();
-  const [adding, setAdding] = useState(false);
   if (!org || !data) return <LoadingState className="px-0">Loading groups…</LoadingState>;
   const name = (id: string) => data.fields.find((f) => f.id === id)?.name ?? 'Unknown field';
 
   return (
     <div className="flex flex-col gap-3">
       {data.manage && !online && <OfflineNote>You are offline. Group changes need a connection.</OfflineNote>}
-      {!data.manage && <p className="text-sm text-neutral-600">Org owners and admins manage field groups. You can read them here.</p>}
-      {data.manage &&
-        (adding ? (
-          <NewGroupForm orgId={org.id} data={data} online={online} onDone={() => setAdding(false)} />
-        ) : (
-          <div>
-            <Button size="sm" onClick={() => setAdding(true)}>
-              New group
-            </Button>
-          </div>
-        ))}
+      {!data.manage && <p className="text-sm text-muted-foreground">Org owners and admins manage field groups. You can read them here.</p>}
+      {data.manage && <NewGroupForm orgId={org.id} data={data} online={online} />}
       {data.groups.length === 0 ? (
         <BlankState
           className="px-0"
@@ -51,12 +42,12 @@ export function GroupsTab() {
           }}
         />
       ) : (
-        <ul aria-label="Field groups" className="divide-y divide-border rounded-md border border-border">
+        <ul aria-label="Field groups" className="divide-y divide-border rounded-xl border border-border bg-card">
           {data.groups.map((g) => (
             <li key={g.id}>
               <Link to={g.id} className="flex flex-col p-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2">
                 <span className="break-words font-medium">{g.name}</span>
-                <span className="break-words text-sm text-neutral-600">{g.fieldIds.map(name).join(', ') || 'No fields yet'}</span>
+                <span className="break-words text-sm text-muted-foreground">{g.fieldIds.map(name).join(', ') || 'No fields yet'}</span>
               </Link>
             </li>
           ))}
@@ -66,10 +57,12 @@ export function GroupsTab() {
   );
 }
 
-function NewGroupForm({ orgId, data, online, onDone }: { orgId: string; data: GroupList; online: boolean; onDone: () => void }) {
+/** Always open: type a name and the field choice appears; Enter creates it. */
+function NewGroupForm({ orgId, data, online }: { orgId: string; data: GroupList; online: boolean }) {
   const [name, setName] = useState('');
   const [fieldIds, setFieldIds] = useState<string[]>([]);
-  const [id] = useState(() => crypto.randomUUID());
+  // One id per group being made, so a retry after a lost answer makes no second group; a fresh one after success.
+  const [id, setId] = useState(() => crypto.randomUUID());
   const { busy, run } = useAdminAction();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,22 +74,28 @@ function NewGroupForm({ orgId, data, online, onDone }: { orgId: string; data: Gr
       },
       `Group ${name.trim()} created.`,
     );
-    if (ok) onDone();
+    if (ok) {
+      setName('');
+      setFieldIds([]);
+      setId(crypto.randomUUID());
+    }
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="New group" className="flex flex-col gap-3 rounded-md border border-border p-3">
-      <Field label="Name">
-        {(fid) => <input id={fid} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} required autoFocus />}
-      </Field>
-      <GroupFieldChoice data={data} value={fieldIds} onChange={setFieldIds} />
+    <form onSubmit={(e) => void submit(e)} aria-label="New group" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <div className="flex gap-2">
-        <Button type="submit" disabled={!online || busy || !name.trim()}>
-          Create group
-        </Button>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+        <input
+          aria-label="New group name"
+          placeholder="New group, e.g. Student"
+          className={fieldClass}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+        <Button type="submit" loading={busy} disabled={!online || !name.trim()}>
+          Create
         </Button>
       </div>
+      {name.trim() && <div className="rise-in"><GroupFieldChoice data={data} value={fieldIds} onChange={setFieldIds} /></div>}
     </form>
   );
 }
@@ -120,18 +119,20 @@ export function GroupFieldChoice({
   };
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-1 text-sm font-medium">Fields</legend>
+      <legend className="mb-2 text-sm font-medium">Fields</legend>
       {fields.length === 0 ? (
-        <p className="text-sm text-neutral-600">No fields yet. Create fields first, then add them here.</p>
+        <p className="text-sm text-muted-foreground">No fields yet. Create fields first, then add them here.</p>
       ) : (
-        fields.map((f) => (
-          <label key={f.id} className="flex min-h-9 flex-wrap items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4" checked={value.includes(f.id)} onChange={(e) => toggle(f.id, e.target.checked)} />
-            <span className="break-words">{f.name}</span>
-            <span className="text-xs text-neutral-600">{fieldTypeLabel(f.type)}</span>
-            {f.archived && <Badge>archived</Badge>}
-          </label>
-        ))
+        <div className="flex flex-wrap gap-2">
+          {fields.map((f) => (
+            <label key={f.id} className={chipClass} title={fieldTypeLabel(f.type)}>
+              <input type="checkbox" className="peer sr-only" checked={value.includes(f.id)} onChange={(e) => toggle(f.id, e.target.checked)} />
+              <Check aria-hidden className="hidden size-3.5 peer-checked:block" />
+              <span className="break-words">{f.name}</span>
+              {f.archived && <Badge>archived</Badge>}
+            </label>
+          ))}
+        </div>
       )}
     </fieldset>
   );

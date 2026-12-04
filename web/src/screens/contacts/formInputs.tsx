@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 const chip =
   'inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2';
-const select = 'h-10 w-full rounded-md border border-border bg-background px-3 text-base sm:text-sm focus-visible:outline-2';
+const select = 'h-10 w-full rounded-xl border border-border bg-card shadow-xs px-3 text-base sm:text-sm focus-visible:outline-2';
 
 /** Group chips (§4.3): each toggles its group's fields; Reset clears the remembered choice. */
 export function GroupChips({
@@ -29,7 +29,7 @@ export function GroupChips({
             key={g.id}
             type="button"
             aria-pressed={on}
-            className={cn(chip, on ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted')}
+            className={cn(chip, on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted')}
             onClick={() => onChange(on ? chosen.filter((id) => id !== g.id) : [...chosen, g.id])}
           >
             {g.name}
@@ -108,7 +108,7 @@ export function FieldInput({
                     type="button"
                     aria-pressed={on}
                     disabled={o.archived && !on}
-                    className={cn(chip, on ? 'border-primary bg-primary/10' : 'bg-background hover:bg-muted')}
+                    className={cn(chip, on ? 'border-primary bg-primary/10' : 'bg-card hover:bg-muted')}
                     onClick={() => {
                       const next = on ? ids.filter((x) => x !== o.id) : [...ids, o.id];
                       onChange(next.length > 0 ? next : null);

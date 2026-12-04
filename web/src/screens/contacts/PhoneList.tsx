@@ -21,7 +21,7 @@ function OwnerHint({ orgId, contactId, value }: { orgId: string; contactId: stri
   const { data: owner } = useLocalQuery(query);
   if (!owner) return null;
   return (
-    <p role="status" className="fade-in mt-1 flex flex-wrap items-center gap-x-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <p role="status" className="fade-in mt-1 flex flex-wrap items-center gap-x-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
       <span>
         Already saved as <span className="font-medium">{owner.fullName}</span>
         {owner.archived ? ' (archived)' : ''}.
@@ -68,7 +68,7 @@ function PhoneRow({
       <div className="flex gap-2">
         <select
           aria-label={`Country for phone ${n}`}
-          className="h-10 w-[5.5rem] shrink-0 rounded-md border border-border bg-background px-2 text-base focus-visible:outline-2 sm:text-sm"
+          className="h-10 w-[5.5rem] shrink-0 rounded-xl border border-border bg-card shadow-xs px-2 text-base focus-visible:outline-2 sm:text-sm"
           value={entry.country ?? ''}
           onChange={(e) => apply({ ...entry, country: e.target.value || null })}
         >

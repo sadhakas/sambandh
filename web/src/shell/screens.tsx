@@ -63,7 +63,7 @@ export function AppUpdateAction({ app, className }: { app: AppDownload; classNam
         Download and install
       </Button>
       {status && (
-        <p role="status" className="text-sm text-neutral-600">
+        <p role="status" className="text-sm text-muted-foreground">
           {status}
         </p>
       )}
@@ -84,7 +84,7 @@ export function UpdateRequiredScreen() {
   const plan = updateRequiredPlan(gate.required, appUpdate);
   return (
     <FullScreen title="Update required">
-      <p className="text-sm text-neutral-600">{plan.text}</p>
+      <p className="text-sm text-muted-foreground">{plan.text}</p>
       {plan.reload && (
         <Button className="mx-auto" onClick={() => void runtime.applyUpdate()}>
           {updateAvailable ? 'Update and reload' : 'Reload'}
@@ -99,7 +99,7 @@ export function UpdateRequiredScreen() {
 export function LeaseLockedScreen({ status }: { status: ReactNode }) {
   return (
     <FullScreen title="Locked">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         This device has not synced for 14 days, so its data for this account was removed. Connect to the internet to
         unlock; your data will be downloaded again.
       </p>
@@ -111,7 +111,7 @@ export function LeaseLockedScreen({ status }: { status: ReactNode }) {
 export function OtherTabScreen({ email }: { email: string }) {
   return (
     <FullScreen title="Open in another tab">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         {email} is open in another tab or window. Close it there and this tab continues by itself.
       </p>
     </FullScreen>
@@ -121,7 +121,7 @@ export function OtherTabScreen({ email }: { email: string }) {
 export function LoadingScreen() {
   return (
     <FullScreen title="Sambandh">
-      <p role="status" className="text-sm text-neutral-600">
+      <p role="status" className="text-sm text-muted-foreground">
         Opening your data…
       </p>
     </FullScreen>
@@ -131,7 +131,7 @@ export function LoadingScreen() {
 export function FailedScreen() {
   return (
     <FullScreen title="Could not open your data">
-      <p className="text-sm text-neutral-600">The data on this device could not be opened.</p>
+      <p className="text-sm text-muted-foreground">The data on this device could not be opened.</p>
       <Button className="mx-auto" onClick={() => location.reload()}>
         Reload
       </Button>
@@ -155,7 +155,7 @@ export function AppUpdateBanner({ app }: { app: AppDownload }) {
   const runtime = useRuntime();
   const status = appUpdateStatusText(app.status);
   return (
-    <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+    <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-sm text-sky-900 dark:text-sky-200">
       <span>{status ?? `A new version of the app (${app.version}) is available`}</span>
       <Button
         size="sm"
@@ -172,7 +172,7 @@ export function AppUpdateBanner({ app }: { app: AppDownload }) {
 export function UpdateBanner() {
   const runtime = useRuntime();
   return (
-    <div role="status" className="flex items-center justify-center gap-3 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+    <div role="status" className="flex items-center justify-center gap-3 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-sm text-sky-900 dark:text-sky-200">
       <span>Update available</span>
       <Button size="sm" variant="outline" onClick={() => void runtime.applyUpdate()}>
         Reload

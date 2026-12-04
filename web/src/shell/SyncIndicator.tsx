@@ -20,11 +20,11 @@ export function syncStatus(state: SessionState, pending: number): { shown: Shown
 
 const ICONS = { offline: CloudOff, syncing: RefreshCw, error: TriangleAlert, never: RefreshCw, synced: Check };
 const TONES = {
-  offline: 'bg-amber-100 text-amber-900',
-  syncing: 'bg-sky-100 text-sky-900',
-  error: 'bg-red-100 text-red-900',
-  never: 'bg-neutral-100 text-neutral-700',
-  synced: 'bg-emerald-50 text-emerald-900',
+  offline: 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200',
+  syncing: 'bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200',
+  error: 'bg-red-100 dark:bg-red-900/40 text-red-900 dark:text-red-200',
+  never: 'bg-muted text-foreground/80',
+  synced: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
 };
 
 export const countPending = (db: LocalDb) =>

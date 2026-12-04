@@ -46,7 +46,7 @@ export function AuthCallbackScreen() {
       }
     >
       {!state.error && (
-        <p role="status" className="text-center text-sm text-neutral-600">
+        <p role="status" className="text-center text-sm text-muted-foreground">
           Checking the link…
         </p>
       )}

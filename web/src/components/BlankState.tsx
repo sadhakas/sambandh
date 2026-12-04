@@ -8,8 +8,8 @@ export function BlankState({ blank, action, className }: { blank: Blank; action?
   if (blank.kind === 'loading') return <LoadingState className={className}>{blank.title}</LoadingState>;
   return (
     <div data-testid="blank-state" className={cn('flex flex-col items-start gap-1 p-4 text-sm', className)}>
-      <p className="font-medium text-neutral-800">{blank.title}</p>
-      <p className="text-neutral-600">{blank.hint}</p>
+      <p className="font-medium text-foreground">{blank.title}</p>
+      <p className="text-muted-foreground">{blank.hint}</p>
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -17,7 +17,7 @@ export function BlankState({ blank, action, className }: { blank: Blank; action?
 
 export function LoadingState({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <p role="status" className={cn('flex items-center gap-2 p-4 text-sm text-neutral-600', className)}>
+    <p role="status" className={cn('flex items-center gap-2 p-4 text-sm text-muted-foreground', className)}>
       <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
       {children}
     </p>

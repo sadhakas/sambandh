@@ -39,10 +39,10 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
     >
       <h2 className="flex items-baseline justify-between gap-2 px-3 py-2 text-sm font-semibold">
         <span className="truncate">{column.name}</span>
-        <span className="font-normal text-neutral-600">{column.count}</span>
+        <span className="font-normal text-muted-foreground">{column.count}</span>
       </h2>
       {column.count === 0 ? (
-        <p className="px-3 pb-3 text-sm text-neutral-600">No contacts</p>
+        <p className="px-3 pb-3 text-sm text-muted-foreground">No contacts</p>
       ) : (
         <ul aria-label={`${column.name} contacts`} className="flex flex-col gap-2 px-2 pb-2">
           {column.contacts.map((c) => (
@@ -53,7 +53,7 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
                 e.dataTransfer.setData(DRAG_TYPE, c.id);
                 e.dataTransfer.effectAllowed = 'move';
               }}
-              className={cn('rounded-md border border-border bg-background p-2', c.canEdit && 'cursor-grab')}
+              className={cn('rounded-lg border border-border bg-card p-2', c.canEdit && 'cursor-grab')}
             >
               <Link
                 to={`/contacts/${c.id}`}
@@ -61,7 +61,7 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
               >
                 {c.fullName}
               </Link>
-              {c.queued && <span className="block text-xs text-neutral-600">not synced yet</span>}
+              {c.queued && <span className="block text-xs text-muted-foreground">not synced yet</span>}
               {c.canEdit && (
                 <div className="mt-1">
                   <LevelSelect contact={c} levels={data.levels} />

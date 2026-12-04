@@ -22,11 +22,11 @@ export function MembersTab() {
     <div className="flex flex-col gap-3">
       {!online && <OfflineNote>You are offline. Removing members and leaving need a connection.</OfflineNote>}
       {orgAdmin && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           Roles are given with the invite. Pool roles are set on each pool. A removed member&apos;s notes and calls stay, labelled former member.
         </p>
       )}
-      <ul aria-label="Members" className="divide-y divide-border rounded-md border border-border">
+      <ul aria-label="Members" className="divide-y divide-border rounded-xl border border-border bg-card">
         {data.members.map((m) => (
           <MemberRow key={m.userId} member={m} list={data} orgId={org.id} orgName={org.name} online={online} />
         ))}
@@ -65,15 +65,15 @@ function MemberRow({
     <li className="flex flex-col gap-1 p-3" aria-label={member.email}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 break-all font-medium">{member.email || 'Unknown member'}</span>
-        {member.you && <span className="text-sm text-neutral-600">(you)</span>}
+        {member.you && <span className="text-sm text-muted-foreground">(you)</span>}
         <Badge>{member.role}</Badge>
       </div>
       {member.pools.length > 0 && (
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-muted-foreground">
           {member.pools.map((p) => `${p.name}${p.archived ? ' (archived)' : ''}: ${p.role}`).join(', ')}
         </p>
       )}
-      {lastOwner && <p className="text-xs text-neutral-600">You are the only owner, so you cannot leave.</p>}
+      {lastOwner && <p className="text-xs text-muted-foreground">You are the only owner, so you cannot leave.</p>}
       {confirming ? (
         <ConfirmBar
           question={member.you ? `Leave ${orgName}?` : `Remove ${member.email} from ${orgName}?`}

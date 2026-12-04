@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { config } from '@/lib/env';
 import { AppUpdateAction, useApp, useRuntime } from '@/shell';
+import { ThemeSegments } from '@/theme';
 import { AccountSection } from './AccountSection';
 import { AppLockSection } from './AppLockSection';
 import { DataSection } from './DataSection';
@@ -18,6 +19,13 @@ export function SettingsScreen() {
         Settings
       </h1>
       <AccountSection />
+      <section aria-labelledby="appearance-title" className="flex flex-col gap-2">
+        <h2 id="appearance-title" className="text-base font-semibold">
+          Appearance
+        </h2>
+        <ThemeSegments />
+        <p className="text-sm text-muted-foreground">Also in the header, one tap away. Kept on this device.</p>
+      </section>
       <OrgSection />
       <InstallSection />
       <NotificationsSection />
@@ -27,8 +35,8 @@ export function SettingsScreen() {
         <h2 id="about-title" className="text-base font-semibold">
           About
         </h2>
-        <p className="text-sm text-neutral-700">Version {config.appVersion()}</p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-foreground/80">Version {config.appVersion()}</p>
+        <p className="text-sm text-muted-foreground">
           {updateAvailable
             ? 'A new version is ready. Reloading keeps your data and unsent changes on this device.'
             : 'Updates are checked each time the app comes to the foreground.'}
@@ -40,7 +48,7 @@ export function SettingsScreen() {
         )}
         {appUpdate && (
           <>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted-foreground">
               Version {appUpdate.version} of the app is available. Installing it keeps your data and unsent changes on
               this device.
             </p>

@@ -31,7 +31,7 @@ function Summary({ invite }: { invite: InviteDetails }) {
         <strong>{by}</strong> invited you to{' '}
         {invite.createsOrg ? 'be the first owner of' : 'join'} <strong>{invite.orgName}</strong>.
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-neutral-700">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-foreground/80">
         <dt>Organisation</dt>
         <dd data-testid="invite-org">{invite.orgName}</dd>
         <dt>Role</dt>
@@ -68,7 +68,7 @@ function OpenInvite({ controller, view, busy }: { controller: InviteController; 
   return (
     <>
       <Summary invite={view.invite} />
-      <p className="text-center text-sm text-neutral-600">
+      <p className="text-center text-sm text-muted-foreground">
         Signed in as <span data-testid="invite-account">{view.account.email}</span>
       </p>
       <div className="flex gap-2">
@@ -154,13 +154,13 @@ function InviteBody({ token }: { token: string | null }) {
   return (
     <AuthFrame title={titleOf(view)} state={{ notice: null, error }} footer={home}>
       {view.kind === 'loading' && (
-        <p role="status" className="text-center text-sm text-neutral-600">
+        <p role="status" className="text-center text-sm text-muted-foreground">
           Checking the invite…
         </p>
       )}
       {view.kind === 'open' &&
         (joining ? (
-          <p role="status" className="text-center text-sm text-neutral-600">
+          <p role="status" className="text-center text-sm text-muted-foreground">
             Joining {view.invite.orgName}…
           </p>
         ) : (
@@ -184,7 +184,7 @@ function InviteBody({ token }: { token: string | null }) {
       )}
       {view.kind === 'failed' && (
         <>
-          <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-900">
+          <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-900 dark:text-red-200">
             {view.code === 'offline'
               ? 'Cannot reach the server. Opening an invite needs a connection.'
               : 'The invite could not be loaded.'}

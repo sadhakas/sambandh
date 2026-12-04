@@ -66,7 +66,7 @@ export function ArchiveActions({ contactId, name, choices, onPurged }: { contact
         <Button
           size="sm"
           variant="outline"
-          className="border-red-300 text-red-800 hover:bg-red-50"
+          className="border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 hover:bg-red-50"
           disabled={busy || !online}
           title={online ? undefined : 'Purging needs a connection'}
           onClick={() => setConfirming('purge')}

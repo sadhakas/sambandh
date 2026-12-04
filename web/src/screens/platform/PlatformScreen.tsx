@@ -49,7 +49,7 @@ export function PlatformScreen() {
         <h1 id="platform-title" className="text-lg font-semibold">
           Platform
         </h1>
-        <p className="text-sm text-neutral-600">Create organisations, invite their creators and make org admins owners.</p>
+        <p className="text-sm text-muted-foreground">Create organisations, invite their creators and make org admins owners.</p>
       </div>
       {!state.globalAdmin ? (
         <BlankState className="px-0" blank={{ kind: 'empty', title: 'Only the global admin can open this', hint: 'Organisation settings are under Organisation.' }} />
@@ -124,7 +124,7 @@ function CreateOrgForm({ online, onCreated }: { online: boolean; onCreated: (nam
   };
 
   return (
-    <section aria-labelledby="create-org-title" className="flex flex-col gap-3 rounded-md border border-border p-3">
+    <section aria-labelledby="create-org-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
       <h2 id="create-org-title" className="text-base font-semibold">
         Create organisation
       </h2>

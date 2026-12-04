@@ -56,7 +56,7 @@ function NameForm() {
           Save
         </Button>
       </div>
-      <p className="text-xs text-neutral-600">
+      <p className="text-xs text-muted-foreground">
         {online ? 'Teammates see this on your notes, calls and reminders.' : 'Changing your name needs a connection.'}
       </p>
     </form>
@@ -91,7 +91,7 @@ function PasswordForm() {
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-1" aria-label="Password">
       <label htmlFor={id} className="text-sm font-medium">
-        Password <span className="font-normal text-neutral-600">(optional)</span>
+        Password <span className="font-normal text-muted-foreground">(optional)</span>
       </label>
       <div className="flex gap-2">
         <Input
@@ -113,11 +113,11 @@ function PasswordForm() {
         </Button>
       </div>
       {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs text-red-700">
+        <p id={`${id}-error`} role="alert" className="text-xs text-red-700 dark:text-red-300">
           {error}
         </p>
       ) : (
-        <p id={`${id}-hint`} className="text-xs text-neutral-600">
+        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           Sign in faster with a password. An emailed code always works too.
         </p>
       )}
@@ -134,7 +134,7 @@ export function AccountSection() {
       <h2 id="account-title" className="text-base font-semibold">
         Account
       </h2>
-      <p className="text-sm text-neutral-700">
+      <p className="text-sm text-foreground/80">
         Signed in as <span className="font-medium break-all">{session.account.email}</span>
         {org?.role && (
           <>
@@ -145,10 +145,10 @@ export function AccountSection() {
       </p>
       <NameForm />
       <PasswordForm />
-      <p data-testid="time-zone" className="text-sm text-neutral-700">
+      <p data-testid="time-zone" className="text-sm text-foreground/80">
         Time zone: {deviceTimeZone()}. New reminders are due at their time in this zone, as set on this device.
       </p>
-      <p className="text-sm text-neutral-600">Switch, add or sign out of accounts from the account menu at the top.</p>
+      <p className="text-sm text-muted-foreground">Switch, add or sign out of accounts from the account menu at the top.</p>
     </section>
   );
 }

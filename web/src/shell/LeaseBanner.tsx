@@ -21,7 +21,7 @@ export function LeaseBanner() {
   const warning = leaseWarning(state, now);
   if (!warning) return null;
   return (
-    <p role="status" data-testid="lease-warning" className="bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <p role="status" data-testid="lease-warning" className="bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
       {leaseWarningText(warning.days, warning.expiresAt)}
     </p>
   );

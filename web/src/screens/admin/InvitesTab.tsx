@@ -84,7 +84,7 @@ export function InvitesTab() {
             blank={{ kind: 'empty', title: filter ? 'No invites with this status' : 'No invites yet', hint: 'Invites you send show here with their status.' }}
           />
         ) : (
-          <ul aria-label="Invite list" className="divide-y divide-border rounded-md border border-border">
+          <ul aria-label="Invite list" className="divide-y divide-border rounded-xl border border-border bg-card">
             {shown.map((i) => (
               <InviteRow key={i.id} invite={i} form={form} online={online} onChanged={refresh} />
             ))}
@@ -96,11 +96,11 @@ export function InvitesTab() {
 }
 
 const STATUS_STYLE: Record<InviteStatus, string> = {
-  pending: 'border-sky-300 bg-sky-50 text-sky-900',
-  accepted: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  declined: 'border-neutral-300 text-neutral-700',
-  expired: 'border-amber-300 bg-amber-50 text-amber-900',
-  revoked: 'border-neutral-300 text-neutral-700',
+  pending: 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200',
+  accepted: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
+  declined: 'border-border text-foreground/80',
+  expired: 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
+  revoked: 'border-border text-foreground/80',
 };
 
 function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; form: InviteForm; online: boolean; onChanged: () => void }) {
@@ -133,9 +133,9 @@ function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; f
         <Badge className={STATUS_STYLE[invite.status]}>{invite.status}</Badge>
       </div>
       {invite.poolRoles.length > 0 && (
-        <p className="text-sm text-neutral-600">Pools: {invite.poolRoles.map((g) => `${form.poolName(g.poolId)} (${g.role})`).join(', ')}</p>
+        <p className="text-sm text-muted-foreground">Pools: {invite.poolRoles.map((g) => `${form.poolName(g.poolId)} (${g.role})`).join(', ')}</p>
       )}
-      <p className="text-xs text-neutral-600">
+      <p className="text-xs text-muted-foreground">
         {invite.invitedBy ? `Invited by ${form.name(invite.invitedBy)}` : 'Invited'}
         {invite.createdAt && ` on ${shortDate(invite.createdAt)}`}
         {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
