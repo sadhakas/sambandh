@@ -177,8 +177,9 @@ export function hasValue(v: FieldValue | null | undefined): boolean {
 
 /**
  * The custom fields the form shows (§4.3). A search covers every live field. Otherwise the
- * fields of the chosen group chips (union, in field order) plus any field that holds a value,
- * so nothing entered or stored is hidden by the chips. An org without groups shows every field.
+ * fields of the chosen group chips (union, in field order), fields in no group, and any field
+ * that holds a value, so nothing entered or stored is hidden by the chips. An org without groups
+ * shows every field.
  */
 export function visibleFields(
   schema: FormSchema,
@@ -188,7 +189,8 @@ export function visibleFields(
   if (text) return schema.fields.filter((f) => f.name.toLocaleLowerCase().includes(text));
   if (schema.groups.length === 0) return schema.fields;
   const chosen = new Set(schema.groups.filter((g) => opts.groups.includes(g.id)).flatMap((g) => g.fieldIds));
-  return schema.fields.filter((f) => chosen.has(f.id) || hasValue(opts.values[f.id]));
+  const grouped = new Set(schema.groups.flatMap((g) => g.fieldIds));
+  return schema.fields.filter((f) => !grouped.has(f.id) || chosen.has(f.id) || hasValue(opts.values[f.id]));
 }
 
 const filled = (items: readonly ChannelDraft[]) =>
