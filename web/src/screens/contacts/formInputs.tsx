@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { Plus, RotateCcw, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Check, Plus, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { addTags, newChannel, type ChannelDraft, type FormField, type FormGroup } from '@/contacts';
@@ -10,18 +10,23 @@ const chip =
   'inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2';
 const select = 'h-10 w-full rounded-xl border border-border bg-card shadow-xs px-3 text-base sm:text-sm focus-visible:outline-2';
 
-/** Group chips (§4.3): each toggles its group's fields; Reset clears the remembered choice. */
+/**
+ * Group chips (§4.3): each toggles its group's fields; Clear forgets the remembered choice.
+ * `children` sits at the end of the row (the field search).
+ */
 export function GroupChips({
   groups,
   chosen,
   onChange,
+  children,
 }: {
   groups: FormGroup[];
   chosen: readonly string[];
   onChange: (ids: string[]) => void;
+  children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Field groups">
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Field groups">
       {groups.map((g) => {
         const on = chosen.includes(g.id);
         return (
@@ -29,33 +34,47 @@ export function GroupChips({
             key={g.id}
             type="button"
             aria-pressed={on}
-            className={cn(chip, on ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted')}
+            className={cn(groupChip, on ? 'border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20' : 'border-dashed bg-card text-foreground/80 hover:border-solid hover:bg-muted')}
             onClick={() => onChange(on ? chosen.filter((id) => id !== g.id) : [...chosen, g.id])}
           >
+            {on ? <Check aria-hidden className="size-3.5" /> : <Plus aria-hidden className="size-3.5" />}
             {g.name}
           </button>
         );
       })}
-      <Button type="button" variant="outline" size="sm" disabled={chosen.length === 0} onClick={() => onChange([])}>
-        <RotateCcw aria-hidden className="mr-1 size-3.5" />
-        Reset
-      </Button>
+      {chosen.length > 0 && (
+        <button
+          type="button"
+          className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+          onClick={() => onChange([])}
+        >
+          <RotateCcw aria-hidden className="size-3.5" />
+          Reset
+        </button>
+      )}
+      {children}
     </div>
   );
 }
+
+const groupChip =
+  'inline-flex h-8 items-center gap-1 rounded-full border border-border pr-3 pl-2.5 text-sm font-medium transition-[background-color,color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] motion-reduce:transition-none';
 
 export function FieldInput({
   field,
   value,
   onChange,
+  bare = false,
 }: {
   field: FormField;
   value: FieldValue | null | undefined;
   onChange: (value: FieldValue | null) => void;
+  /** No label of its own: the row around it names the field. */
+  bare?: boolean;
 }) {
   const id = useId();
   const label = (
-    <label htmlFor={id} className="mb-1 block text-sm font-medium">
+    <label htmlFor={id} className={bare ? 'sr-only' : 'mb-1 block text-sm font-medium'}>
       {field.name}
     </label>
   );
@@ -168,10 +187,10 @@ export function ChannelList({
     onChange(items.map((c) => (c.key === key ? { ...c, ...patch } : c)));
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-medium">{kind === 'phone' ? 'Phones' : 'Emails'}</legend>
+      <legend className="sr-only">{kind === 'phone' ? 'Phones' : 'Emails'}</legend>
       <ul className="flex flex-col gap-2">
         {items.map((c, i) => (
-          <li key={c.key} className="flex gap-2">
+          <li key={c.key} className="flex flex-wrap gap-2 sm:flex-nowrap">
             <Input
               ref={(el) => {
                 if (el) refs.current.set(c.key, el);
@@ -181,14 +200,15 @@ export function ChannelList({
               inputMode={kind === 'phone' ? 'tel' : 'email'}
               autoComplete="off"
               aria-label={`${noun} ${i + 1}`}
-              className="min-w-0 flex-[2]"
+              placeholder={noun}
+              className="min-w-0 flex-1 sm:flex-[2]"
               value={c.value}
               onChange={(e) => update(c.key, { value: e.target.value })}
             />
             <Input
               aria-label={`Label for ${noun.toLowerCase()} ${i + 1}`}
-              placeholder={kind === 'phone' ? 'mobile' : 'work'}
-              className="min-w-0 flex-1"
+              placeholder={kind === 'phone' ? 'Label, like mobile' : 'Label, like work'}
+              className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1"
               value={c.label}
               onChange={(e) => update(c.key, { label: e.target.value })}
             />
@@ -206,9 +226,9 @@ export function ChannelList({
       </ul>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="mt-2"
+        className={items.length ? 'mt-1 -ml-2 text-muted-foreground' : '-ml-2 text-muted-foreground'}
         onClick={() => {
           const c = newChannel();
           onChange([...items, c]);
@@ -250,7 +270,7 @@ export function TagInput({
   };
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+      <label htmlFor={id} className="sr-only">
         Tags
       </label>
       {tags.length > 0 && (
@@ -272,7 +292,7 @@ export function TagInput({
       )}
       <Input
         id={id}
-        placeholder="Type a tag, then Enter"
+        placeholder="Tags: type one, then Enter"
         value={text}
         onKeyDown={onKeyDown}
         onBlur={commit}

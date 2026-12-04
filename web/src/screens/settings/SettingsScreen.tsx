@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { config } from '@/lib/env';
-import { AppUpdateAction, useApp, useRuntime } from '@/shell';
+import { AppUpdateAction, useApp, useRuntime, PageHeader } from '@/shell';
 import { ThemeSegments } from '@/theme';
 import { AccountSection } from './AccountSection';
 import { AppLockSection } from './AppLockSection';
@@ -15,9 +15,7 @@ export function SettingsScreen() {
   const { updateAvailable, appUpdate } = useApp();
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-6 p-4 pb-6" aria-labelledby="settings-title">
-      <h1 id="settings-title" className="text-lg font-semibold">
-        Settings
-      </h1>
+      <PageHeader titleId="settings-title" title="Settings" />
       <AccountSection />
       <section aria-labelledby="appearance-title" className="flex flex-col gap-2">
         <h2 id="appearance-title" className="text-base font-semibold">

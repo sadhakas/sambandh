@@ -46,7 +46,8 @@ export function SyncIndicator() {
       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${TONES[shown]}`}
     >
       <Icon aria-hidden className={`size-3.5 ${shown === 'syncing' ? 'animate-spin' : ''}`} />
-      <span>{text}</span>
+      {/* All well needs no words on a phone: the tick says it. */}
+      <span className={shown === 'synced' || shown === 'syncing' ? 'hidden sm:inline' : undefined}>{text}</span>
       <span className="sr-only">{detail}</span>
     </div>
   );

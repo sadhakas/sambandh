@@ -1,4 +1,4 @@
-export { activeFilterCount, EMPTY_FILTER, filterFromParams, filterToParams, NO_LEVEL, type ContactFilter } from './filter';
+export { activeFilterCount, EMPTY_FILTER, filterFromParams, filterToParams, NO_LEVEL, toggled, type ContactFilter } from './filter';
 export {
   loadContactDetail,
   type ContactDetail,
@@ -13,6 +13,7 @@ export {
   loadFilterChoices,
   type ContactListRow,
   type FieldChoice,
+  type ListExtras,
   type FilterChoices,
   type ListScope,
 } from './list';
@@ -21,6 +22,7 @@ export {
   draftToEdit,
   draftToNewContact,
   emptyDraft,
+  fieldSections,
   hasValue,
   isEmptyEdit,
   loadContactDraft,
@@ -30,6 +32,7 @@ export {
   type ChannelDraft,
   type ContactDraft,
   type EditableContact,
+  type FieldSections,
   type FormField,
   type FormGroup,
   type FormOption,

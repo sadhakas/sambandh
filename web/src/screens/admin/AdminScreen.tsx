@@ -3,7 +3,7 @@ import { Boxes, Layers, ListChecks, MailPlus, Shapes, UserPlus, Users } from 'lu
 import { buttonVariants } from '@/components/ui/button';
 import type { OrgEntry } from '@/runtime';
 import { cn } from '@/lib/utils';
-import { NoOrgState, useScope } from '@/shell';
+import { NoOrgState, useScope, PageHeader } from '@/shell';
 
 export interface AdminTabs {
   invites: boolean;
@@ -31,9 +31,7 @@ export function AdminScreen() {
       <div className="flex flex-col gap-3 p-4 pb-2">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h1 id="admin-title" className="text-xl font-semibold tracking-tight">
-              Organisation
-            </h1>
+            <PageHeader titleId="admin-title" title="Organisation" />
             {org && (
               <p className="truncate text-sm text-muted-foreground">
                 {org.name}

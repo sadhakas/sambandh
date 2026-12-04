@@ -7,7 +7,7 @@ import { loadLevelContacts } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import { cn } from '@/lib/utils';
 import { contactsBlank, noPoolsBlank, scopeAccess } from '@/runtime';
-import { NoOrgState, useDownload, useLocalQuery, useScope } from '@/shell';
+import { NoOrgState, useDownload, useLocalQuery, useScope, PageHeader } from '@/shell';
 import { LevelBoard } from './LevelBoard';
 import { LevelList } from './LevelList';
 
@@ -60,9 +60,7 @@ export function LevelsScreen() {
   if (!org)
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="levels-title">
-        <h1 id="levels-title" className="px-4 pt-4 text-lg font-semibold">
-          Levels
-        </h1>
+        <PageHeader titleId="levels-title" title="Levels" />
         <NoOrgState />
       </section>
     );
@@ -71,9 +69,7 @@ export function LevelsScreen() {
     <section className={cn('mx-auto', view === 'board' ? 'max-w-7xl' : 'max-w-3xl')} aria-labelledby="levels-title">
       <div className="flex flex-col gap-3 p-4 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 id="levels-title" className="text-lg font-semibold">
-            Levels
-          </h1>
+          <PageHeader titleId="levels-title" title="Levels" />
           <nav aria-label="Level views" className="flex gap-1">
             {VIEWS.map((v) => (
               <Link

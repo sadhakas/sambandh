@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { LocalDb } from '@/db/local';
 import { loadReminders, type ReminderView, type ReminderWho } from '@/reminders';
 import { noPoolsBlank, scopeAccess } from '@/runtime';
-import { NoOrgState, useLocalQuery, useScope, useSession } from '@/shell';
+import { NoOrgState, useLocalQuery, useScope, useSession, PageHeader } from '@/shell';
 import { ReminderRow } from './ReminderRow';
 import { useNow } from './useNow';
 
@@ -49,9 +49,7 @@ export function RemindersScreen() {
   if (!org)
     return (
       <section className="mx-auto max-w-3xl" aria-labelledby="reminders-title">
-        <h1 id="reminders-title" className="px-4 pt-4 text-lg font-semibold">
-          Reminders
-        </h1>
+        <PageHeader titleId="reminders-title" title="Reminders" />
         <NoOrgState />
       </section>
     );
@@ -59,9 +57,7 @@ export function RemindersScreen() {
   return (
     <section className="mx-auto max-w-3xl" aria-labelledby="reminders-title">
       <div className="flex flex-col gap-3 p-4 pb-2">
-        <h1 id="reminders-title" className="text-lg font-semibold">
-          Reminders
-        </h1>
+        <PageHeader titleId="reminders-title" title="Reminders" />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <nav aria-label="Reminder views" className="flex gap-1">
             {VIEWS.map((v) => {

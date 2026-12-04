@@ -1,6 +1,4 @@
 import { useCallback, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +19,7 @@ import {
   type ImportTarget,
 } from '@/bulk';
 import type { LocalDb } from '@/db/local';
-import { NoOrgState, useLocalQuery, useScope } from '@/shell';
+import { NoOrgState, useLocalQuery, useScope, PageHeader } from '@/shell';
 import { Field, OfflineNote, selectClass } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
 import { AddExistingChoice, fileRows, ImportSummary, plural, PoolPicker, PreviewPanel, UploadNotice } from './ImportParts';
@@ -65,13 +63,7 @@ export function ImportScreen() {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4" aria-labelledby="import-title">
-      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        Contacts
-      </Link>
-      <h1 id="import-title" className="text-lg font-semibold">
-        Import contacts from CSV
-      </h1>
+      <PageHeader titleId="import-title" title="Import contacts from CSV" back="/contacts/new" />
       {children}
     </section>
   );

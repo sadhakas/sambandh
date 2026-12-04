@@ -216,17 +216,24 @@ input {
 }
 
 /* The org and pool chooser: a sheet from the bottom on a phone, a menu under its button above. */
-.scope-panel {
+.account-panel {
   animation: sheet-up 280ms var(--ease-spring);
 }
 @media (min-width: 48rem) {
-  .scope-panel {
-    transform-origin: top left;
+  .account-panel {
+    transform-origin: top right;
     animation: menu-in 160ms var(--ease-out-soft);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scope-panel {
+  .account-panel {
     animation: none;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

@@ -13,6 +13,7 @@ import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './
 import type { Notices } from './notices';
 import { readFormGroups, writeFormGroups } from './formGroups';
 import { readGlobalAdmin, writeGlobalAdmin } from './globalAdmin';
+import { readListView, writeListView, type ListView } from './listView';
 import { readPendingCall, writePendingCall, type PendingCall } from './pendingCall';
 import { readSelection, writeSelection, type Selection } from './selection';
 import { accountLockName, type Release, type TabLock } from './tabLock';
@@ -284,6 +285,15 @@ export class AccountSession {
 
   setFormGroups(orgId: string, groupIds: readonly string[]): void {
     writeFormGroups(this.opts.store, this.accountId, orgId, groupIds);
+  }
+
+  /** What the contact rows show in an org (§3.6), on this device. */
+  listView(orgId: string): ListView {
+    return readListView(this.opts.store, this.accountId, orgId);
+  }
+
+  setListView(orgId: string, view: ListView): void {
+    writeListView(this.opts.store, this.accountId, orgId, view);
   }
 
   /**

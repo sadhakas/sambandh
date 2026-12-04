@@ -193,6 +193,33 @@ export function visibleFields(
   return schema.fields.filter((f) => !grouped.has(f.id) || chosen.has(f.id) || hasValue(opts.values[f.id]));
 }
 
+export interface FieldSections {
+  /** Fields in no group, shown with the standard fields. */
+  general: FormField[];
+  /** Then each group with fields to show, in group order; a field in several groups shows once. */
+  groups: { group: FormGroup; fields: FormField[] }[];
+}
+
+/** `visibleFields`, laid out as general fields first and then group by group. */
+export function fieldSections(
+  schema: FormSchema,
+  opts: { groups: readonly string[]; search: string; values: ContactDraft['fields'] },
+): FieldSections {
+  const shown = visibleFields(schema, opts);
+  const placed = new Set<string>();
+  const grouped = new Set(schema.groups.flatMap((g) => g.fieldIds));
+  const general = shown.filter((f) => !grouped.has(f.id));
+  const order = [...schema.groups].sort((a, b) => Number(opts.groups.includes(b.id)) - Number(opts.groups.includes(a.id)));
+  const groups = order
+    .map((group) => {
+      const fields = shown.filter((f) => group.fieldIds.includes(f.id) && !placed.has(f.id));
+      for (const f of fields) placed.add(f.id);
+      return { group, fields };
+    })
+    .filter((s) => s.fields.length > 0);
+  return { general, groups };
+}
+
 const filled = (items: readonly ChannelDraft[]) =>
   items.map((c) => ({ ...c, value: c.value.trim(), label: c.label.trim() })).filter((c) => c.value !== '');
 

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Bell, Building2, Globe, Layers, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -6,7 +6,7 @@ import { useSession } from './context';
 import { AccountSwitcher } from './AccountSwitcher';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LeaseBanner } from './LeaseBanner';
-import { OrgPoolSwitcher } from './OrgPoolSwitcher';
+import { HeaderSlot } from './PageHeader';
 import { useRouteFocus } from './pageFocus';
 import { SyncIndicator } from './SyncIndicator';
 import { ThemeToggle } from '@/theme';
@@ -28,6 +28,7 @@ export function Layout() {
   const nav = state.globalAdmin ? [...NAV, PLATFORM] : NAV;
   const main = useRef<HTMLElement>(null);
   const announcement = useRouteFocus(main, pathname);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     <div className="flex min-h-dvh flex-col md:flex-row">
       <a
@@ -73,19 +74,23 @@ export function Layout() {
         </ul>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col pb-16 md:pb-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/80 px-3 py-2 backdrop-blur-xl pt-[max(0.5rem,env(safe-area-inset-top))]">
-          <OrgPoolSwitcher />
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-background/80 px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-xl sm:px-4">
+          <div ref={setSlot} className="flex min-w-0 flex-1 items-center gap-1.5" />
+          <div className="flex shrink-0 items-center gap-1">
             <SyncIndicator />
-            <ThemeToggle />
+            <span className="hidden sm:contents">
+              <ThemeToggle />
+            </span>
             <AccountSwitcher key={session.accountId} />
           </div>
         </header>
         <LeaseBanner />
         <main id="main" ref={main} tabIndex={-1} className="rise-in flex-1 outline-none" key={pathname.split('/')[1]}>
-          <ErrorBoundary resetKey={pathname}>
-            <Outlet />
-          </ErrorBoundary>
+          <HeaderSlot value={slot}>
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </HeaderSlot>
         </main>
       </div>
     </div>

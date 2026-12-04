@@ -65,7 +65,7 @@ test('an invited person joins with their name and an emailed code', async ({ pag
   await page.getByLabel('6-digit code').fill(code);
 
   await expect(page).toHaveURL(/\/contacts$/, SYNC);
-  await expect(page.getByRole('button', { name: new RegExp(`^Organisation and pool: .*${w.name}$`) })).toBeVisible(SYNC);
+  await expect(page.getByRole('button', { name: new RegExp(`^Account: .*Pool: .*${w.name}$`) })).toBeVisible(SYNC);
   const { data } = await w.owner.from('org_members').select('full_name').eq('org_id', w.orgId).eq('email', email).single();
   expect(data).toEqual({ full_name: 'Meera Iyer' });
 });
@@ -137,8 +137,9 @@ test('an org admin invites by email and moves a contact to another pool', async 
   await page.goto('/contacts');
   await expect(page.getByRole('link', { name: /^Asha Rao/ })).toBeVisible(SYNC);
   await choosePool(page, 'Students, admin (org)');
-  await page.getByRole('button', { name: 'Select' }).click();
-  await page.getByRole('checkbox', { name: /Asha Rao/ }).click();
+  // Press and hold a row to start selecting with it.
+  await page.getByRole('link', { name: /^Asha Rao/ }).click({ delay: 700 });
+  await expect(page.getByRole('checkbox', { name: /Asha Rao/ })).toBeChecked();
   await page.getByRole('button', { name: 'Move to pool' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Parents' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Contact moved to Parents' })).toBeVisible(SYNC);

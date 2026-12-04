@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { loadArchive, loadArchivedPool, type ArchivedContact, type ArchivedPoolSummary } from '@/contacts';
 import type { LocalDb } from '@/db/local';
-import { NoOrgState, useLocalQuery, useScope, useSession } from '@/shell';
+import { NoOrgState, useLocalQuery, useScope, useSession, PageHeader } from '@/shell';
 import { Badge, fieldClass, OfflineNote, shortDate } from '../admin/parts';
 import { useOnline } from '../admin/useAdminAction';
 import { ArchiveActions } from './ArchiveActions';
@@ -62,13 +62,7 @@ export function ArchiveScreen() {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4" aria-labelledby="archive-title">
       <div className="flex flex-col gap-1">
-        <Link to="/contacts" className={backLink}>
-          <ArrowLeft aria-hidden className="size-4" />
-          Contacts
-        </Link>
-        <h1 id="archive-title" className="text-lg font-semibold">
-          Archive
-        </h1>
+        <PageHeader titleId="archive-title" title="Archive" back="/contacts" />
         {org && <p className="text-sm text-muted-foreground">{org.name}</p>}
       </div>
       {!org ? (

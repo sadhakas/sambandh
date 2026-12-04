@@ -33,7 +33,8 @@ function OwnerHint({ orgId, contactId, value }: { orgId: string; contactId: stri
   );
 }
 
-function PhoneRow({
+/** One phone being typed: country, number and label (under the number on phones); the cross removes the row. */
+export function PhoneInputRow({
   index,
   item,
   country,
@@ -48,9 +49,10 @@ function PhoneRow({
   country: string | null;
   orgId: string;
   contactId: string | null;
-  inputRef: (el: HTMLInputElement | null) => void;
+  inputRef?: (el: HTMLInputElement | null) => void;
   onChange: (patch: Partial<ChannelDraft>) => void;
-  onRemove: () => void;
+  /** Without it there is no cross (the caller offers its own way to remove). */
+  onRemove?: () => void;
 }) {
   // The picker and the number box are a view of the one stored value.
   const [entry, setEntry] = useState<PhoneEntry>(() => readPhoneEntry(item.value, country));
@@ -65,7 +67,7 @@ function PhoneRow({
 
   return (
     <li>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <select
           aria-label={`Country for phone ${n}`}
           className="h-10 w-[5.5rem] shrink-0 rounded-xl border border-border bg-card shadow-xs px-2 text-base focus-visible:outline-2 sm:text-sm"
@@ -85,8 +87,8 @@ function PhoneRow({
           inputMode="tel"
           autoComplete="off"
           aria-label={`Phone ${n}`}
-          placeholder="Number"
-          className="min-w-0 flex-[2]"
+          placeholder="Phone"
+          className="min-w-0 flex-1 sm:flex-[2]"
           value={entry.national}
           onChange={(e) => apply({ ...entry, national: e.target.value })}
           onBlur={(e) => settle(e.target.value)}
@@ -97,9 +99,9 @@ function PhoneRow({
         />
         <Input
           aria-label={`Label for phone ${n}`}
-          placeholder="mobile"
+          placeholder="Label, like mobile"
           list={listId}
-          className="min-w-0 flex-1"
+          className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1"
           value={item.label}
           onChange={(e) => onChange({ label: e.target.value })}
         />
@@ -108,9 +110,11 @@ function PhoneRow({
             <option key={l} value={l} />
           ))}
         </datalist>
-        <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Remove phone ${n}`} onClick={onRemove}>
-          <X aria-hidden className="size-4" />
-        </Button>
+        {onRemove && (
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Remove phone ${n}`} onClick={onRemove}>
+            <X aria-hidden className="size-4" />
+          </Button>
+        )}
       </div>
       {item.value.trim() && <OwnerHint orgId={orgId} contactId={contactId} value={item.value} />}
     </li>
@@ -146,10 +150,10 @@ export function PhoneList({
   );
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-medium">Phones</legend>
+      <legend className="sr-only">Phones</legend>
       <ul className="flex flex-col gap-2">
         {items.map((c, i) => (
-          <PhoneRow
+          <PhoneInputRow
             key={c.key}
             index={i}
             item={c}
@@ -167,9 +171,9 @@ export function PhoneList({
       </ul>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="mt-2"
+        className="mt-1 -ml-2 text-muted-foreground"
         onClick={() => {
           const c = newChannel();
           onChange([...items, c]);

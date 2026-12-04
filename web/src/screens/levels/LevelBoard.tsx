@@ -20,7 +20,7 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
     e.preventDefault();
     void move(contact, column.id);
   };
-  const all = `/contacts?${filterToParams({ ...EMPTY_FILTER, text, level: column.id ?? NO_LEVEL })}`;
+  const all = `/contacts?${filterToParams({ ...EMPTY_FILTER, text, level: [column.id ?? NO_LEVEL] })}`;
   return (
     <section
       aria-label={column.name}

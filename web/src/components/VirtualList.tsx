@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { visibleRange, type VirtualRange } from './virtual';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { rowTops, visibleRangeAt, type VirtualRange } from './virtual';
 
 interface Props<T> {
   items: readonly T[];
-  rowHeight: number;
+  /** One height for every row, or each row's own (worked out from the item, not measured). */
+  rowHeight: number | ((item: T) => number);
   label: string;
   getKey: (item: T) => string;
   renderRow: (item: T, index: number) => ReactNode;
@@ -11,19 +12,24 @@ interface Props<T> {
 
 /**
  * A list that renders only the rows near the viewport (the page itself scrolls), so 10,000
- * rows cost the same as a screenful. Rows carry their position for assistive technology.
+ * rows cost the same as a screenful. Rows carry their position for assistive technology. Heights
+ * are known up front, so nothing is measured while scrolling.
  */
 export function VirtualList<T>({ items, rowHeight, label, getKey, renderRow }: Props<T>) {
   const ref = useRef<HTMLUListElement>(null);
   const count = items.length;
+  const tops = useMemo(
+    () => rowTops(items.map((item) => (typeof rowHeight === 'number' ? rowHeight : rowHeight(item)))),
+    [items, rowHeight],
+  );
   const [range, setRange] = useState<VirtualRange>(() =>
-    visibleRange(count, rowHeight, 0, typeof window === 'undefined' ? 800 : window.innerHeight),
+    visibleRangeAt(tops, 0, typeof window === 'undefined' ? 800 : window.innerHeight),
   );
 
   useLayoutEffect(() => {
     const update = () => {
       const top = ref.current?.getBoundingClientRect().top ?? 0;
-      const next = visibleRange(count, rowHeight, -top, window.innerHeight);
+      const next = visibleRangeAt(tops, -top, window.innerHeight);
       setRange((r) => (r.start === next.start && r.end === next.end ? r : next));
     };
     update();
@@ -33,7 +39,7 @@ export function VirtualList<T>({ items, rowHeight, label, getKey, renderRow }: P
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [count, rowHeight]);
+  }, [tops]);
 
   // A focused row scrolled out of the window would unmount and drop focus, so it stays
   // rendered while focused. Arrow keys, Home and End move between rows.
@@ -73,7 +79,7 @@ export function VirtualList<T>({ items, rowHeight, label, getKey, renderRow }: P
         aria-setsize={count}
         aria-posinset={i + 1}
         className="absolute inset-x-0"
-        style={{ top: i * rowHeight, height: rowHeight }}
+        style={{ top: tops[i], height: tops[i + 1]! - tops[i]! }}
         onFocus={() => setFocused(i)}
         onBlur={() => setFocused((f) => (f === i ? null : f))}
       >
@@ -82,7 +88,7 @@ export function VirtualList<T>({ items, rowHeight, label, getKey, renderRow }: P
     );
   });
   return (
-    <ul ref={ref} aria-label={label} className="relative" onKeyDown={onKeyDown} style={{ height: count * rowHeight }}>
+    <ul ref={ref} aria-label={label} className="relative" onKeyDown={onKeyDown} style={{ height: tops[count] }}>
       {rows}
     </ul>
   );

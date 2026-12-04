@@ -15,4 +15,5 @@ export {
 } from './session';
 export { accountLockName, noTabLock, webTabLock, type Release, type TabLock } from './tabLock';
 export { readFormGroups, writeFormGroups } from './formGroups';
+export { DEFAULT_LIST_VIEW, readListView, writeListView, type ListView } from './listView';
 export { readPendingCall, writePendingCall, type PendingCall } from './pendingCall';

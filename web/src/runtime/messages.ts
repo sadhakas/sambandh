@@ -88,7 +88,7 @@ export function markErrorText(error: unknown): string {
 /** A contact photo is stored online only (§3.1): say why it was not. */
 export function photoErrorText(error: unknown): string {
   if (error instanceof SyncError && error.code === 'offline')
-    return 'The photo was not saved: it needs a connection. Add it from Edit when you are online.';
+    return 'The photo was not saved: it needs a connection. Add it from the contact when you are online.';
   if (error instanceof MutationError) return `The photo was not saved: ${reasonText(error.code)}.`;
   return 'The photo was not saved. Try again later.';
 }

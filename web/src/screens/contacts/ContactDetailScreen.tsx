@@ -1,31 +1,36 @@
-import { useCallback, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRightLeft, Mail, MessageCircle, Pencil, Phone, PhoneCall, Plus, UserRound, X } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowRightLeft, Camera, Clock, Plus, Signal, UserRound, X } from 'lucide-react';
 import { Sheet } from '@/components/Sheet';
 import { Skeleton } from '@/components/Skeleton';
 import { Button } from '@/components/ui/button';
 import {
-  fieldDateText,
   lastContactedText,
   loadArchiveState,
   loadContactDetail,
+  loadContactDraft,
+  loadFormSchema,
   type ArchiveState,
   type ContactDetail,
-  type DetailField,
   type DetailPool,
+  type EditableContact,
+  type FormSchema,
 } from '@/contacts';
 import type { LocalDb } from '@/db/local';
-import { unifiedContact, type MatchSource, type UnifiedContact, type UnifiedValue } from '@/matching';
+import { unifiedContact, type MatchSource, type UnifiedContact } from '@/matching';
 import { addContactToPool, removeContactFromPool, setContactAssignee } from '@/mutations';
-import { formatPhone, normalisePhone, telHref, whatsappHref } from '@/phone';
 import { assigneeChoices } from '@/reminders';
-import { markErrorText, roleLabel, scopeAccess } from '@/runtime';
-import { useDeviceHints, useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
+import { markErrorText, photoErrorText, roleLabel, scopeAccess } from '@/runtime';
+import { PageHeader, useLocalQuery, useRuntime, useScope, useSession } from '@/shell';
 import { useAction } from '../useAction';
 import { ArchiveActions } from './ArchiveActions';
 import { MoveContactsSheet } from './MoveContactsSheet';
 import { ContactPhoto } from './ContactPhoto';
 import { Section } from './Section';
+import { ContactChannels, FromLabel } from './ContactChannels';
+import { ContactFields, GroupBar, useGroupChoice } from './ContactFields';
+import { InlineText, useContactSave } from './inline';
+import { PhotoFileError, preparePhoto } from './photoFile';
 import { ContactReminders } from '../reminders/ContactReminders';
 import { Timeline } from './Timeline';
 
@@ -34,15 +39,6 @@ const chip = 'inline-flex items-center rounded-full border border-border px-2.5 
 /** "Seva Trust · Students, Parents": where a matched contact is held (§3.8). */
 function placeText(s: MatchSource): string {
   return [s.orgName, s.pools.map((p) => p.name).join(', ')].filter(Boolean).join(' · ');
-}
-
-/** "Asha Rao · Seva Trust · Students, Parents" for a value of a matched contact. */
-function sourceText(s: MatchSource): string {
-  return [s.fullName, placeText(s)].filter(Boolean).join(' · ');
-}
-
-function FromLabel({ from }: { from: MatchSource }) {
-  return <span className="block text-xs text-muted-foreground">from {sourceText(from)}</span>;
 }
 
 function PoolChip({ pool, onRemove }: { pool: DetailPool; onRemove?: () => void }) {
@@ -182,12 +178,12 @@ function Assignee({ detail }: { detail: ContactDetail }) {
           aria-label={`Assignee: ${label}. Change`}
           data-testid="contact-assignee"
           onClick={() => setOpen(true)}
-          className="mt-2 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm transition hover:bg-border active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none"
+          className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm transition hover:bg-border active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none"
         >
           {body}
         </button>
       ) : (
-        <p data-testid="contact-assignee" className="mt-2 inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm">
+        <p data-testid="contact-assignee" className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm">
           <span className="sr-only">Assignee: </span>
           {body}
         </p>
@@ -216,129 +212,6 @@ function Assignee({ detail }: { detail: ContactDetail }) {
     </>
   );
 }
-
-function FieldValue({ field }: { field: DetailField }) {
-  if (field.type === 'multi_select') {
-    return (
-      <ul className="flex flex-wrap gap-1.5" aria-label={field.name}>
-        {field.values.map((v) => (
-          <li key={v} className={chip}>
-            {v}
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  const value = field.values[0] ?? '';
-  switch (field.type) {
-    case 'date':
-      return <span>{fieldDateText(value)}</span>;
-    case 'url':
-      return /^https?:\/\//i.test(value) ? (
-        <a href={value} target="_blank" rel="noreferrer noopener" className="break-all underline">
-          {value}
-        </a>
-      ) : (
-        <span className="break-all">{value}</span>
-      );
-    case 'phone':
-      return (
-        <a href={telHref(value, null)} className="underline">
-          {value}
-        </a>
-      );
-    case 'email':
-      return (
-        <a href={`mailto:${value}`} className="break-all underline">
-          {value}
-        </a>
-      );
-    default:
-      return <span className="whitespace-pre-wrap break-words">{value}</span>;
-  }
-}
-
-function PhoneRow({
-  contactId,
-  value,
-  normalised,
-  country,
-  label,
-  from,
-  onPhone,
-}: {
-  contactId: string;
-  value: string;
-  /** E.164 form when known; without it the country falls back to the org's. */
-  normalised?: string | null;
-  country: string | null;
-  label?: string;
-  from: MatchSource | null;
-  /** §5.2: the name this phone has for the number, read-only and never uploaded. */
-  onPhone?: string | null;
-}) {
-  const { session } = useSession();
-  const e164 = normalised ?? normalisePhone(value, country);
-  const whatsapp = whatsappHref(e164);
-  const shown = formatPhone(value, country);
-  return (
-    <li className="flex items-center gap-1.5 py-1.5">
-      <span className="min-w-0 flex-1">
-        <span className="block">{shown}</span>
-        {label && <span className="block text-xs text-muted-foreground">{label}</span>}
-        {from && <FromLabel from={from} />}
-        {onPhone && <span className="block text-xs text-muted-foreground">On your phone as {onPhone}</span>}
-      </span>
-      <a
-        href={telHref(value, e164)}
-        aria-label={`Call ${shown}`}
-        // Logged as the dialer opens (§6.3).
-        onClick={() => session.startCall(contactId, shown)}
-        className={phoneAction}
-      >
-        <Phone aria-hidden className="size-[18px]" />
-      </a>
-      {whatsapp && (
-        <>
-          <a href={whatsapp} target="_blank" rel="noreferrer noopener" aria-label={`WhatsApp message to ${shown}`} className={`${phoneAction} text-emerald-700 dark:text-emerald-300`}>
-            <MessageCircle aria-hidden className="size-[18px]" />
-          </a>
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noreferrer noopener"
-            aria-label={`WhatsApp call to ${shown}`}
-            // WhatsApp has no link that starts a call: the chat opens and the attempt is logged (§6.3).
-            onClick={() => session.startCall(contactId, shown, 'whatsapp')}
-            className={`${phoneAction} text-emerald-700 dark:text-emerald-300`}
-          >
-            <PhoneCall aria-hidden className="size-[18px]" />
-          </a>
-        </>
-      )}
-    </li>
-  );
-}
-
-const phoneAction =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
-
-function EmailRow({ value, label, from }: { value: string; label?: string; from: MatchSource | null }) {
-  return (
-    <li className="flex items-center gap-3 py-1.5">
-      <Mail aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1">
-        <a href={`mailto:${value}`} className="block break-all underline">
-          {value}
-        </a>
-        {label && <span className="block text-xs text-muted-foreground">{label}</span>}
-        {from && <FromLabel from={from} />}
-      </span>
-    </li>
-  );
-}
-
-const fromOthers = (values: UnifiedValue[]) => values.filter((v): v is UnifiedValue & { from: MatchSource } => v.from !== null);
 
 function Matches({ detail, unified }: { detail: ContactDetail; unified: UnifiedContact }) {
   const { session } = useSession();
@@ -421,157 +294,204 @@ function ArchiveSection({ detail, archive }: { detail: ContactDetail; archive: A
   );
 }
 
-function Detail({ detail, unified, archive }: { detail: ContactDetail; unified: UnifiedContact | null; archive: ArchiveState | null }) {
-  const deviceHint = useDeviceHints(detail.country);
-  const otherNames = unified ? fromOthers(unified.names) : [];
-  const otherAddresses = unified ? fromOthers(unified.addresses) : [];
-  const otherPhones = unified ? fromOthers(unified.phones) : [];
-  const otherEmails = unified ? fromOthers(unified.emails) : [];
-  const hasTags = detail.tags.length > 0 || detail.flags.length > 0;
+/** The photo; editors tap it to choose another or remove it (photos need a connection). */
+function PhotoControl({ detail }: { detail: ContactDetail }) {
+  const { session, state } = useSession();
+  const { notices } = useRuntime();
+  const [open, setOpen] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const online = state.live.network === 'online';
+  if (!detail.canEdit) return <ContactPhoto name={detail.fullName} path={detail.photoPath} />;
+  const store = (blob: Blob | null) => {
+    setOpen(false);
+    session.setPhoto(detail.id, blob).then(
+      () => notices.push({ kind: 'info', text: blob ? 'Photo saved' : 'Photo removed' }),
+      (e: unknown) => notices.push({ kind: 'error', text: photoErrorText(e) }),
+    );
+  };
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      store(await preparePhoto(f));
+    } catch (e) {
+      notices.push({
+        kind: 'error',
+        text: e instanceof PhotoFileError ? 'That file is not a picture this device can read.' : 'The picture could not be read.',
+      });
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={detail.photoPath ? 'Change photo' : 'Add photo'}
+        onClick={() => (detail.photoPath ? setOpen(true) : file.current?.click())}
+        disabled={!online}
+        title={online ? undefined : 'Photos need a connection'}
+        className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <ContactPhoto name={detail.fullName} path={detail.photoPath} />
+        <span
+          aria-hidden
+          className="absolute -right-0.5 -bottom-0.5 inline-flex size-6 items-center justify-center rounded-full border-2 border-background bg-foreground text-background transition group-hover:scale-110 group-disabled:opacity-40 motion-reduce:transition-none"
+        >
+          <Camera className="size-3" />
+        </span>
+      </button>
+      <input
+        ref={file}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Photo file"
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      <Sheet title="Photo" open={open} onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-2">
+          <Button variant="outline" onClick={() => file.current?.click()}>
+            Choose another photo
+          </Button>
+          <Button variant="ghost" className="text-red-700 dark:text-red-300" onClick={() => store(null)}>
+            Remove photo
+          </Button>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+const metaChip = 'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-muted px-3 text-sm';
+
+function LevelControl({ detail, schema }: { detail: ContactDetail; schema: FormSchema | null }) {
+  const save = useContactSave(detail.id);
+  const levels = schema?.levels ?? [];
+  if (!detail.canEdit || levels.length === 0)
+    return detail.level ? (
+      <p className={metaChip} data-testid="contact-level">
+        <Signal aria-hidden className="size-3.5" />
+        <span className="sr-only">Level: </span>
+        <span className="truncate">{detail.level.name}</span>
+      </p>
+    ) : null;
+  return (
+    <label className={`${metaChip} relative pr-1 transition hover:bg-border`}>
+      <Signal aria-hidden className="size-3.5" />
+      <select
+        aria-label="Level"
+        data-testid="contact-level"
+        className="h-8 max-w-48 truncate bg-transparent pr-6 text-sm focus-visible:outline-none"
+        value={detail.level?.id ?? ''}
+        onChange={(e) => void save({ levelId: e.target.value || null })}
+      >
+        <option value="">No level</option>
+        {levels.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface DetailData {
+  detail: ContactDetail;
+  unified: UnifiedContact | null;
+  archive: ArchiveState | null;
+  contact: EditableContact | null;
+  schema: FormSchema | null;
+}
+
+function Detail({ detail, unified, archive, contact, schema }: DetailData) {
+  const save = useContactSave(detail.id);
+  const { chosen, choose } = useGroupChoice(schema);
+  const [search, setSearch] = useState('');
+  const otherNames = unified ? unified.names.filter((n) => n.from !== null) : [];
+  const otherAddresses = unified ? unified.addresses.filter((a) => a.from !== null) : [];
+  const editable = detail.canEdit && contact !== null;
 
   return (
     <>
-      <div className="flex items-start gap-4 px-4 pb-4">
-        <ContactPhoto name={detail.fullName} path={detail.photoPath} />
+      <div className="flex items-start gap-4 px-4 pb-3">
+        <PhotoControl detail={detail} />
         <div className="min-w-0 flex-1">
-          <h1 id="contact-title" className="text-xl font-semibold break-words">
-            {detail.fullName}
+          <h1 id="contact-title" className="text-xl font-semibold tracking-tight break-words">
+            {editable ? (
+              <InlineText value={detail.fullName} label="Full name" placeholder="Name" required onSave={(fullName) => void save({ fullName })} />
+            ) : (
+              detail.fullName
+            )}
           </h1>
           {otherNames.length > 0 && (
             <ul className="text-sm text-muted-foreground" aria-label="Other names">
               {otherNames.map((n) => (
-                <li key={`${n.from.id}-${n.value}`}>
-                  Also {n.value} <span className="text-xs">({placeText(n.from)})</span>
+                <li key={`${n.from!.id}-${n.value}`}>
+                  Also {n.value} <span className="text-xs">({placeText(n.from!)})</span>
                 </li>
               ))}
             </ul>
           )}
-          {detail.about && (
-            <p className="text-foreground/80 break-words" data-testid="contact-about">
-              {detail.about}
-            </p>
+          {editable ? (
+            <InlineText
+              value={detail.about}
+              label="About"
+              placeholder="Add a line about them"
+              maxLength={500}
+              testId="contact-about"
+              className="text-foreground/80"
+              onSave={(about) => void save({ about })}
+            />
+          ) : (
+            detail.about && (
+              <p className="text-foreground/80 break-words" data-testid="contact-about">
+                {detail.about}
+              </p>
+            )
           )}
-          <p className="mt-1 text-sm text-muted-foreground" data-testid="contact-level">
-            Level: <span className="font-medium text-foreground">{detail.level?.name ?? 'None'}</span>
-          </p>
-          <p className="text-sm text-muted-foreground" data-testid="contact-last-contacted">
-            Last contacted: <span className="font-medium text-foreground">{lastContactedText(detail.lastContacted)}</span>
-          </p>
-          <Assignee detail={detail} />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <LevelControl detail={detail} schema={schema} />
+            <Assignee detail={detail} />
+            <p className="inline-flex h-8 items-center gap-1.5 px-1 text-sm text-muted-foreground" data-testid="contact-last-contacted">
+              <Clock aria-hidden className="size-3.5" />
+              <span className="sr-only">Last contacted: </span>
+              {lastContactedText(detail.lastContacted)}
+            </p>
+          </div>
         </div>
-        {detail.canEdit && (
-          <Link
-            to={`/contacts/${detail.id}/edit`}
-            viewTransition
-          aria-label="Edit"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
-          >
-            <Pencil aria-hidden className="size-4" />
-          </Link>
-        )}
       </div>
 
       {detail.archived ? (
-        <p role="note" className="mx-4 mb-3 rounded-md bg-muted p-3 text-sm">
+        <p role="note" className="mx-4 mb-3 rounded-xl bg-muted p-3 text-sm">
           This contact is archived. It cannot be edited until it is restored.
         </p>
       ) : (
         !detail.canEdit && (
-          <p role="note" data-testid="view-only" className="mx-4 mb-3 rounded-md bg-muted p-3 text-sm">
+          <p role="note" data-testid="view-only" className="mx-4 mb-3 rounded-xl bg-muted p-3 text-sm">
             View only: you can add notes, log calls and set reminders for yourself. Editors of its pools change its details.
           </p>
         )
       )}
 
-      <Section title="Phones">
-        {detail.phones.length + otherPhones.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No phone numbers.</p>
-        ) : (
-          <ul aria-label="Phone numbers">
-            {detail.phones.map((p) => (
-              <PhoneRow
-                key={p.id}
-                contactId={detail.id}
-                value={p.value}
-                normalised={p.normalised}
-                country={detail.country}
-                label={p.label}
-                from={null}
-                onPhone={deviceHint(p.value)}
-              />
-            ))}
-            {otherPhones.map((p) => (
-              <PhoneRow
-                key={`${p.from.id}-${p.value}`}
-                contactId={p.from.id}
-                value={p.value}
-                country={detail.country}
-                from={p.from}
-                onPhone={deviceHint(p.value)}
-              />
+      {editable && schema && <GroupBar schema={schema} chosen={chosen} onChoose={choose} search={search} onSearch={setSearch} />}
+
+      <div className="border-t border-border px-4 py-3">
+        {!search.trim() && <ContactChannels detail={detail} otherPhones={unified?.phones} otherEmails={unified?.emails} />}
+        <ContactFields detail={detail} contact={contact} schema={schema} chosen={chosen} search={search} />
+        {otherAddresses.length > 0 && (
+          <ul className="mt-2" aria-label="Addresses elsewhere">
+            {otherAddresses.map((a) => (
+              <li key={`${a.from!.id}-${a.value}`} className="mt-1 whitespace-pre-wrap">
+                {a.value}
+                <FromLabel from={a.from!} />
+              </li>
             ))}
           </ul>
         )}
-      </Section>
-
-      {detail.emails.length + otherEmails.length > 0 && (
-        <Section title="Emails">
-          <ul aria-label="Emails">
-            {detail.emails.map((e) => (
-              <EmailRow key={e.id} value={e.value} label={e.label} from={null} />
-            ))}
-            {otherEmails.map((e) => (
-              <EmailRow key={`${e.from.id}-${e.value}`} value={e.value} from={e.from} />
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {(detail.address.trim() || otherAddresses.length > 0) && (
-        <Section title="Address">
-          <ul>
-            {detail.address.trim() && <li className="whitespace-pre-wrap">{detail.address}</li>}
-            {otherAddresses.map((a) => (
-              <li key={`${a.from.id}-${a.value}`} className="mt-1 whitespace-pre-wrap">
-                {a.value}
-                <FromLabel from={a.from} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {hasTags && (
-        <Section title="Tags and flags">
-          <ul className="flex flex-wrap gap-1.5" aria-label="Tags and flags">
-            {detail.tags.map((t) => (
-              <li key={`tag-${t}`} className={chip}>
-                {t}
-              </li>
-            ))}
-            {detail.flags.map((f) => (
-              <li key={`flag-${f.id}`} className={`${chip} bg-muted`}>
-                {f.name}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
-
-      {detail.fields.length > 0 && (
-        <Section title="Details">
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-[minmax(8rem,auto)_1fr]">
-            {detail.fields.map((f) => (
-              <div key={f.id} className="contents">
-                <dt className="text-sm text-muted-foreground">{f.name}</dt>
-                <dd className="mb-1 sm:mb-0">
-                  <FieldValue field={f} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-      )}
+      </div>
 
       <ContactReminders contactId={detail.id} />
 
@@ -596,30 +516,25 @@ function ContactDetailView({ contactId }: { contactId: string }) {
   const { pool } = useScope();
   const poolId = pool?.id;
   const userId = useSession().session.accountId;
-  const navigate = useNavigate();
-  const location = useLocation();
   const query = useCallback(
     async (db: LocalDb) => {
       const detail = await loadContactDetail(db, contactId, userId);
       if (!detail) return null;
       const unified = await unifiedContact(db, contactId, poolId ? { poolId } : {});
       const archive = await loadArchiveState(db, contactId, userId);
-      return { detail, unified, archive };
+      const [contact, schema] = await Promise.all([
+        detail.canEdit ? loadContactDraft(db, contactId) : Promise.resolve(null),
+        loadFormSchema(db, detail.orgId),
+      ]);
+      return { detail, unified, archive, contact, schema };
     },
     [contactId, poolId, userId],
   );
   const { data } = useLocalQuery(query);
-  // Back keeps the list's search and filters (they live in its address).
-  const back = () => (location.key !== 'default' ? navigate(-1) : navigate('/contacts'));
 
   return (
-    <article className="mx-auto max-w-3xl pb-8" aria-labelledby={data ? 'contact-title' : undefined}>
-      <div className="p-2">
-        <Button variant="outline" size="sm" onClick={back}>
-          <ArrowLeft aria-hidden className="mr-1 size-4" />
-          Back
-        </Button>
-      </div>
+    <article className="mx-auto max-w-3xl pt-4 pb-8" aria-labelledby={data ? 'contact-title' : undefined}>
+      <PageHeader back="/contacts" />
       {data === undefined ? (
         <div role="status" aria-label="Loading contact…" className="flex items-start gap-4 px-4 pb-4">
           <Skeleton className="size-16 rounded-full" />
@@ -635,7 +550,7 @@ function ContactDetailView({ contactId }: { contactId: string }) {
           <p>This contact is not on this device. It may have been removed, or you may no longer have access to it.</p>
         </div>
       ) : (
-        <Detail detail={data.detail} unified={data.unified} archive={data.archive} />
+        <Detail key={data.detail.orgId} {...data} />
       )}
     </article>
   );

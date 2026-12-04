@@ -3,7 +3,7 @@ import type { PlatformOrg } from '@/platform';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import { adminErrorText } from '@/runtime';
-import { useSession } from '@/shell';
+import { useSession, PageHeader } from '@/shell';
 import { Field, OfflineNote, fieldClass } from '../admin/parts';
 import { useOnline } from '../admin/useAdminAction';
 import { OrgCard } from './OrgCard';
@@ -46,9 +46,7 @@ export function PlatformScreen() {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4 pb-6" aria-labelledby="platform-title">
       <div>
-        <h1 id="platform-title" className="text-lg font-semibold">
-          Platform
-        </h1>
+        <PageHeader titleId="platform-title" title="Platform" />
         <p className="text-sm text-muted-foreground">Create organisations, invite their creators and make org admins owners.</p>
       </div>
       {!state.globalAdmin ? (

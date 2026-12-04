@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Contact } from 'lucide-react';
+import { Contact } from 'lucide-react';
 import { LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +15,7 @@ import {
 } from '@/bulk';
 import type { LocalDb } from '@/db/local';
 import { phoneImportMode } from '@/device';
-import { NoOrgState, useLocalQuery, useScope } from '@/shell';
+import { NoOrgState, useLocalQuery, useScope, PageHeader } from '@/shell';
 import { OfflineNote } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
 import { DeviceChooser } from './DeviceChooser';
@@ -74,13 +74,7 @@ export function PhoneImportScreen() {
 function Frame({ children }: { children: ReactNode }) {
   return (
     <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4" aria-labelledby="phone-import-title">
-      <Link to="/contacts" className="inline-flex items-center gap-1 self-start text-sm text-muted-foreground hover:underline">
-        <ArrowLeft aria-hidden className="size-4" />
-        Contacts
-      </Link>
-      <h1 id="phone-import-title" className="text-lg font-semibold">
-        Add contacts from your phone
-      </h1>
+      <PageHeader titleId="phone-import-title" title="Add contacts from your phone" back="/contacts/new" />
       {children}
     </section>
   );

@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** The header's organisation and pool button, and the sheet it opens (shell/OrgPoolSwitcher). */
-export const scopeButton = (page: Page) => page.getByRole('button', { name: /^Organisation and pool: / });
-export const scopeSheet = (page: Page) => page.getByRole('dialog', { name: 'Organisation and pool' });
+/** The header's account button, naming the pool and org, and the panel it opens (shell/AccountSwitcher). */
+export const scopeButton = (page: Page) => page.getByRole('button', { name: /^Account: / });
+export const scopeSheet = (page: Page) => page.getByRole('dialog', { name: 'Account' });
 
 const rows = (page: Page, list: 'Pools' | 'Organisations') => scopeSheet(page).getByRole('list', { name: list }).getByRole('button');
 const labels = (found: Locator) => found.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
@@ -21,7 +21,7 @@ export async function closeScope(page: Page): Promise<void> {
 
 /** The current choice, as the header button names it. */
 export async function expectScope(page: Page, pool: string, org: string, options?: { timeout?: number }): Promise<void> {
-  await expect(scopeButton(page)).toHaveAccessibleName(`Organisation and pool: ${pool}, ${org}`, options);
+  await expect(scopeButton(page)).toHaveAccessibleName(new RegExp(`Pool: ${escape(pool)}, ${escape(org)}$`), options);
 }
 
 /** The pool rows, "All pools" first, each as "<pool>, <role>". */
