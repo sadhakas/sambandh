@@ -1,17 +1,25 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { fieldTypeLabel, hasOptions, labelTaken, loadField, type FieldEntry, type SettingsOption } from '@/admin';
+import { Archive, ArchiveRestore, ListChecks, Pencil, Plus } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/input';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import { useLocalQuery, useSession } from '@/shell';
-import { Badge, Field, OfflineNote, fieldClass } from './parts';
+import { BackLink, DetailHead, gutter, rowTitle, SectionHead } from './layout';
+import { Badge, ErrorText, Field, OfflineNote } from './parts';
 import { GroupChips } from './FieldsTab';
 import { useGroups } from './GroupsTab';
 import { RenameForm } from './RenameForm';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 const TAKEN = 'Another option already has this label.';
+const note = 'text-sm leading-relaxed text-muted-foreground mouse:text-[13px]';
+/** On a phone a row's text button shrinks to its icon, kept a full touch target. */
+const phoneIcon = 'max-sm:size-11 max-sm:px-0';
 
 /** One custom field: name, archive and options with stable ids (§4.1). */
 export function FieldScreen() {
@@ -21,31 +29,43 @@ export function FieldScreen() {
   const query = useCallback((db: LocalDb) => loadField(db, fieldId, userId), [fieldId, userId]);
   const { data } = useLocalQuery(query);
   const online = useOnline();
-  if (data === undefined) return <LoadingState className="px-0">Loading field…</LoadingState>;
-  const back = (
-    <Link to=".." relative="path" className="text-sm text-muted-foreground underline">
-      All fields
-    </Link>
-  );
+  if (data === undefined) return <LoadingState>Loading field…</LoadingState>;
   if (data === null)
-    return <BlankState className="px-0" blank={{ kind: 'empty', title: 'Field not found', hint: 'It is not on this device.' }} action={back} />;
+    return (
+      <Card>
+        <BlankState
+          icon={ListChecks}
+          blank={{ kind: 'empty', title: 'Field not found', hint: 'It is not on this device.' }}
+          action={<BackLink>All fields</BackLink>}
+        />
+      </Card>
+    );
   const { field, manage } = data;
+  const options = hasOptions(field.type);
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        {back}
-        <h2 className="flex flex-wrap items-center gap-2 text-base font-semibold">
-          <span className="break-words">{field.name}</span>
-          <Badge>{fieldTypeLabel(field.type)}</Badge>
-          {field.archived && <Badge>archived</Badge>}
-        </h2>
-        {field.groups.length > 0 && <p className="break-words text-sm text-muted-foreground">In {field.groups.join(', ')}</p>}
-      </div>
+    <>
+      <DetailHead
+        back={<BackLink>All fields</BackLink>}
+        title={field.name}
+        badges={
+          <>
+            <Badge>{fieldTypeLabel(field.type)}</Badge>
+            {field.archived && <Badge>archived</Badge>}
+          </>
+        }
+        description={field.groups.length > 0 && `In ${field.groups.join(', ')}`}
+      />
       {manage && !online && <OfflineNote>You are offline. Field changes need a connection.</OfflineNote>}
-      {manage && !field.archived && <FieldGroups field={field} online={online} />}
-      {manage && <FieldSettings key={field.name} field={field} online={online} />}
-      {hasOptions(field.type) && <FieldOptions field={field} manage={manage} online={online} />}
-    </div>
+      <div className={cn('grid gap-4 md:gap-6', manage && options ? 'xl:grid-cols-2 xl:items-start' : 'max-w-2xl')}>
+        {manage && (
+          <div className="flex min-w-0 flex-col gap-4 md:gap-6">
+            {!field.archived && <FieldGroups field={field} online={online} />}
+            <FieldSettings key={field.name} field={field} online={online} />
+          </div>
+        )}
+        {options && <FieldOptions field={field} manage={manage} online={online} />}
+      </div>
+    </>
   );
 }
 
@@ -67,15 +87,17 @@ function FieldGroups({ field, online }: { field: FieldEntry; online: boolean }) 
     );
   };
   return (
-    <section aria-labelledby="field-groups-title" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
-      <h3 id="field-groups-title" className="text-sm font-semibold">
-        Show in groups
-      </h3>
-      <p className="text-sm text-muted-foreground">
-        The contact form shows this field when one of these group chips is on. In no group, it always shows.
-      </p>
-      <GroupChips groups={data.groups} value={value} onChange={change} disabled={!online || busy} />
-    </section>
+    <Card aria-labelledby="field-groups-title">
+      <SectionHead
+        level={3}
+        title="Show in groups"
+        titleId="field-groups-title"
+        description="The contact form shows this field when one of these group chips is on. In no group, it always shows."
+      />
+      <div className={cn(gutter, 'pb-4')}>
+        <GroupChips groups={data.groups} value={value} onChange={change} disabled={!online || busy} />
+      </div>
+    </Card>
   );
 }
 
@@ -92,46 +114,48 @@ function FieldSettings({ field, online }: { field: FieldEntry; online: boolean }
       (api) => api.setFieldArchived(field.id, field.archived),
     );
   return (
-    <section aria-labelledby="field-settings-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <h3 id="field-settings-title" className="text-sm font-semibold">
-        Settings
-      </h3>
-      <RenameForm label="Field name" value={field.name} online={online} busy={busy} onSave={rename} />
-      <p className="text-sm text-muted-foreground">The type ({fieldTypeLabel(field.type)}) is fixed once a field exists.</p>
-      <div>
-        <p className="mb-2 text-sm text-muted-foreground">
+    <Card aria-labelledby="field-settings-title" className="overflow-hidden">
+      <SectionHead level={3} title="Settings" titleId="field-settings-title" />
+      <div className={cn(gutter, 'flex flex-col gap-2 pb-4')}>
+        <RenameForm label="Field name" value={field.name} online={online} busy={busy} onSave={rename} />
+        <p className={note}>The type ({fieldTypeLabel(field.type)}) is fixed once a field exists.</p>
+      </div>
+      <div className={cn(gutter, 'flex flex-col items-start gap-3 border-t border-border py-4')}>
+        <p className={note}>
           Fields cannot be deleted. Archiving hides a field from forms, filters and contact details; the values contacts have are kept.
         </p>
         <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => void archive()}>
+          {field.archived ? <ArchiveRestore aria-hidden className="size-4" /> : <Archive aria-hidden className="size-4" />}
           {field.archived ? 'Restore field' : 'Archive field'}
         </Button>
       </div>
-    </section>
+    </Card>
   );
 }
 
 function FieldOptions({ field, manage, online }: { field: FieldEntry; manage: boolean; online: boolean }) {
   return (
-    <section aria-labelledby="field-options-title" className="flex flex-col gap-3">
-      <h3 id="field-options-title" className="text-sm font-semibold">
-        Options
-      </h3>
-      {manage && (
-        <p className="text-sm text-muted-foreground">
-          Renaming an option changes it on every contact that has it. Archived options are no longer offered; contacts that have one keep it.
-        </p>
-      )}
+    <Card aria-labelledby="field-options-title" className="overflow-hidden">
+      <SectionHead
+        level={3}
+        title="Options"
+        titleId="field-options-title"
+        count={field.options.length}
+        description={
+          manage && 'Renaming an option changes it on every contact that has it. Archived options are no longer offered; contacts that have one keep it.'
+        }
+      />
       {field.options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No options yet.</p>
+        <p className={cn(gutter, note, 'border-t border-border py-6 text-center')}>No options yet.</p>
       ) : (
-        <ul aria-label="Options" className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul aria-label="Options" className="divide-y divide-border border-t border-border">
           {field.options.map((o) => (
             <OptionRow key={`${o.id}|${o.label}`} option={o} field={field} manage={manage} online={online} />
           ))}
         </ul>
       )}
       {manage && <AddOption key={field.options.length} field={field} online={online} />}
-    </section>
+    </Card>
   );
 }
 
@@ -153,7 +177,7 @@ function OptionRow({ option, field, manage, online }: { option: SettingsOption; 
       option.archived ? `${option.label} restored.` : `${option.label} archived.`,
     );
   return (
-    <li className="flex flex-col gap-2 p-3" aria-label={option.label}>
+    <li className={cn(gutter, 'flex flex-col gap-2 py-1 max-sm:pr-2 sm:py-2')} aria-label={option.label}>
       {editing ? (
         <RenameForm
           label={`New label for ${option.label}`}
@@ -165,24 +189,27 @@ function OptionRow({ option, field, manage, online }: { option: SettingsOption; 
           taken={(l) => (labelTaken(field.options, l, option.id) ? TAKEN : null)}
         />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-            <span className="break-words">{option.label}</span>
+        <div className="flex min-h-11 items-center justify-between gap-2 sm:min-h-9 mouse:min-h-8">
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className={cn(rowTitle, option.archived && 'text-muted-foreground')}>{option.label}</span>
             {option.archived && <Badge>archived</Badge>}
           </span>
           {manage && (
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => setEditing(true)} aria-label={`Rename ${option.label}`}>
-                Rename
+            <div className="flex shrink-0 gap-1">
+              <Button size="sm" variant="ghost" className={phoneIcon} disabled={!online || busy} onClick={() => setEditing(true)} aria-label={`Rename ${option.label}`}>
+                <Pencil aria-hidden className="size-4 text-muted-foreground" />
+                <span className="max-sm:sr-only">Rename</span>
               </Button>
               <Button
                 size="sm"
-                variant="outline"
+                variant="ghost"
+                className={phoneIcon}
                 disabled={!online || busy}
                 onClick={toggle}
                 aria-label={`${option.archived ? 'Restore' : 'Archive'} ${option.label}`}
               >
-                {option.archived ? 'Restore' : 'Archive'}
+                {option.archived ? <ArchiveRestore aria-hidden className="size-4 text-muted-foreground" /> : <Archive aria-hidden className="size-4 text-muted-foreground" />}
+                <span className="max-sm:sr-only">{option.archived ? 'Restore' : 'Archive'}</span>
               </Button>
             </div>
           )}
@@ -203,20 +230,15 @@ function AddOption({ field, online }: { field: FieldEntry; online: boolean }) {
     await run('Adding the option', (api) => api.saveOption({ id, fieldId: field.id, label, archived: false }), `Option ${label.trim()} added.`);
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="Add an option" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
-      <Field label="New option">
-        {(fid) => <input id={fid} className={fieldClass} value={label} onChange={(e) => setLabel(e.target.value)} required />}
-      </Field>
-      {taken && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {TAKEN}
-        </p>
-      )}
-      <div>
-        <Button type="submit" size="sm" disabled={!online || busy || !label.trim() || taken}>
+    <form onSubmit={(e) => void submit(e)} aria-label="Add an option" className={cn(gutter, 'flex flex-col gap-2 border-t border-border bg-muted/40 py-3')}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+        <Field label="New option">{(fid) => <input id={fid} className={inputClass} value={label} onChange={(e) => setLabel(e.target.value)} required />}</Field>
+        <Button type="submit" disabled={!online || busy || !label.trim() || taken}>
+          <Plus aria-hidden className="size-4" />
           Add option
         </Button>
       </div>
+      {taken && <ErrorText>{TAKEN}</ErrorText>}
     </form>
   );
 }

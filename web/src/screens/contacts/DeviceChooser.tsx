@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Contact } from 'lucide-react';
+import { Contact, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import type { PickedContact } from '@/bulk';
 import { appAddressBook, chosenDeviceContacts, deviceContactLine, searchDeviceContacts, type DeviceContact } from '@/device';
+
+const alertClass = 'text-sm leading-relaxed font-medium text-danger-foreground';
+const inlineLink = 'font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2';
 
 /** Rows drawn at once; the search narrows a long address book rather than scrolling it all. */
 const SHOWN = 200;
@@ -44,21 +48,27 @@ export function DeviceChooser({ chosen, disabled, onChosen }: { chosen: boolean;
 
   return (
     <div className="flex flex-col gap-2">
-      <Button variant={chosen ? 'outline' : 'default'} className="self-start" disabled={disabled || stage.at === 'reading'} onClick={() => void open()}>
-        <Contact aria-hidden className="mr-1.5 size-4" />
+      <Button
+        variant={chosen ? 'outline' : 'default'}
+        className="self-start max-sm:w-full"
+        loading={stage.at === 'reading'}
+        disabled={disabled || stage.at === 'reading'}
+        onClick={() => void open()}
+      >
+        {stage.at !== 'reading' && <Contact aria-hidden className="size-4" />}
         {stage.at === 'reading' ? 'Opening your contacts…' : chosen ? 'Choose again' : 'Choose contacts'}
       </Button>
       {stage.at === 'refused' && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={alertClass}>
           Sambandh may not read the contacts on this phone. Allow contacts for Sambandh in Android’s app settings, or{' '}
-          <Link className="underline" to="/contacts/import">
+          <Link className={inlineLink} to="/contacts/import">
             import a CSV file
           </Link>{' '}
           instead.
         </p>
       )}
       {stage.at === 'failed' && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className={alertClass}>
           {stage.message}
         </p>
       )}
@@ -80,44 +90,41 @@ function ChooseList({ list, onCancel, onDone }: { list: DeviceContact[]; onCance
     });
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <label className="flex flex-col gap-1 text-sm font-medium">
+    <div className="flex flex-col overflow-hidden rounded-xl border border-border">
+      <label className="flex flex-col gap-1.5 border-b border-border bg-muted/40 px-3.5 py-3 text-sm font-medium">
         Search your contacts
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Name, number or email"
-          className="h-10 rounded-xl border border-border bg-card px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-offset-2"
-        />
+        <span className="relative font-normal">
+          <Search aria-hidden className="pointer-events-none absolute top-3.5 left-3 size-4 text-subtle mouse:top-2.5" />
+          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, number or email" className="pl-9 mouse:pl-9" />
+        </span>
       </label>
       {list.length === 0 ? (
-        <p className="text-sm text-muted-foreground">This phone has no contacts.</p>
+        <p className="px-3.5 py-8 text-center text-sm text-muted-foreground">This phone has no contacts.</p>
       ) : found.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No contact on this phone matches “{query}”.</p>
+        <p className="px-3.5 py-8 text-center text-sm text-muted-foreground">No contact on this phone matches “{query}”.</p>
       ) : (
         <>
-          <ul aria-label="Contacts on this phone" className="divide-y divide-border">
+          <ul aria-label="Contacts on this phone" className="max-h-[55dvh] divide-y divide-border overflow-y-auto overscroll-contain">
             {shown.map((c) => (
               <li key={c.id}>
-                <label className="flex items-center gap-3 py-2 text-sm">
-                  <input type="checkbox" className="size-4" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
+                <label className="flex min-h-14 cursor-pointer items-center gap-3 px-3.5 py-2 transition-colors hover:bg-hover has-checked:bg-accent/50">
+                  <input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{c.name || 'No name'}</span>
-                    {deviceContactLine(c) && <span className="block text-xs text-muted-foreground">{deviceContactLine(c)}</span>}
+                    <span className="block truncate text-[15px] font-medium mouse:text-sm">{c.name || 'No name'}</span>
+                    {deviceContactLine(c) && <span className="block truncate text-sm text-muted-foreground tabular-nums mouse:text-[13px]">{deviceContactLine(c)}</span>}
                   </span>
                 </label>
               </li>
             ))}
           </ul>
           {found.length > shown.length && (
-            <p className="text-sm text-muted-foreground">
+            <p className="border-t border-border px-3.5 py-2.5 text-sm text-muted-foreground">
               Showing the first {SHOWN} of {found.length}. Search to narrow the list.
             </p>
           )}
         </>
       )}
-      <div className="flex gap-2">
+      <div className="flex gap-2 border-t border-border bg-muted/40 px-3.5 py-3 max-sm:*:flex-1">
         <Button disabled={chosen.size === 0} onClick={() => onDone(chosenDeviceContacts(list, chosen))}>
           {chosen.size === 1 ? 'Use 1 contact' : `Use ${chosen.size} contacts`}
         </Button>

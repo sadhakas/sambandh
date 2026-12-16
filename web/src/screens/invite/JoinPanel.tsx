@@ -1,10 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/Skeleton';
 import { rememberReturn } from '@/auth';
 import { InviteError, peekInvite, rememberJoin, type InvitePeek } from '@/invites';
-import { AuthFrame } from '@/screens/auth/AuthFrame';
+import { AuthFrame, errorClass } from '@/screens/auth/AuthFrame';
 import { CodeForm } from '@/screens/auth/forms';
 import { useSignedInElsewhere } from '@/screens/auth/useSignedInElsewhere';
 import { useSignIn } from '@/screens/auth/useSignIn';
@@ -45,8 +46,9 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
     return (
       <AuthFrame title="Invite" state={{ notice: null, error: null }}>
         <div role="status" aria-label="Checking the invite…" className="flex flex-col gap-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
         </div>
       </AuthFrame>
     );
@@ -54,10 +56,12 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
   if (peek.kind === 'failed') {
     return (
       <AuthFrame title="Invite" state={{ notice: null, error: null }}>
-        <p role="alert" className="rounded-md bg-red-50 dark:bg-red-950/40 p-3 text-sm text-red-900 dark:text-red-200">
+        <p role="alert" className={errorClass}>
           {peek.offline ? 'Cannot reach the server. Opening an invite needs a connection.' : 'The invite could not be loaded.'}
         </p>
         <Button
+          size="lg"
+          className="w-full"
           onClick={() => {
             setPeek({ kind: 'loading' });
             setAttempt((n) => n + 1);
@@ -73,7 +77,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
     const reason = invite.state === 'revoked' ? 'not_found' : invite.state;
     return (
       <AuthFrame title={CLOSED_TITLE[reason]} state={{ notice: null, error: null }}>
-        <p role="status" data-testid="invite-closed" className="text-sm">
+        <p role="status" data-testid="invite-closed" className="text-sm leading-relaxed text-muted-foreground">
           {closedText(reason, invite.state === 'not_found' ? null : invite.orgName)}
         </p>
       </AuthFrame>
@@ -97,15 +101,18 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
   }
   return (
     <AuthFrame title={`Join ${invite.orgName}`} state={{ notice: null, error: state.error }}>
-      <p className="rounded-xl bg-muted p-4 text-sm" data-testid="invite-summary">
-        <strong>{invite.inviterName ?? 'Someone'}</strong> invited you to{' '}
-        {invite.createsOrg ? 'be the first owner of' : 'join'} <strong>{invite.orgName}</strong> as{' '}
-        <span className="font-medium break-all">{invite.invitedEmail}</span>.
-      </p>
-      <form className="flex flex-col gap-3" onSubmit={join} noValidate>
+      <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 p-4">
+        <Avatar name={invite.inviterName ?? 'Someone'} className="size-9 text-[13px]" />
+        <p className="min-w-0 self-center text-sm leading-relaxed" data-testid="invite-summary">
+          <strong className="font-semibold">{invite.inviterName ?? 'Someone'}</strong> invited you to{' '}
+          {invite.createsOrg ? 'be the first owner of' : 'join'} <strong className="font-semibold">{invite.orgName}</strong> as{' '}
+          <span className="font-medium wrap-anywhere">{invite.invitedEmail}</span>.
+        </p>
+      </div>
+      <form className="flex flex-col gap-4" onSubmit={join} noValidate>
         {!invite.hasAccount && (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-name`} className="text-sm font-medium">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor={`${id}-name`} className="text-sm font-medium mouse:text-[13px]">
               Your full name
             </label>
             <Input
@@ -113,6 +120,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
               autoComplete="name"
               autoFocus
               maxLength={120}
+              className="h-12 aria-invalid:border-danger mouse:h-10"
               aria-invalid={nameError !== null}
               aria-describedby={nameError ? `${id}-name-error` : undefined}
               value={name}
@@ -122,16 +130,16 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
               }}
             />
             {nameError && (
-              <p id={`${id}-name-error`} role="alert" className="text-sm text-red-700 dark:text-red-300">
+              <p id={`${id}-name-error`} role="alert" className="text-sm font-medium text-danger-foreground mouse:text-[13px]">
                 {nameError}
               </p>
             )}
           </div>
         )}
-        <Button type="submit" loading={busy}>
+        <Button type="submit" size="lg" className="h-auto min-h-12 w-full py-2 whitespace-normal mouse:h-auto mouse:min-h-10" loading={busy}>
           Join {invite.orgName}
         </Button>
-        <p className="text-center text-xs text-muted-foreground">We will email a 6-digit code to confirm it is you.</p>
+        <p className="text-center text-[13px] text-muted-foreground">We will email a 6-digit code to confirm it is you.</p>
       </form>
     </AuthFrame>
   );

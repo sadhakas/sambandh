@@ -1,14 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Check, Plus, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { addTags, newChannel, type ChannelDraft, type FormField, type FormGroup } from '@/contacts';
 import type { FieldValue } from '@/mutations';
 import { cn } from '@/lib/utils';
-
-const chip =
-  'inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2';
-const select = 'h-10 w-full rounded-xl border border-border bg-card shadow-xs px-3 text-base sm:text-sm focus-visible:outline-2';
+import { chipBase, chipOff, chipOn, switchTrack } from './inline';
 
 /**
  * Group chips (§4.3): each toggles its group's fields; Clear forgets the remembered choice.
@@ -34,7 +31,7 @@ export function GroupChips({
             key={g.id}
             type="button"
             aria-pressed={on}
-            className={cn(groupChip, on ? 'border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20' : 'border-dashed bg-card text-foreground/80 hover:border-solid hover:bg-muted')}
+            className={cn(groupChip, on ? chipOn : 'border-dashed border-border-strong text-muted-foreground hover:border-solid hover:bg-muted/70 hover:text-foreground')}
             onClick={() => onChange(on ? chosen.filter((id) => id !== g.id) : [...chosen, g.id])}
           >
             {on ? <Check aria-hidden className="size-3.5" /> : <Plus aria-hidden className="size-3.5" />}
@@ -45,7 +42,7 @@ export function GroupChips({
       {chosen.length > 0 && (
         <button
           type="button"
-          className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+          className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:h-7 mouse:text-[13px]"
           onClick={() => onChange([])}
         >
           <RotateCcw aria-hidden className="size-3.5" />
@@ -58,7 +55,9 @@ export function GroupChips({
 }
 
 const groupChip =
-  'inline-flex h-8 items-center gap-1 rounded-full border border-border pr-3 pl-2.5 text-sm font-medium transition-[background-color,color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.96] motion-reduce:transition-none';
+  'inline-flex h-9 cursor-pointer items-center gap-1 rounded-full border pr-3 pl-2.5 text-sm font-medium transition-[background-color,color,border-color,scale] duration-150 focus-visible:outline-2 active:scale-[0.96] motion-reduce:transition-none mouse:h-7 mouse:pr-2.5 mouse:pl-2 mouse:text-[13px]';
+
+const labelClass = 'mb-1.5 block text-sm font-medium mouse:text-[13px]';
 
 export function FieldInput({
   field,
@@ -74,7 +73,7 @@ export function FieldInput({
 }) {
   const id = useId();
   const label = (
-    <label htmlFor={id} className={bare ? 'sr-only' : 'mb-1 block text-sm font-medium'}>
+    <label htmlFor={id} className={bare ? 'sr-only' : labelClass}>
       {field.name}
     </label>
   );
@@ -82,15 +81,17 @@ export function FieldInput({
   switch (field.type) {
     case 'boolean':
       return (
-        <label className="flex min-h-10 items-center gap-3 text-sm font-medium">
+        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm font-medium mouse:min-h-9 mouse:text-[13px]">
           <input
             type="checkbox"
             role="switch"
-            className="size-5 accent-primary"
+            aria-label={bare ? field.name : undefined}
+            className="peer sr-only"
             checked={value === true}
             onChange={(e) => onChange(e.target.checked)}
           />
-          {field.name}
+          <span aria-hidden className={switchTrack} />
+          {!bare && field.name}
         </label>
       );
     case 'select': {
@@ -98,7 +99,7 @@ export function FieldInput({
       return (
         <div>
           {label}
-          <select id={id} className={select} value={current?.id ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+          <Select id={id} value={current?.id ?? ''} onChange={(e) => onChange(e.target.value || null)}>
             <option value="">None</option>
             {field.options
               .filter((o) => !o.archived || o.id === current?.id)
@@ -107,7 +108,7 @@ export function FieldInput({
                   {o.archived ? `${o.label} (archived)` : o.label}
                 </option>
               ))}
-          </select>
+          </Select>
         </div>
       );
     }
@@ -115,8 +116,8 @@ export function FieldInput({
       const ids = Array.isArray(value) ? value : [];
       return (
         <fieldset>
-          <legend className="mb-1 text-sm font-medium">{field.name}</legend>
-          <div className="flex flex-wrap gap-2">
+          <legend className={bare ? 'sr-only' : labelClass}>{field.name}</legend>
+          <div className={cn('flex flex-wrap gap-1.5', bare && 'py-1')}>
             {field.options
               .filter((o) => !o.archived || ids.includes(o.id))
               .map((o) => {
@@ -127,12 +128,13 @@ export function FieldInput({
                     type="button"
                     aria-pressed={on}
                     disabled={o.archived && !on}
-                    className={cn(chip, on ? 'border-primary bg-primary/10' : 'bg-card hover:bg-muted')}
+                    className={cn(chipBase, on ? chipOn : chipOff)}
                     onClick={() => {
                       const next = on ? ids.filter((x) => x !== o.id) : [...ids, o.id];
                       onChange(next.length > 0 ? next : null);
                     }}
                   >
+                    {on && <Check aria-hidden className="size-3.5" />}
                     {o.archived ? `${o.label} (archived)` : o.label}
                   </button>
                 );
@@ -214,8 +216,9 @@ export function ChannelList({
             />
             <Button
               type="button"
-              variant="outline"
-              className="shrink-0 px-3"
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground"
               aria-label={`Remove ${noun.toLowerCase()} ${i + 1}`}
               onClick={() => onChange(items.filter((x) => x.key !== c.key))}
             >
@@ -235,7 +238,7 @@ export function ChannelList({
           setFocusKey(c.key);
         }}
       >
-        <Plus aria-hidden className="mr-1 size-4" />
+        <Plus aria-hidden className="size-4" />
         Add {noun.toLowerCase()}
       </Button>
     </fieldset>
@@ -276,12 +279,12 @@ export function TagInput({
       {tags.length > 0 && (
         <ul className="mb-2 flex flex-wrap gap-1.5" aria-label="Chosen tags">
           {tags.map((t) => (
-            <li key={t} className="inline-flex items-center rounded-full border border-border py-0.5 pr-1 pl-3 text-sm">
+            <li key={t} className="inline-flex h-8 items-center rounded-full bg-muted pr-1 pl-3 text-sm font-medium mouse:h-7 mouse:text-[13px]">
               {t}
               <button
                 type="button"
                 aria-label={`Remove tag ${t}`}
-                className="ml-1 rounded-full p-1 hover:bg-muted focus-visible:outline-2"
+                className="ml-0.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-2 mouse:size-5"
                 onClick={() => onTags(tags.filter((x) => x !== t))}
               >
                 <X aria-hidden className="size-3.5" />

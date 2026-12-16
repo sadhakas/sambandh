@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, selectClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { findPhoneOwner, newChannel, type ChannelDraft } from '@/contacts';
 import type { LocalDb } from '@/db/local';
 import { COUNTRY_CALLING_CODES } from '@/matching';
@@ -21,12 +22,12 @@ function OwnerHint({ orgId, contactId, value }: { orgId: string; contactId: stri
   const { data: owner } = useLocalQuery(query);
   if (!owner) return null;
   return (
-    <p role="status" className="fade-in mt-1 flex flex-wrap items-center gap-x-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+    <p role="status" className="fade-in mt-1.5 flex flex-wrap items-center gap-x-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-foreground">
       <span>
         Already saved as <span className="font-medium">{owner.fullName}</span>
         {owner.archived ? ' (archived)' : ''}.
       </span>
-      <Link to={`/contacts/${owner.id}`} className="font-medium underline">
+      <Link to={`/contacts/${owner.id}`} className="font-semibold underline underline-offset-4">
         Open
       </Link>
     </p>
@@ -70,7 +71,7 @@ export function PhoneInputRow({
       <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <select
           aria-label={`Country for phone ${n}`}
-          className="h-10 w-[5.5rem] shrink-0 rounded-xl border border-border bg-card shadow-xs px-2 text-base focus-visible:outline-2 sm:text-sm"
+          className={cn(selectClass, 'w-[5.75rem] shrink-0 tabular-nums mouse:w-[5.25rem]')}
           value={entry.country ?? ''}
           onChange={(e) => apply({ ...entry, country: e.target.value || null })}
         >
@@ -88,7 +89,7 @@ export function PhoneInputRow({
           autoComplete="off"
           aria-label={`Phone ${n}`}
           placeholder="Phone"
-          className="min-w-0 flex-1 sm:flex-[2]"
+          className="min-w-0 flex-1 tabular-nums sm:flex-[3]"
           value={entry.national}
           onChange={(e) => apply({ ...entry, national: e.target.value })}
           onBlur={(e) => settle(e.target.value)}
@@ -101,7 +102,7 @@ export function PhoneInputRow({
           aria-label={`Label for phone ${n}`}
           placeholder="Label, like mobile"
           list={listId}
-          className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1"
+          className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-[2]"
           value={item.label}
           onChange={(e) => onChange({ label: e.target.value })}
         />
@@ -111,7 +112,7 @@ export function PhoneInputRow({
           ))}
         </datalist>
         {onRemove && (
-          <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Remove phone ${n}`} onClick={onRemove}>
+          <Button type="button" variant="ghost" size="icon" className="shrink-0 text-muted-foreground" aria-label={`Remove phone ${n}`} onClick={onRemove}>
             <X aria-hidden className="size-4" />
           </Button>
         )}

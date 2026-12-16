@@ -1,5 +1,8 @@
 import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, GripVertical } from 'lucide-react';
+import { Avatar } from '@/components/Avatar';
+import { CountBadge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { EMPTY_FILTER, filterToParams, levelColumns, NO_LEVEL, type LevelColumn, type LevelContacts } from '@/contacts';
 import { LevelSelect, useMoveLevel } from './LevelSelect';
@@ -25,8 +28,8 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
     <section
       aria-label={column.name}
       className={cn(
-        'flex flex-col rounded-lg border border-border bg-muted/40 md:w-72 md:shrink-0',
-        over && 'ring-2 ring-primary',
+        'flex min-h-0 w-[85%] max-w-sm shrink-0 snap-center flex-col rounded-2xl bg-foreground/[0.035] ring-1 ring-border/80 transition-[background-color,box-shadow] duration-150 ring-inset md:w-auto md:max-w-none md:min-w-64 md:flex-1 md:basis-0 md:snap-start dark:bg-foreground/[0.03]',
+        over && 'bg-accent/70 ring-2 ring-primary dark:bg-accent/40',
       )}
       onDragOver={(e) => {
         if (!accepts(e)) return;
@@ -37,14 +40,14 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
     >
-      <h2 className="flex items-baseline justify-between gap-2 px-3 py-2 text-sm font-semibold">
-        <span className="truncate">{column.name}</span>
-        <span className="font-normal text-muted-foreground">{column.count}</span>
+      <h2 className="flex shrink-0 items-center gap-2 px-3.5 pt-3 pb-2 text-[15px] font-semibold mouse:text-sm">
+        <span className="min-w-0 truncate">{column.name}</span>
+        <CountBadge className="bg-card text-muted-foreground shadow-xs ring-1 ring-border">{column.count}</CountBadge>
       </h2>
       {column.count === 0 ? (
-        <p className="px-3 pb-3 text-sm text-muted-foreground">No contacts</p>
+        <p className="mx-2 mb-2 rounded-xl border border-dashed border-border-strong/80 px-3 py-6 text-center text-sm text-muted-foreground mouse:text-[13px]">No contacts</p>
       ) : (
-        <ul aria-label={`${column.name} contacts`} className="flex flex-col gap-2 px-2 pb-2">
+        <ul aria-label={`${column.name} contacts`} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-2 pt-px pb-2">
           {column.contacts.map((c) => (
             <li
               key={c.id}
@@ -53,38 +56,57 @@ function Column({ column, data, text }: { column: LevelColumn; data: LevelContac
                 e.dataTransfer.setData(DRAG_TYPE, c.id);
                 e.dataTransfer.effectAllowed = 'move';
               }}
-              className={cn('rounded-lg border border-border bg-card p-2', c.canEdit && 'cursor-grab')}
+              className={cn(
+                'group/card flex shrink-0 items-center gap-2.5 rounded-xl bg-card py-1.5 pr-1 pl-2.5 shadow-surface transition-shadow duration-150 mouse:py-2 mouse:pr-1.5',
+                c.canEdit ? 'mouse:cursor-grab mouse:hover:shadow-md mouse:active:cursor-grabbing' : 'py-2.5 pr-2.5',
+              )}
             >
-              <Link
-                to={`/contacts/${c.id}`}
-                className="block truncate font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                {c.fullName}
-              </Link>
-              {c.queued && <span className="block text-xs text-muted-foreground">not synced yet</span>}
+              <Avatar name={c.fullName} className="size-8 text-xs mouse:size-7 mouse:text-[11px]" />
+              <span className="min-w-0 flex-1">
+                <Link
+                  to={`/contacts/${c.id}`}
+                  draggable={false}
+                  className="block truncate rounded-sm text-[15px] font-medium underline-offset-4 hover:underline focus-visible:outline-2 mouse:text-sm"
+                >
+                  {c.fullName}
+                </Link>
+                {c.queued && <span className="block text-xs text-muted-foreground">not synced yet</span>}
+              </span>
               {c.canEdit && (
-                <div className="mt-1">
-                  <LevelSelect contact={c} levels={data.levels} />
-                </div>
+                <>
+                  <GripVertical
+                    aria-hidden
+                    className="hidden size-4 shrink-0 text-subtle opacity-0 transition-opacity group-hover/card:opacity-100 mouse:block motion-reduce:transition-none"
+                  />
+                  <LevelSelect contact={c} levels={data.levels} compact />
+                </>
               )}
             </li>
           ))}
         </ul>
       )}
       {column.count > column.contacts.length && (
-        <Link to={all} className="px-3 pb-3 text-sm underline focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link
+          to={all}
+          className="mx-2 mb-2 inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 mouse:text-[13px]"
+        >
           Show all {column.count} in the contact list
+          <ArrowRight aria-hidden className="size-3.5" />
         </Link>
       )}
     </section>
   );
 }
 
-/** §6.6 board: one column per level in order, then "No level"; cards move by drag or by their level choice. */
+/**
+ * §6.6 board: one column per level in order, then "No level"; cards move by drag or by their
+ * level choice. Lanes share the width on a desk and are swiped through one at a time on a phone;
+ * each scrolls on its own, so its name stays in sight.
+ */
 export function LevelBoard({ data, text }: { data: LevelContacts; text: string }) {
   const columns = levelColumns(data, COLUMN_LIMIT);
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 md:flex-row md:items-start md:overflow-x-auto">
+    <div className="flex min-h-0 flex-1 snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 max-md:no-scrollbar md:snap-proximity md:scroll-px-8 md:px-8 md:pb-6">
       {columns.map((column) => (
         <Column key={column.id ?? NO_LEVEL} column={column} data={data} text={text} />
       ))}

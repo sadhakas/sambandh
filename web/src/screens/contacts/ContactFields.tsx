@@ -6,7 +6,7 @@ import { useSession } from '@/shell';
 import { GroupChips } from './formInputs';
 import { FieldRow, ghost, InlineField, InlineTags, GhostInput, useContactSave } from './inline';
 
-const chip = 'inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-sm';
+const chip = 'inline-flex h-7 items-center rounded-full bg-muted px-2.5 text-sm font-medium mouse:h-6 mouse:text-[13px]';
 
 function FieldValue({ field }: { field: DetailField }) {
   if (field.type === 'multi_select') {
@@ -26,7 +26,7 @@ function FieldValue({ field }: { field: DetailField }) {
       return <span>{fieldDateText(value)}</span>;
     case 'url':
       return /^https?:\/\//i.test(value) ? (
-        <a href={value} target="_blank" rel="noreferrer noopener" className="break-all underline">
+        <a href={value} target="_blank" rel="noreferrer noopener" className="break-all text-primary underline-offset-4 hover:underline">
           {value}
         </a>
       ) : (
@@ -34,13 +34,13 @@ function FieldValue({ field }: { field: DetailField }) {
       );
     case 'phone':
       return (
-        <a href={telHref(value, null)} className="underline">
+        <a href={telHref(value, null)} className="text-primary tabular-nums underline-offset-4 hover:underline">
           {value}
         </a>
       );
     case 'email':
       return (
-        <a href={`mailto:${value}`} className="break-all underline">
+        <a href={`mailto:${value}`} className="break-all text-primary underline-offset-4 hover:underline">
           {value}
         </a>
       );
@@ -50,7 +50,7 @@ function FieldValue({ field }: { field: DetailField }) {
 }
 
 function GroupHeading({ children }: { children: string }) {
-  return <h3 className="mt-3 mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{children}</h3>;
+  return <h3 className="mt-4 mb-1.5 border-t border-border pt-3 text-[13px] font-semibold">{children}</h3>;
 }
 
 /** Read-only: every non-empty field (§4.5), general ones first and then group by group. */
@@ -66,10 +66,10 @@ function ReadFields({ detail, schema }: { detail: ContactDetail; schema: FormSch
     })
     .filter((s) => s.fields.length > 0);
   const rows = (fields: DetailField[]) => (
-    <dl className="flex flex-col gap-1.5">
+    <dl className="flex flex-col gap-2 text-[15px] mouse:text-sm">
       {fields.map((f) => (
-        <div key={f.id} className="grid grid-cols-[minmax(6rem,min(34%,11rem))_1fr] gap-x-2">
-          <dt className="truncate text-sm text-muted-foreground">{f.name}</dt>
+        <div key={f.id} className="grid grid-cols-[minmax(6rem,min(34%,10rem))_minmax(0,1fr)] gap-x-2">
+          <dt className="truncate text-sm text-muted-foreground mouse:text-[13px]">{f.name}</dt>
           <dd className="min-w-0">
             <FieldValue field={f} />
           </dd>
@@ -80,7 +80,7 @@ function ReadFields({ detail, schema }: { detail: ContactDetail; schema: FormSch
   const hasTags = detail.tags.length > 0 || detail.flags.length > 0;
   return (
     <>
-      {detail.address.trim() && <p className="mt-2 whitespace-pre-wrap">{detail.address}</p>}
+      {detail.address.trim() && <p className="text-[15px] whitespace-pre-wrap mouse:text-sm">{detail.address}</p>}
       {hasTags && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags and flags">
           {detail.tags.map((t) => (
@@ -89,7 +89,7 @@ function ReadFields({ detail, schema }: { detail: ContactDetail; schema: FormSch
             </li>
           ))}
           {detail.flags.map((f) => (
-            <li key={`flag-${f.id}`} className={`${chip} bg-muted`}>
+            <li key={`flag-${f.id}`} className={`${chip} bg-accent text-accent-foreground`}>
               {f.name}
             </li>
           ))}
@@ -135,7 +135,7 @@ function EditFields({
   return (
     <>
       {!search.trim() && (
-        <div className="-mx-2 mt-1 flex flex-col">
+        <div className="-mx-2 flex flex-col">
           <GhostInput
             multiline
             label="Address"
@@ -171,20 +171,20 @@ function FieldSearch({ value, onChange }: { value: string; onChange: (v: string)
         type="button"
         aria-label="Search fields"
         onClick={() => setOpen(true)}
-        className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+        className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:size-7"
       >
         <Search aria-hidden className="size-4" />
       </button>
     );
   return (
     <span className="relative inline-flex min-w-40 flex-1 items-center">
-      <Search aria-hidden className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
+      <Search aria-hidden className="pointer-events-none absolute left-2.5 size-3.5 text-subtle" />
       <input
         autoFocus
         type="search"
         aria-label="Search fields"
         placeholder="Search all fields"
-        className={`${ghost} h-8 rounded-full border-border bg-card pl-8`}
+        className={`${ghost} h-9 rounded-full border-border-strong/80 bg-card pl-8 mouse:h-7`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -199,7 +199,7 @@ function FieldSearch({ value, onChange }: { value: string; onChange: (v: string)
         <button
           type="button"
           aria-label="Clear search"
-          className="absolute right-1 inline-flex size-6 items-center justify-center rounded-full hover:bg-muted"
+          className="absolute right-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-hover hover:text-foreground"
           onClick={() => {
             onChange('');
             setOpen(false);
@@ -243,7 +243,7 @@ export function GroupBar({
 }) {
   if (schema.fields.length === 0) return null;
   return (
-    <div className={flush ? undefined : 'px-4 pb-3'}>
+    <div className={flush ? undefined : 'pb-3'}>
       {schema.groups.length > 0 ? (
         <GroupChips groups={schema.groups} chosen={chosen} onChange={onChoose}>
           <FieldSearch value={search} onChange={onSearch} />

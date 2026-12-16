@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { inviteActions, loadInviteForm, type InviteEntry, type InviteForm, type InviteStatus } from '@/admin';
+import { MailPlus } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import { adminErrorText } from '@/runtime';
 import { useLocalQuery, useScope, useSession } from '@/shell';
 import { InviteFormPanel } from './InviteFormPanel';
 import { InviteLinkBox } from './InviteLinkBox';
-import { Badge, OfflineNote, selectClass, shortDate } from './parts';
+import { gutter, InviteStatusBadge, RoleBadge, rowClass, rowText, rowTitle, SectionHead, TableHead } from './layout';
+import { OfflineNote, selectClass, shortDate } from './parts';
 import { useDeferredAction } from '../useAction';
 import { usePendingKeys } from '../usePendingKeys';
 import { useAdminAction, useOnline } from './useAdminAction';
@@ -20,6 +24,8 @@ const FILTERS: { value: InviteStatus | ''; label: string }[] = [
   { value: 'expired', label: 'Expired' },
   { value: 'revoked', label: 'Revoked' },
 ];
+
+const COLS = 'lg:grid-cols-[minmax(0,1.7fr)_7rem_5rem_10.5rem]';
 
 type ListState = { kind: 'loading' } | { kind: 'failed'; text: string } | { kind: 'ready'; items: InviteEntry[] };
 
@@ -49,59 +55,63 @@ export function InvitesTab() {
     };
   }, [session, orgId, online, reload]);
 
-  if (!org || !form) return <LoadingState className="px-0">Loading…</LoadingState>;
+  if (!org || !form) return <LoadingState>Loading…</LoadingState>;
   const shown = list.kind === 'ready' ? list.items.filter((i) => !filter || i.status === filter) : [];
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
       {!online && <OfflineNote>You are offline. Invites need a connection.</OfflineNote>}
       <InviteFormPanel orgId={org.id} myRole={org.role} form={form} online={online} onSent={refresh} />
-      <section aria-labelledby="invite-list-title" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="invite-list-title" className="text-base font-semibold">
-            Invites
-          </h2>
-          <select aria-label="Show invites" className={selectClass} value={filter} onChange={(e) => setFilter(e.target.value as InviteStatus | '')}>
-            {FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <Card aria-labelledby="invite-list-title" className="overflow-hidden">
+        <SectionHead
+          title="Invites"
+          titleId="invite-list-title"
+          action={
+            <select aria-label="Show invites" className={selectClass} value={filter} onChange={(e) => setFilter(e.target.value as InviteStatus | '')}>
+              {FILTERS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          }
+        />
         {list.kind === 'loading' ? (
-          <LoadingState className="px-0">Loading invites…</LoadingState>
+          <div className="border-t border-border">
+            <LoadingState>Loading invites…</LoadingState>
+          </div>
         ) : list.kind === 'failed' ? (
-          <div className="flex flex-col items-start gap-2 text-sm">
-            <p>{list.text}</p>
+          <div className={cn(gutter, 'flex flex-col items-start gap-3 border-t border-border py-4 text-sm')}>
+            <p className="text-danger-foreground">{list.text}</p>
             <Button size="sm" variant="outline" onClick={refresh}>
               Try again
             </Button>
           </div>
         ) : shown.length === 0 ? (
-          <BlankState
-            className="px-0"
-            blank={{ kind: 'empty', title: filter ? 'No invites with this status' : 'No invites yet', hint: 'Invites you send show here with their status.' }}
-          />
+          <div className="border-t border-border">
+            <BlankState
+              icon={MailPlus}
+              blank={{ kind: 'empty', title: filter ? 'No invites with this status' : 'No invites yet', hint: 'Invites you send show here with their status.' }}
+            />
+          </div>
         ) : (
-          <ul aria-label="Invite list" className="divide-y divide-border rounded-xl border border-border bg-card">
-            {shown.map((i) => (
-              <InviteRow key={i.id} invite={i} form={form} online={online} onChanged={refresh} />
-            ))}
-          </ul>
+          <>
+            <TableHead cols={COLS}>
+              <span>Invite</span>
+              <span>Role</span>
+              <span>Status</span>
+            </TableHead>
+            <ul aria-label="Invite list" className="divide-y divide-border max-lg:border-t max-lg:border-border">
+              {shown.map((i) => (
+                <InviteRow key={i.id} invite={i} form={form} online={online} onChanged={refresh} />
+              ))}
+            </ul>
+          </>
         )}
-      </section>
-    </div>
+      </Card>
+    </>
   );
 }
-
-const STATUS_STYLE: Record<InviteStatus, string> = {
-  pending: 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200',
-  accepted: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
-  declined: 'border-border text-foreground/80',
-  expired: 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
-  revoked: 'border-border text-foreground/80',
-};
 
 function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; form: InviteForm; online: boolean; onChanged: () => void }) {
   const [link, setLink] = useState<string | null>(null);
@@ -126,35 +136,45 @@ function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; f
   if (pending.has(key)) return null;
 
   return (
-    <li className="flex flex-col gap-1 p-3" aria-label={`Invite for ${invite.email}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-all font-medium">{invite.email}</span>
-        <Badge>{invite.role === 'owner' ? 'creates the org' : invite.role}</Badge>
-        <Badge className={STATUS_STYLE[invite.status]}>{invite.status}</Badge>
-      </div>
-      {invite.poolRoles.length > 0 && (
-        <p className="text-sm text-muted-foreground">Pools: {invite.poolRoles.map((g) => `${form.poolName(g.poolId)} (${g.role})`).join(', ')}</p>
-      )}
-      <p className="text-xs text-muted-foreground">
-        {invite.invitedBy ? `Invited by ${form.name(invite.invitedBy)}` : 'Invited'}
-        {invite.createdAt && ` on ${shortDate(invite.createdAt)}`}
-        {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
-      </p>
-      {link && <InviteLinkBox email={invite.email} token={link} />}
-      {(actions.resend || actions.revoke) && (
-          <div className="flex flex-wrap gap-2">
-            {actions.resend && (
-              <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => void resend()}>
-                Resend
-              </Button>
-            )}
-            {actions.revoke && (
-              <Button size="sm" variant="outline" disabled={!online || busy} onClick={revoke}>
-                Revoke
-              </Button>
-            )}
-          </div>
+    <li className={cn(rowClass, 'grid-cols-[minmax(0,1fr)_auto]', COLS)} aria-label={`Invite for ${invite.email}`}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className={rowTitle}>{invite.email}</span>
+        {invite.poolRoles.length > 0 && (
+          <p className={rowText}>Pools: {invite.poolRoles.map((g) => `${form.poolName(g.poolId)} (${g.role})`).join(', ')}</p>
         )}
+        <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">
+          {invite.invitedBy ? `Invited by ${form.name(invite.invitedBy)}` : 'Invited'}
+          {invite.createdAt && ` on ${shortDate(invite.createdAt)}`}
+          {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
+        </p>
+      </div>
+      <div className="flex flex-col items-end gap-1.5 self-start lg:contents">
+        <span className="flex lg:col-start-2 lg:row-start-1">
+          <RoleBadge role={invite.role}>{invite.role === 'owner' ? 'creates the org' : invite.role}</RoleBadge>
+        </span>
+        <span className="flex lg:col-start-3 lg:row-start-1">
+          <InviteStatusBadge status={invite.status} />
+        </span>
+      </div>
+      {(actions.resend || actions.revoke) && (
+        <div className="col-span-full flex flex-wrap gap-2 lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:justify-self-end">
+          {actions.resend && (
+            <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => void resend()}>
+              Resend
+            </Button>
+          )}
+          {actions.revoke && (
+            <Button size="sm" variant="outline" disabled={!online || busy} onClick={revoke}>
+              Revoke
+            </Button>
+          )}
+        </div>
+      )}
+      {link && (
+        <div className="col-span-full">
+          <InviteLinkBox email={invite.email} token={link} />
+        </div>
+      )}
     </li>
   );
 }

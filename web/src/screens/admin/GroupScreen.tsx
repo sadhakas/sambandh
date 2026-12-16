@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Shapes, Trash2 } from 'lucide-react';
 import type { GroupEntry, GroupList } from '@/admin';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
+import { BackLink, DetailHead, gutter, rowText, rowTitle, SectionHead } from './layout';
 import { ConfirmBar, OfflineNote } from './parts';
 import { GroupFieldChoice, useGroups } from './GroupsTab';
 import { RenameForm } from './RenameForm';
@@ -13,31 +17,41 @@ export function GroupScreen() {
   const { groupId = '' } = useParams();
   const { data } = useGroups();
   const online = useOnline();
-  if (!data) return <LoadingState className="px-0">Loading group…</LoadingState>;
+  if (!data) return <LoadingState>Loading group…</LoadingState>;
   const group = data.groups.find((g) => g.id === groupId);
-  const back = (
-    <Link to=".." relative="path" className="text-sm text-muted-foreground underline">
-      All groups
-    </Link>
-  );
   if (!group)
-    return <BlankState className="px-0" blank={{ kind: 'empty', title: 'Group not found', hint: 'It was deleted or is not on this device.' }} action={back} />;
+    return (
+      <Card>
+        <BlankState
+          icon={Shapes}
+          blank={{ kind: 'empty', title: 'Group not found', hint: 'It was deleted or is not on this device.' }}
+          action={<BackLink>All groups</BackLink>}
+        />
+      </Card>
+    );
   const name = (id: string) => data.fields.find((f) => f.id === id)?.name ?? 'Unknown field';
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        {back}
-        <h2 className="break-words text-base font-semibold">{group.name}</h2>
-      </div>
+    <div className="flex w-full max-w-2xl flex-col gap-4 md:gap-6">
+      <DetailHead back={<BackLink>All groups</BackLink>} title={group.name} />
       {data.manage ? (
         <>
           {!online && <OfflineNote>You are offline. Group changes need a connection.</OfflineNote>}
           <GroupSettings key={group.name} group={group} data={data} online={online} />
         </>
       ) : (
-        <ul aria-label="Fields in the group" className="list-disc pl-5 text-sm">
-          {group.fieldIds.length === 0 ? <li>No fields yet</li> : group.fieldIds.map((id) => <li key={id}>{name(id)}</li>)}
-        </ul>
+        <Card className="overflow-hidden">
+          <ul aria-label="Fields in the group" className="divide-y divide-border">
+            {group.fieldIds.length === 0 ? (
+              <li className={cn(gutter, rowText, 'py-3')}>No fields yet</li>
+            ) : (
+              group.fieldIds.map((id) => (
+                <li key={id} className={cn(gutter, rowTitle, 'py-3 lg:py-2.5')}>
+                  {name(id)}
+                </li>
+              ))
+            )}
+          </ul>
+        </Card>
       )}
     </div>
   );
@@ -57,30 +71,32 @@ function GroupSettings({ group, data, online }: { group: GroupEntry; data: Group
   };
   return (
     <>
-      <section aria-labelledby="group-name-title" className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
-        <h3 id="group-name-title" className="text-sm font-semibold">
-          Name
-        </h3>
-        <RenameForm label="Group name" value={group.name} online={online} busy={busy} onSave={rename} />
-      </section>
-      <section aria-label="Group fields" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-        <p className="text-sm text-muted-foreground">
+      <Card aria-labelledby="group-name-title">
+        <SectionHead level={3} title="Name" titleId="group-name-title" />
+        <div className={cn(gutter, 'pb-4')}>
+          <RenameForm label="Group name" value={group.name} online={online} busy={busy} onSave={rename} />
+        </div>
+      </Card>
+      <Card aria-label="Group fields" className="flex flex-col gap-4 px-4 py-4 md:px-5">
+        <p className="text-sm leading-relaxed text-muted-foreground mouse:text-[13px]">
           The contact form shows these fields when this group&apos;s chip is on. A field can be in several groups. Changes save as you tap.
         </p>
         <GroupFieldChoice data={data} value={group.fieldIds} onChange={saveFields} disabled={!online || busy} />
-      </section>
+      </Card>
       {confirming ? (
         <ConfirmBar
           question={`Delete ${group.name}?`}
           detail="Contacts and their field values stay as they are; only the chip on the contact form goes."
           confirm="Delete"
+          danger
           busy={busy}
           onConfirm={() => void remove()}
           onCancel={() => setConfirming(false)}
         />
       ) : (
         <div>
-          <Button variant="outline" size="sm" disabled={!online || busy} onClick={() => setConfirming(true)}>
+          <Button variant="danger-outline" size="sm" disabled={!online || busy} onClick={() => setConfirming(true)}>
+            <Trash2 aria-hidden className="size-4" />
             Delete group
           </Button>
         </div>

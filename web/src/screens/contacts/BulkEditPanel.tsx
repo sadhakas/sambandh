@@ -110,9 +110,9 @@ export function BulkEditPanel({
   };
 
   return (
-    <section aria-labelledby="bulk-title" className="flex flex-col gap-4 px-4 pb-6">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="bulk-title" className="text-base font-semibold">
+    <section aria-labelledby="bulk-title" className="surface mx-3 mt-3 flex w-auto max-w-xl flex-col gap-4 px-4 py-4 md:mx-0 md:mt-0 md:w-full md:px-5">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="bulk-title" className="text-[15px] font-semibold">
           Change {contacts(contactIds.length)}
         </h2>
         <Button variant="outline" size="sm" onClick={() => onClose(false)} disabled={busy}>
@@ -209,10 +209,10 @@ function ChangeInputs(p: {
     );
   if (p.action === 'add_tags' || p.action === 'replace_tags')
     return (
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <TagInput tags={p.tags} text={p.tagText} onTags={p.onTags} onText={p.onTagText} />
         {p.action === 'replace_tags' && (
-          <p className="text-xs text-muted-foreground">Each contact ends up with exactly these tags; an empty list removes all tags.</p>
+          <p className="text-[13px] leading-snug text-muted-foreground">Each contact ends up with exactly these tags; an empty list removes all tags.</p>
         )}
       </div>
     );
@@ -234,7 +234,7 @@ function ChangeInputs(p: {
       {field && (
         <div>
           <FieldInput key={field.id} field={field} value={p.value} onChange={p.onValue} />
-          <p className="mt-1 text-xs text-muted-foreground">Leave it empty to clear the field.</p>
+          <p className="mt-1.5 text-[13px] leading-snug text-muted-foreground">Leave it empty to clear the field.</p>
         </div>
       )}
     </>
@@ -247,7 +247,7 @@ function CountsText({ counts }: { counts: BulkCounts }) {
   if (counts.unchanged > 0) lines.push(counts.unchanged === 1 ? '1 contact already has it.' : `${counts.unchanged} contacts already have it.`);
   if (counts.notEditable > 0) lines.push(`${contacts(counts.notEditable)} skipped: view only or archived.`);
   return (
-    <p role="status" data-testid="bulk-counts" className="text-sm">
+    <p role="status" data-testid="bulk-counts" className="rounded-xl bg-muted/70 px-3.5 py-3 text-sm leading-relaxed">
       {lines.join(' ')}
     </p>
   );
@@ -272,7 +272,7 @@ function ReplaceConfirm({
   onCancel: () => void;
 }) {
   return (
-    <div role="group" aria-label={question} className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+    <div role="group" aria-label={question} className="flex flex-col gap-2.5 rounded-xl bg-warning-soft p-3.5 text-sm text-warning-foreground">
       <p className="font-medium">{question}</p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={busy} onClick={onReplace} autoFocus>

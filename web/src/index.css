@@ -1,64 +1,298 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Density follows the pointer, layout follows the width: controls are sized for a finger unless a mouse is in use. */
+@custom-variant mouse {
+  @media (hover: hover) and (pointer: fine) {
+    @slot;
+  }
+}
 
 :root {
-  --background: oklch(0.985 0.003 200);
-  --foreground: oklch(0.2 0.018 230);
+  --background: oklch(0.974 0.004 250);
+  --foreground: oklch(0.24 0.028 262);
   --card: oklch(1 0 0);
-  --primary: oklch(0.51 0.086 186);
+  --popover: oklch(1 0 0);
+  --primary: oklch(0.505 0.088 184);
+  --primary-hover: oklch(0.455 0.082 184);
   --primary-foreground: oklch(0.99 0.004 186);
-  --muted: oklch(0.955 0.006 200);
-  --muted-foreground: oklch(0.47 0.018 230);
-  --border: oklch(0.91 0.008 210);
-  --accent: oklch(0.95 0.03 186);
-  --accent-foreground: oklch(0.38 0.07 186);
-  --overlay: oklch(0.2 0.02 230 / 0.4);
+  --muted: oklch(0.958 0.005 250);
+  --muted-foreground: oklch(0.49 0.022 258);
+  --subtle: oklch(0.545 0.018 258);
+  --border: oklch(0.918 0.007 250);
+  --border-strong: oklch(0.865 0.01 250);
+  --hover: oklch(0.24 0.028 262 / 0.05);
+  --accent: oklch(0.956 0.028 184);
+  --accent-foreground: oklch(0.37 0.07 186);
+  --ring: oklch(0.6 0.1 184);
+  --overlay: oklch(0.22 0.03 262 / 0.42);
+  --inverse: oklch(0.25 0.025 262);
+  --inverse-foreground: oklch(0.97 0.004 250);
+
+  --danger: oklch(0.56 0.2 25);
+  --danger-soft: oklch(0.962 0.022 20);
+  --danger-foreground: oklch(0.46 0.17 26);
+  --warning: oklch(0.74 0.15 72);
+  --warning-soft: oklch(0.967 0.04 88);
+  --warning-foreground: oklch(0.45 0.1 62);
+  --success: oklch(0.6 0.14 155);
+  --success-soft: oklch(0.962 0.034 158);
+  --success-foreground: oklch(0.42 0.1 156);
+  --info: oklch(0.58 0.15 250);
+  --info-soft: oklch(0.962 0.022 250);
+  --info-foreground: oklch(0.45 0.14 255);
+
+  --elev-xs: 0 1px 2px oklch(0.24 0.03 262 / 0.05);
+  --elev-sm: 0 1px 2px oklch(0.24 0.03 262 / 0.06), 0 1px 3px oklch(0.24 0.03 262 / 0.05);
+  --elev-md: 0 2px 4px -1px oklch(0.24 0.03 262 / 0.06), 0 4px 10px -2px oklch(0.24 0.03 262 / 0.08);
+  --elev-lg: 0 4px 8px -2px oklch(0.24 0.03 262 / 0.06), 0 12px 24px -6px oklch(0.24 0.03 262 / 0.12);
+  --elev-xl: 0 8px 16px -6px oklch(0.24 0.03 262 / 0.08), 0 24px 48px -12px oklch(0.24 0.03 262 / 0.18);
+  --elev-surface: 0 0 0 1px oklch(0.24 0.03 262 / 0.07), 0 1px 2px oklch(0.24 0.03 262 / 0.04), 0 2px 6px -2px oklch(0.24 0.03 262 / 0.05);
+  --elev-float: 0 0 0 1px oklch(0.24 0.03 262 / 0.08), 0 4px 10px -2px oklch(0.24 0.03 262 / 0.08), 0 16px 36px -8px oklch(0.24 0.03 262 / 0.18);
+  --elev-modal: 0 0 0 1px oklch(0.24 0.03 262 / 0.08), 0 12px 24px -8px oklch(0.24 0.03 262 / 0.14), 0 32px 72px -16px oklch(0.24 0.03 262 / 0.28);
+  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 0 0 1px var(--primary-hover), 0 1px 2px oklch(0.24 0.03 262 / 0.16);
+  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 0 0 1px oklch(0.5 0.19 25), 0 1px 2px oklch(0.24 0.03 262 / 0.16);
+
+  --radius-control: 0.75rem;
+  --radius-surface: 1rem;
+  --radius-sheet: 1.5rem;
+  --header-h: 3.5rem;
+  --sidebar-w: 15rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --radius-control: 0.5rem;
+    --radius-surface: 0.75rem;
+    --radius-sheet: 1rem;
+  }
 }
 
 .dark {
-  --background: oklch(0.165 0.01 230);
-  --foreground: oklch(0.95 0.005 210);
-  --card: oklch(0.205 0.012 230);
-  --primary: oklch(0.78 0.11 182);
+  --background: oklch(0.158 0.008 255);
+  --foreground: oklch(0.955 0.005 250);
+  --card: oklch(0.198 0.01 255);
+  --popover: oklch(0.228 0.012 255);
+  --primary: oklch(0.76 0.11 180);
+  --primary-hover: oklch(0.81 0.105 180);
   --primary-foreground: oklch(0.2 0.03 190);
-  --muted: oklch(0.255 0.012 230);
-  --muted-foreground: oklch(0.72 0.014 220);
-  --border: oklch(0.3 0.012 230);
-  --accent: oklch(0.3 0.05 186);
+  --muted: oklch(0.25 0.012 255);
+  --muted-foreground: oklch(0.72 0.015 252);
+  --subtle: oklch(0.635 0.015 252);
+  --border: oklch(0.275 0.012 255);
+  --border-strong: oklch(0.35 0.014 255);
+  --hover: oklch(1 0 0 / 0.06);
+  --accent: oklch(0.3 0.05 184);
   --accent-foreground: oklch(0.88 0.08 182);
-  --overlay: oklch(0.05 0 0 / 0.6);
+  --ring: oklch(0.7 0.11 180);
+  --overlay: oklch(0.05 0 0 / 0.62);
+  --inverse: oklch(0.93 0.005 250);
+  --inverse-foreground: oklch(0.2 0.01 255);
+
+  --danger: oklch(0.68 0.18 25);
+  --danger-soft: oklch(0.29 0.065 22);
+  --danger-foreground: oklch(0.86 0.085 22);
+  --warning: oklch(0.8 0.14 80);
+  --warning-soft: oklch(0.31 0.055 78);
+  --warning-foreground: oklch(0.88 0.1 85);
+  --success: oklch(0.74 0.14 155);
+  --success-soft: oklch(0.29 0.055 158);
+  --success-foreground: oklch(0.87 0.1 156);
+  --info: oklch(0.72 0.13 248);
+  --info-soft: oklch(0.29 0.06 255);
+  --info-foreground: oklch(0.86 0.075 248);
+
+  --elev-xs: 0 1px 2px oklch(0 0 0 / 0.3);
+  --elev-sm: 0 1px 2px oklch(0 0 0 / 0.36), 0 1px 3px oklch(0 0 0 / 0.26);
+  --elev-md: 0 2px 4px -1px oklch(0 0 0 / 0.4), 0 4px 10px -2px oklch(0 0 0 / 0.36);
+  --elev-lg: 0 4px 8px -2px oklch(0 0 0 / 0.4), 0 12px 24px -6px oklch(0 0 0 / 0.46);
+  --elev-xl: 0 8px 16px -6px oklch(0 0 0 / 0.44), 0 24px 48px -12px oklch(0 0 0 / 0.56);
+  --elev-surface: 0 0 0 1px oklch(1 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.3);
+  --elev-float: 0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 10px -2px oklch(0 0 0 / 0.4), 0 16px 36px -8px oklch(0 0 0 / 0.56);
+  --elev-modal: 0 0 0 1px oklch(1 0 0 / 0.1), 0 12px 24px -8px oklch(0 0 0 / 0.5), 0 32px 72px -16px oklch(0 0 0 / 0.7);
+  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 0 0 1px oklch(0.68 0.11 180), 0 1px 2px oklch(0 0 0 / 0.4);
+  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 0 0 1px oklch(0.6 0.18 25), 0 1px 2px oklch(0 0 0 / 0.4);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.05);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-popover: var(--popover);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-hover: var(--hover);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
   --color-overlay: var(--overlay);
-  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.05);
-  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
+
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-surface);
+  --radius-3xl: var(--radius-sheet);
+
+  --shadow-xs: var(--elev-xs);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+  --shadow-xl: var(--elev-xl);
+  --shadow-2xl: var(--elev-modal);
+  --shadow-surface: var(--elev-surface);
+  --shadow-float: var(--elev-float);
+  --shadow-modal: var(--elev-modal);
+  --shadow-button: var(--elev-button);
+  --shadow-button-danger: var(--elev-danger);
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'cv11', 'ss01';
+    font-feature-settings: 'cv11', 'ss01', 'calt';
+    letter-spacing: -0.008em;
+    text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
   }
   :focus-visible {
-    outline-color: var(--color-primary);
+    outline-color: var(--color-ring);
+    outline-offset: 2px;
   }
   ::selection {
-    background: color-mix(in oklch, var(--color-primary) 25%, transparent);
+    background: color-mix(in oklch, var(--color-primary) 24%, transparent);
+  }
+  ::placeholder {
+    color: var(--color-subtle);
+    opacity: 1;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.017em;
+  }
+
+  /* Tick boxes drawn by us: a soft square for choosing, `.round` for ticking a task off. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    appearance: none;
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    vertical-align: middle;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: 0.3125rem;
+    background: var(--color-card);
+    box-shadow: var(--elev-xs);
+    cursor: pointer;
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      box-shadow 140ms ease-out;
+  }
+  input[type='radio'],
+  input[type='checkbox'].round {
+    border-radius: 9999px;
+  }
+  input[type='checkbox']::after {
+    content: '';
+    width: 0.75rem;
+    height: 0.75rem;
+    background: var(--color-primary-foreground);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.2 2.4 2.4 4.6-5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    scale: 0;
+    transition: scale 160ms var(--ease-spring);
+  }
+  input[type='radio']::after {
+    content: '';
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 9999px;
+    background: var(--color-primary-foreground);
+    scale: 0;
+    transition: scale 160ms var(--ease-spring);
+  }
+  input[type='checkbox']:hover:not(:disabled),
+  input[type='radio']:hover:not(:disabled) {
+    border-color: var(--color-primary);
+  }
+  input[type='checkbox']:checked,
+  input[type='radio']:checked,
+  input[type='checkbox']:indeterminate {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+  }
+  input[type='checkbox']:checked::after,
+  input[type='radio']:checked::after {
+    scale: 1;
+  }
+  input[type='checkbox']:indeterminate::after {
+    scale: 1;
+    mask: none;
+    width: 0.5rem;
+    height: 0.125rem;
+    border-radius: 1px;
+  }
+  input[type='checkbox']:disabled,
+  input[type='radio']:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  input[type='checkbox']:focus-visible,
+  input[type='radio']:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  @media (pointer: coarse) {
+    input[type='checkbox'],
+    input[type='radio'] {
+      width: 1.375rem;
+      height: 1.375rem;
+      border-radius: 0.4375rem;
+    }
+    input[type='radio'],
+    input[type='checkbox'].round {
+      border-radius: 9999px;
+    }
+    input[type='checkbox']::after {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
   }
 }
 
@@ -67,12 +301,20 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
   outline: none;
 }
 
+/* Thin, quiet scroll bars where a mouse shows them all the time. */
+@media (hover: hover) and (pointer: fine) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--color-foreground) 18%, transparent) transparent;
+  }
+}
+
 /* Motion: short and quiet, and off for people who ask for less of it. */
 @keyframes toast-in {
   from {
     opacity: 0;
     translate: 0 0.75rem;
-    scale: 0.98;
+    scale: 0.96;
   }
 }
 @keyframes sheet-up {
@@ -83,7 +325,7 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
 @keyframes pop-in {
   from {
     opacity: 0;
-    scale: 0.96;
+    scale: 0.97;
   }
 }
 @keyframes fade-in {
@@ -100,13 +342,18 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
 @keyframes menu-in {
   from {
     opacity: 0;
-    scale: 0.96;
+    scale: 0.97;
     translate: 0 -0.25rem;
+  }
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
   }
 }
 
 .toast {
-  animation: toast-in 220ms var(--ease-spring);
+  animation: toast-in 240ms var(--ease-spring);
 }
 .fade-in {
   animation: fade-in 160ms ease-out;
@@ -118,8 +365,15 @@ h1[tabindex='-1']:focus:not(:focus-visible) {
   animation: rise-in 220ms var(--ease-out-soft);
 }
 .menu-in {
-  transform-origin: top right;
-  animation: menu-in 160ms var(--ease-out-soft);
+  transform-origin: top;
+  animation: menu-in 150ms var(--ease-out-soft);
+}
+.sheet-in {
+  animation: sheet-up 300ms var(--ease-spring);
+}
+.skeleton {
+  background: linear-gradient(100deg, var(--color-muted) 40%, color-mix(in oklch, var(--color-muted) 55%, var(--color-card)) 50%, var(--color-muted) 60%) 0 0 / 200% 100%;
+  animation: shimmer 1.4s linear infinite;
 }
 dialog.sheet {
   transition:
@@ -127,11 +381,11 @@ dialog.sheet {
     opacity 200ms ease-out;
 }
 dialog.sheet[open] {
-  animation: sheet-up 280ms var(--ease-spring);
+  animation: sheet-up 300ms var(--ease-spring);
 }
 dialog.sheet[open]::backdrop {
   background: var(--overlay);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
   animation: fade-in 200ms ease-out;
 }
 @media (min-width: 40rem) {
@@ -151,11 +405,17 @@ dialog.sheet[open]::backdrop {
   .pop-in,
   .rise-in,
   .menu-in,
+  .sheet-in,
+  .skeleton,
   dialog.sheet[open],
   dialog.sheet[open]::backdrop {
     animation: none;
   }
   dialog.sheet {
+    transition: none;
+  }
+  input[type='checkbox']::after,
+  input[type='radio']::after {
     transition: none;
   }
   ::view-transition-group(*),
@@ -168,22 +428,23 @@ dialog.sheet[open]::backdrop {
 /* Native selects drawn like the rest: no browser chrome, our chevron. The phone keeps its own picker. */
 select:not([multiple]) {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a90a0' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 10 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
   background-size: 1rem;
   padding-right: 2rem !important;
   cursor: pointer;
+  text-overflow: ellipsis;
   transition:
     border-color 150ms,
     box-shadow 150ms,
     background-color 150ms;
 }
 select:not([multiple]):hover:not(:disabled) {
-  border-color: color-mix(in oklch, var(--color-foreground) 25%, var(--color-border));
+  border-color: color-mix(in oklch, var(--color-foreground) 28%, var(--color-border));
 }
 select option {
-  background: var(--color-card);
+  background: var(--color-popover);
   color: var(--color-foreground);
 }
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
@@ -191,18 +452,23 @@ textarea,
 select {
   transition:
     border-color 150ms,
-    box-shadow 150ms;
+    box-shadow 150ms,
+    background-color 150ms;
 }
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-primary) 22%, transparent);
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-ring) 24%, transparent);
   outline: none;
 }
-input[type='checkbox'],
-input[type='radio'] {
-  accent-color: var(--color-primary);
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Taps answer at once: no grey flash, no double-tap zoom delay. */
@@ -215,20 +481,27 @@ input {
   touch-action: manipulation;
 }
 
-/* The org and pool chooser: a sheet from the bottom on a phone, a menu under its button above. */
+/* The account panel: a sheet from the bottom on a phone, a menu under its button on a wider screen. */
 .account-panel {
-  animation: sheet-up 280ms var(--ease-spring);
+  animation: sheet-up 300ms var(--ease-spring);
 }
 @media (min-width: 48rem) {
   .account-panel {
-    transform-origin: top right;
-    animation: menu-in 160ms var(--ease-out-soft);
+    transform-origin: top left;
+    animation: menu-in 150ms var(--ease-out-soft);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .account-panel {
     animation: none;
   }
+}
+
+/* A white panel on the canvas: the one container look for lists, forms and groups of settings. */
+@utility surface {
+  background: var(--color-card);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--elev-surface);
 }
 
 @utility no-scrollbar {

@@ -1,14 +1,24 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { loadPools } from '@/admin';
+import { Boxes, ChevronRight, Plus } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/input';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import { useLocalQuery, useScope, useSession } from '@/shell';
-import { Badge, Field, OfflineNote, fieldClass } from './parts';
+import { PoolMark, rowClass, rowLink, rowText, rowTitle, TableHead } from './layout';
+import { Badge, Field, OfflineNote } from './parts';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 export const DEFAULT_POOL_COLOR = '#64748b';
+
+const COLS = 'lg:grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1.3fr)_6.5rem_1rem]';
+/** The colour picker drawn as a swatch the height of the boxes beside it. */
+const swatchClass =
+  'h-11 shrink-0 cursor-pointer rounded-xl border border-border-strong/80 bg-card p-1 shadow-xs transition-colors hover:border-border-strong focus-visible:outline-2 mouse:h-9';
 
 /** Pools of the org (§2.1): org owners and admins see and create every pool, pool admins see theirs. */
 export function PoolsTab() {
@@ -19,39 +29,46 @@ export function PoolsTab() {
   const query = useCallback((db: LocalDb) => (orgId ? loadPools(db, orgId, userId) : Promise.resolve(null)), [orgId, userId]);
   const { data } = useLocalQuery(query);
   const online = useOnline();
-  if (!org || !data) return <LoadingState className="px-0">Loading pools…</LoadingState>;
+  if (!org || !data) return <LoadingState>Loading pools…</LoadingState>;
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {!online && <OfflineNote>You are offline. Pool changes need a connection.</OfflineNote>}
       {data.manageAll && <NewPoolForm orgId={org.id} online={online} />}
-      {data.pools.length === 0 ? (
-        <BlankState className="px-0" blank={{ kind: 'empty', title: 'No pools yet', hint: 'Create a pool to start adding contacts.' }} />
-      ) : (
-        <ul aria-label="Pools" className="divide-y divide-border rounded-xl border border-border bg-card">
-          {data.pools.map((p) => (
-            <li key={p.id}>
-              <Link
-                to={p.id}
-                className="flex items-start gap-3 p-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2"
-              >
-                <span aria-hidden className="mt-1 size-3 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="break-words font-medium">{p.name}</span>
-                    {p.archived && <Badge>archived</Badge>}
-                  </span>
-                  {p.description && <span className="break-words text-sm text-muted-foreground">{p.description}</span>}
-                  <span className="text-xs text-muted-foreground">
-                    {p.members === 1 ? '1 member' : `${p.members} members`}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <Card className="overflow-hidden">
+        {data.pools.length === 0 ? (
+          <BlankState icon={Boxes} blank={{ kind: 'empty', title: 'No pools yet', hint: 'Create a pool to start adding contacts.' }} />
+        ) : (
+          <>
+            <TableHead cols={COLS}>
+              <span className="col-span-2">Pool</span>
+              <span>Description</span>
+              <span className="text-right">Members</span>
+            </TableHead>
+            <ul aria-label="Pools" className="divide-y divide-border">
+              {data.pools.map((p) => (
+                <li key={p.id}>
+                  <Link to={p.id} className={cn(rowClass, rowLink, 'grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 lg:gap-x-4', COLS)}>
+                    <PoolMark color={p.color} />
+                    <span className="flex min-w-0 flex-col gap-0.5 lg:contents">
+                      <span className="flex flex-wrap items-center gap-2 lg:col-start-2">
+                        <span className={rowTitle}>{p.name}</span>
+                        {p.archived && <Badge>archived</Badge>}
+                      </span>
+                      {p.description && <span className={cn(rowText, 'lg:col-start-3')}>{p.description}</span>}
+                      <span className="text-[13px] text-muted-foreground tabular-nums lg:col-start-4 lg:text-right">
+                        {p.members === 1 ? '1 member' : `${p.members} members`}
+                      </span>
+                    </span>
+                    <ChevronRight aria-hidden className="size-4 text-subtle lg:col-start-5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Card>
+    </>
   );
 }
 
@@ -78,32 +95,27 @@ function NewPoolForm({ orgId, online }: { orgId: string; online: boolean }) {
     }
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="New pool" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <div className="flex gap-2">
-        <input
-          type="color"
-          aria-label="Colour"
-          className="size-10 shrink-0 cursor-pointer rounded-xl border border-border bg-card p-1"
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-        />
+    <form onSubmit={(e) => void submit(e)} aria-label="New pool" className="surface flex flex-col gap-3 p-3 md:p-4">
+      <div className="flex flex-wrap gap-2">
+        <input type="color" aria-label="Colour" className={cn(swatchClass, 'w-11 mouse:w-9')} value={color} onChange={(e) => setColor(e.target.value)} />
         <input
           aria-label="New pool name"
           placeholder="New pool, e.g. Parents"
-          className={fieldClass}
+          className={cn(inputClass, 'w-auto flex-1 basis-40')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
         />
-        <Button type="submit" loading={busy} disabled={!online || !name.trim()}>
-          Create
+        <Button type="submit" loading={busy} disabled={!online || !name.trim()} className="max-sm:w-11 max-sm:px-0">
+          <Plus aria-hidden className="size-4 max-sm:size-5" />
+          <span className="max-sm:sr-only">Create</span>
         </Button>
       </div>
       {name.trim() && (
         <input
           aria-label="Description (optional)"
           placeholder="Description (optional)"
-          className={`rise-in ${fieldClass}`}
+          className={cn('rise-in', inputClass)}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
@@ -123,21 +135,11 @@ export function PoolFields(p: {
   return (
     <>
       <Field label="Name">
-        {(id) => <input id={id} className={fieldClass} value={p.name} onChange={(e) => p.onName(e.target.value)} required autoFocus />}
+        {(id) => <input id={id} className={inputClass} value={p.name} onChange={(e) => p.onName(e.target.value)} required autoFocus />}
       </Field>
-      <Field label="Description">
-        {(id) => <input id={id} className={fieldClass} value={p.description} onChange={(e) => p.onDescription(e.target.value)} />}
-      </Field>
+      <Field label="Description">{(id) => <input id={id} className={inputClass} value={p.description} onChange={(e) => p.onDescription(e.target.value)} />}</Field>
       <Field label="Colour">
-        {(id) => (
-          <input
-            id={id}
-            type="color"
-            className="h-10 w-16 cursor-pointer rounded-xl border border-border bg-card p-1"
-            value={p.color}
-            onChange={(e) => p.onColor(e.target.value)}
-          />
-        )}
+        {(id) => <input id={id} type="color" className={cn(swatchClass, 'w-16')} value={p.color} onChange={(e) => p.onColor(e.target.value)} />}
       </Field>
     </>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Info, Layers, List, Search, SquareKanban, type LucideIcon } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Input } from '@/components/ui/input';
 import { loadLevelContacts } from '@/contacts';
@@ -13,13 +13,14 @@ import { LevelList } from './LevelList';
 
 type View = 'board' | 'list';
 
-const VIEWS: { value: View; label: string }[] = [
-  { value: 'board', label: 'Board' },
-  { value: 'list', label: 'List' },
+const VIEWS: { value: View; label: string; icon: LucideIcon }[] = [
+  { value: 'board', label: 'Board', icon: SquareKanban },
+  { value: 'list', label: 'List', icon: List },
 ];
 
-const tab =
-  'inline-flex h-9 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2';
+/** The board fills what the shell leaves of the window, so every lane scrolls under its own name. */
+const BOARD_HEIGHT =
+  'h-[calc(100dvh-var(--header-h)-3.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1px)] md:h-[calc(100dvh-var(--header-h)-1px)]';
 
 /** §6.6: the current org's contacts grouped by level, as a board or a list, following the header's pool. */
 export function LevelsScreen() {
@@ -59,58 +60,66 @@ export function LevelsScreen() {
 
   if (!org)
     return (
-      <section className="mx-auto max-w-3xl" aria-labelledby="levels-title">
+      <section aria-labelledby="levels-title">
         <PageHeader titleId="levels-title" title="Levels" />
         <NoOrgState />
       </section>
     );
 
+  const board = view === 'board' && Boolean(data) && !noPools;
   return (
-    <section className={cn('mx-auto', view === 'board' ? 'max-w-7xl' : 'max-w-3xl')} aria-labelledby="levels-title">
-      <div className="flex flex-col gap-3 p-4 pb-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <PageHeader titleId="levels-title" title="Levels" />
-          <nav aria-label="Level views" className="flex gap-1">
-            {VIEWS.map((v) => (
+    <section className={cn('mx-auto flex w-full flex-col', board ? BOARD_HEIGHT : 'max-w-3xl')} aria-labelledby="levels-title">
+      <PageHeader titleId="levels-title" title="Levels" />
+      <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 pb-3 md:px-8 md:pt-6 md:pb-4">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 md:max-w-xs">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle mouse:left-2.5" />
+            <Input
+              type="search"
+              aria-label="Search contacts"
+              placeholder="Search name, phone, email, tag"
+              className="pl-9 mouse:pl-8"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </div>
+          <nav aria-label="Level views" className="ml-auto flex shrink-0 rounded-xl bg-muted p-0.5">
+            {VIEWS.map(({ value, label, icon: Icon }) => (
               <Link
-                key={v.value}
-                to={href(v.value)}
+                key={value}
+                to={href(value)}
                 replace
-                aria-current={view === v.value ? 'page' : undefined}
-                className={cn(tab, view === v.value ? 'bg-primary text-primary-foreground' : 'border border-border hover:bg-muted')}
+                aria-current={view === value ? 'page' : undefined}
+                className={cn(
+                  'inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-2.5 text-sm font-medium transition-[background-color,color,box-shadow] focus-visible:outline-2 sm:px-3 mouse:h-8 mouse:min-w-0 mouse:text-[13px]',
+                  view === value ? 'bg-card text-foreground shadow-sm dark:bg-border-strong/60' : 'text-muted-foreground hover:text-foreground',
+                )}
               >
-                {v.label}
+                <Icon aria-hidden className="size-[18px] mouse:size-4" />
+                <span className="max-sm:sr-only">{label}</span>
               </Link>
             ))}
           </nav>
         </div>
-        <div className="relative max-w-md">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search contacts"
-            placeholder="Search name, phone, email, tag"
-            className="pl-9"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </div>
         {data && !noPools && data.levels.length === 0 && (
-          <p className="text-sm text-muted-foreground">This organisation has no levels yet. Org admins add them.</p>
+          <p className="flex items-start gap-2 rounded-xl border border-info/25 bg-info-soft px-3 py-2.5 text-sm text-info-foreground">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+            This organisation has no levels yet. Org admins add them.
+          </p>
         )}
       </div>
-      {!org ? (
-        <NoOrgState />
-      ) : !data ? (
+      {!data ? (
         <LoadingState>Loading levels…</LoadingState>
       ) : noPools ? (
-        <BlankState blank={noPools} />
+        <BlankState blank={noPools} icon={Layers} />
       ) : data.contacts.length === 0 && view === 'list' ? (
-        <BlankState blank={contactsBlank(access, { narrowed: Boolean(q.trim()), downloading, poolChosen: pool !== null })} />
+        <BlankState blank={contactsBlank(access, { narrowed: Boolean(q.trim()), downloading, poolChosen: pool !== null })} icon={Layers} />
       ) : view === 'board' ? (
         <LevelBoard data={data} text={q} />
       ) : (
-        <LevelList data={data} />
+        <div className="pb-4 md:px-8 md:pb-6">
+          <LevelList data={data} />
+        </div>
       )}
     </section>
   );

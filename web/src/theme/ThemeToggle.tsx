@@ -26,18 +26,18 @@ export function ThemeToggle() {
       onClick={() => setTheme(next.value)}
       aria-label={`Theme: ${now.label}. Switch to ${next.label.toLowerCase()}`}
       title={`Theme: ${now.label}`}
-      className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-2"
+      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:size-8"
     >
-      <Icon key={choice} aria-hidden className="pop-in size-[18px]" />
+      <Icon key={choice} aria-hidden className="pop-in size-4" />
     </button>
   );
 }
 
 /** The same choice as a segmented control, for Settings. */
-export function ThemeSegments() {
+export function ThemeSegments({ stretch = false }: { stretch?: boolean }) {
   const choice = useTheme();
   return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-xl bg-muted p-1">
+    <div role="radiogroup" aria-label="Theme" className={cn('rounded-xl bg-muted p-0.5', stretch ? 'flex' : 'inline-flex')}>
       {CHOICES.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
@@ -46,8 +46,9 @@ export function ThemeSegments() {
           aria-checked={choice === value}
           onClick={() => setTheme(value)}
           className={cn(
-            'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition focus-visible:outline-2',
-            choice === value ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+            'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-2px)] px-3 text-sm font-medium transition focus-visible:outline-2 mouse:h-7 mouse:text-[13px]',
+            stretch && 'flex-1',
+            choice === value ? 'bg-card text-foreground shadow-sm dark:bg-border-strong/60' : 'text-muted-foreground hover:text-foreground',
           )}
         >
           <Icon aria-hidden className="size-4" />

@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Layers } from 'lucide-react';
+import { inputClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import type { PoolEntry } from '@/runtime/orgs';
 import { useScope } from './context';
 
 const rowClass =
-  'flex w-full min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-muted aria-[current=true]:bg-accent aria-[current=true]:font-medium aria-[current=true]:text-accent-foreground focus-visible:outline-2';
-const badgeClass = 'shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap text-foreground/80';
+  'flex h-11 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 aria-[current=true]:font-medium mouse:h-8 mouse:gap-2.5 mouse:rounded-lg mouse:px-2 mouse:text-sm';
+const badgeClass = 'shrink-0 text-xs font-normal whitespace-nowrap text-muted-foreground';
+const headClass = 'truncate px-3 pt-1.5 pb-1 text-xs font-medium text-muted-foreground mouse:px-2';
 /** More pools than this get a search box. */
 const SEARCH_ABOVE = 8;
 
@@ -13,8 +16,8 @@ function Row({ label, current, onChoose, children }: { label: string; current: b
   return (
     <li>
       <button type="button" className={rowClass} aria-label={label} aria-current={current ? 'true' : undefined} onClick={onChoose}>
-        <Check aria-hidden className={`size-4 shrink-0 text-primary ${current ? 'pop-in' : 'invisible'}`} />
         {children}
+        <Check aria-hidden className={`size-4 shrink-0 text-primary ${current ? 'pop-in' : 'invisible'}`} />
       </button>
     </li>
   );
@@ -23,7 +26,9 @@ function Row({ label, current, onChoose, children }: { label: string; current: b
 function PoolName({ pool }: { pool: PoolEntry }) {
   return (
     <>
-      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={pool.color ? { backgroundColor: pool.color } : undefined} />
+      <span aria-hidden className="flex size-[18px] shrink-0 items-center justify-center mouse:size-4">
+        <span className="size-2.5 rounded-full bg-border-strong" style={pool.color ? { backgroundColor: pool.color } : undefined} />
+      </span>
       <span className="min-w-0 flex-1 truncate">{pool.name}</span>
       <span className={badgeClass}>{pool.label}</span>
     </>
@@ -47,10 +52,8 @@ export function ScopeLists({ onPool }: { onPool: () => void }) {
     onPool();
   };
   return (
-    <div className="flex flex-col gap-1">
-      <p className="truncate px-3 pt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        Pool{orgs.length > 1 ? '' : <span className="font-normal normal-case"> · {org.name}</span>}
-      </p>
+    <div className="flex flex-col">
+      <p className={headClass}>Pools{orgs.length > 1 ? '' : ` in ${org.name}`}</p>
       {org.pools.length > SEARCH_ABOVE && (
         <input
           type="search"
@@ -58,7 +61,7 @@ export function ScopeLists({ onPool }: { onPool: () => void }) {
           placeholder="Find a pool"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="mx-1 h-10 rounded-xl border border-border bg-muted/50 px-3 text-sm"
+          className={cn(inputClass, 'mx-1 mb-1 w-auto')}
         />
       )}
       {org.pools.length === 0 ? (
@@ -67,6 +70,7 @@ export function ScopeLists({ onPool }: { onPool: () => void }) {
         <ul aria-label="Pools">
           {!term && (
             <Row label="All pools" current={!pool} onChoose={() => choosePool(null)}>
+              <Layers aria-hidden className="size-[18px] shrink-0 text-muted-foreground mouse:size-4" />
               <span className="min-w-0 flex-1 truncate">All pools</span>
               {org.role && <span className={badgeClass}>{org.role}</span>}
             </Row>
@@ -81,7 +85,8 @@ export function ScopeLists({ onPool }: { onPool: () => void }) {
       )}
       {orgs.length > 1 && (
         <>
-          <p className="mt-1 border-t border-border px-3 pt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Organisation</p>
+          <div className="my-1.5 border-t border-border mouse:-mx-1.5" />
+          <p className={headClass}>Organisations</p>
           <ul aria-label="Organisations">
             {orgs.map((o) => (
               <Row
@@ -90,6 +95,9 @@ export function ScopeLists({ onPool }: { onPool: () => void }) {
                 current={o.id === org.id}
                 onChoose={() => (selectOrg(o.id), setSearch(''))}
               >
+                <span aria-hidden className="flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-muted text-[10px] font-semibold text-muted-foreground mouse:size-4">
+                  {o.name.trim().charAt(0).toUpperCase()}
+                </span>
                 <span className="min-w-0 flex-1 truncate">{o.name}</span>
                 {o.role && <span className={badgeClass}>{o.role}</span>}
               </Row>

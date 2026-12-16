@@ -1,7 +1,10 @@
 import { useRef } from 'react';
+import { Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/input';
 import { inviteLink, invitePath } from '@/invites';
 import { appPublicOrigin } from '@/lib/origin';
+import { cn } from '@/lib/utils';
 import { useRuntime } from '@/shell';
 
 /**
@@ -26,22 +29,21 @@ export function InviteLinkBox({ email, token }: { email: string; token: string }
   };
 
   return (
-    <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center">
+    <div className="flex flex-wrap items-center gap-2">
       <input
         ref={input}
         readOnly
         aria-label={`Invite link for ${email}`}
         value={link}
         onFocus={(e) => e.currentTarget.select()}
-        className="h-9 min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-2 font-mono text-xs"
+        className={cn(inputClass, 'w-auto flex-1 basis-48 bg-muted/60 font-mono text-xs shadow-none mouse:text-xs')}
       />
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => void copy()} aria-label={`Copy link for ${email}`}>
-          Copy
-        </Button>
-      </div>
+      <Button variant="outline" onClick={() => void copy()} aria-label={`Copy link for ${email}`}>
+        <Copy aria-hidden className="size-4" />
+        Copy
+      </Button>
       {!origin && (
-        <p className="text-xs text-muted-foreground sm:basis-full">
+        <p className="basis-full text-[13px] leading-snug text-muted-foreground">
           This build does not know the website&apos;s address: put it in front of the link before sending.
         </p>
       )}

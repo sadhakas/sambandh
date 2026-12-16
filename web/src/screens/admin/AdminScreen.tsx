@@ -1,9 +1,12 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Boxes, Layers, ListChecks, MailPlus, Shapes, UserPlus, Users } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { UserPlus } from 'lucide-react';
+import { Page } from '@/components/Page';
 import { buttonVariants } from '@/components/ui/button';
+import { useMedia, WIDE } from '@/lib/useMedia';
 import type { OrgEntry } from '@/runtime';
 import { cn } from '@/lib/utils';
-import { NoOrgState, useScope, PageHeader } from '@/shell';
+import { NoOrgState, PageActions, PageHeader, useScope } from '@/shell';
 
 export interface AdminTabs {
   invites: boolean;
@@ -20,67 +23,69 @@ export function adminTabs(org: OrgEntry | null): AdminTabs {
 }
 
 const tab =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
+  'relative inline-flex h-11 shrink-0 items-center px-0.5 text-[15px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 mouse:h-10 mouse:text-sm';
+const tabOn = 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary';
+const tabOff = 'text-muted-foreground hover:text-foreground';
+/** The page column the tabs and the screens under them share. */
+const column = 'mx-auto w-full max-w-4xl px-4 md:px-8';
 
 /** Org administration: members, invites, pools, fields, field groups and levels of the current org. */
 export function AdminScreen() {
   const { org } = useScope();
   const tabs = adminTabs(org);
+  const wide = useMedia(WIDE);
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // On a phone the tabs scroll sideways: keep the open one in sight.
+  useEffect(() => {
+    const bar = nav.current;
+    const open = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!bar || !open) return;
+    const room = 24;
+    const left = open.offsetLeft - bar.offsetLeft;
+    if (left - room < bar.scrollLeft) bar.scrollLeft = left - room;
+    else if (left + open.offsetWidth + room > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = left + open.offsetWidth + room - bar.clientWidth;
+  }, [pathname, tabs.invites, tabs.pools]);
+  const invite = org && tabs.invites && (
+    <Link to="invites" className={buttonVariants({ size: wide ? 'default' : 'sm' })}>
+      <UserPlus aria-hidden className="size-4" />
+      Invite
+    </Link>
+  );
   return (
-    <section className="mx-auto max-w-3xl" aria-labelledby="admin-title">
-      <div className="flex flex-col gap-3 p-4 pb-2">
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <PageHeader titleId="admin-title" title="Organisation" />
-            {org && (
-              <p className="truncate text-sm text-muted-foreground">
-                {org.name}
-                {org.role && <> · you are {org.role}</>}
-              </p>
-            )}
+    <section aria-labelledby="admin-title">
+      <PageHeader titleId="admin-title" title="Organisation" />
+      {wide && invite && <PageActions>{invite}</PageActions>}
+      {org && (
+        <>
+          <div className={cn(column, 'flex min-h-9 items-center gap-3 pt-3 md:pt-5')}>
+            <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{org.name}</span>
+              {org.role && <> · you are {org.role}</>}
+            </p>
+            {!wide && invite}
           </div>
-          {org && tabs.invites && (
-            <Link to="invites" className={buttonVariants({ size: 'sm' })}>
-              <UserPlus aria-hidden className="size-4" />
-              Invite
-            </Link>
-          )}
-        </div>
-        {org && (
-          <nav
-            aria-label="Organisation sections"
-            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {[
-              { to: 'members', label: 'Members', icon: Users, show: true },
-              { to: 'invites', label: 'Invites', icon: MailPlus, show: tabs.invites },
-              { to: 'pools', label: 'Pools', icon: Boxes, show: tabs.pools },
-              { to: 'fields', label: 'Fields', icon: ListChecks, show: true },
-              { to: 'groups', label: 'Groups', icon: Shapes, show: true },
-              { to: 'levels', label: 'Levels', icon: Layers, show: true },
-            ]
-              .filter((t) => t.show)
-              .map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  className={({ isActive }) =>
-                    cn(
-                      tab,
-                      isActive
-                        ? 'bg-foreground text-background shadow-sm'
-                        : 'border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
-                    )
-                  }
-                >
-                  <Icon aria-hidden className="size-4" />
-                  {label}
-                </NavLink>
-              ))}
-          </nav>
-        )}
-      </div>
-      <div className="px-4 pt-2 pb-6">{org ? <Outlet /> : <NoOrgState className="px-0" />}</div>
+          <div className="sticky top-[calc(var(--header-h)+env(safe-area-inset-top))] z-20 mt-1 border-b border-border bg-background/85 backdrop-blur-xl backdrop-saturate-150">
+            <nav ref={nav} aria-label="Organisation sections" className={cn(column, 'no-scrollbar flex gap-5 overflow-x-auto md:gap-6')}>
+              {[
+                { to: 'members', label: 'Members', show: true },
+                { to: 'invites', label: 'Invites', show: tabs.invites },
+                { to: 'pools', label: 'Pools', show: tabs.pools },
+                { to: 'fields', label: 'Fields', show: true },
+                { to: 'groups', label: 'Groups', show: true },
+                { to: 'levels', label: 'Levels', show: true },
+              ]
+                .filter((t) => t.show)
+                .map(({ to, label }) => (
+                  <NavLink key={to} to={to} className={({ isActive }) => cn(tab, isActive ? tabOn : tabOff)}>
+                    {label}
+                  </NavLink>
+                ))}
+            </nav>
+          </div>
+        </>
+      )}
+      <Page>{org ? <Outlet /> : <NoOrgState />}</Page>
     </section>
   );
 }

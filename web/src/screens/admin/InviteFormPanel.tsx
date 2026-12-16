@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { CircleCheck } from 'lucide-react';
 import {
   inviteRoles,
   parseEmailList,
@@ -9,9 +10,13 @@ import {
   type PoolRoleGrant,
 } from '@/admin';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Select, Textarea } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { inviteRefusalText } from '@/runtime';
 import { InviteLinkBox } from './InviteLinkBox';
-import { Field, PoolRoleSelect, fieldClass, selectClass } from './parts';
+import { footerClass, gutter, SectionHead } from './layout';
+import { ErrorText, Field, PoolRoleSelect } from './parts';
 import { useAdminAction } from './useAdminAction';
 
 /** Invite by email (one, or a pasted list), with a role and optional pool roles on joining (§1.7). */
@@ -57,82 +62,90 @@ export function InviteFormPanel({
   const refused = results?.filter((r) => r.error) ?? [];
 
   return (
-    <section aria-labelledby="invite-form-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <h2 id="invite-form-title" className="text-base font-semibold">
-        Invite people
-      </h2>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3" aria-label="Invite people">
-        <Field label="Emails" hint="One email, or paste several separated by commas, spaces or new lines.">
-          {(id, hintId) => (
-            <textarea
-              id={id}
-              aria-describedby={hintId}
-              className={`${fieldClass} min-h-20`}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          )}
-        </Field>
-        {parsed.invalid.length > 0 && (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-            Not an email: {parsed.invalid.join(', ')}. Fix or remove {parsed.invalid.length === 1 ? 'it' : 'them'} to send.
-          </p>
-        )}
-        <Field label="Role">
-          {(id) => (
-            <select id={id} className={selectClass} value={role} onChange={(e) => setRole(e.target.value as InviteRoleChoice)}>
-              {roles.map((r) => (
-                <option key={r} value={r}>
-                  {r === 'admin' ? 'admin (manages pools, fields and invites)' : 'member'}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        {form.pools.length > 0 && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Pool roles on joining (optional)</legend>
-            {form.pools.map((p) => (
-              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 break-words text-sm">{p.name}</span>
-                <PoolRoleSelect
-                  label={`Role in ${p.name}`}
-                  none
-                  value={poolRoles[p.id] ?? ''}
-                  onChange={(v) => setPoolRoles((cur) => ({ ...cur, [p.id]: v as PoolRoleChoice | '' }))}
+    <Card aria-labelledby="invite-form-title" className="overflow-hidden">
+      <SectionHead title="Invite people" titleId="invite-form-title" />
+      <form onSubmit={(e) => void submit(e)} aria-label="Invite people">
+        <div className={cn(gutter, 'grid gap-4 pb-4 lg:grid-cols-2 lg:gap-6')}>
+          <div className="flex flex-col gap-2">
+            <Field label="Emails" hint="One email, or paste several separated by commas, spaces or new lines.">
+              {(id, hintId) => (
+                <Textarea
+                  id={id}
+                  aria-describedby={hintId}
+                  className="min-h-28 lg:min-h-36"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
                 />
-              </div>
-            ))}
-          </fieldset>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
+              )}
+            </Field>
+            {parsed.invalid.length > 0 && (
+              <ErrorText>
+                Not an email: {parsed.invalid.join(', ')}. Fix or remove {parsed.invalid.length === 1 ? 'it' : 'them'} to send.
+              </ErrorText>
+            )}
+          </div>
+          <div className="flex flex-col gap-4">
+            <Field label="Role">
+              {(id) => (
+                <Select id={id} value={role} onChange={(e) => setRole(e.target.value as InviteRoleChoice)}>
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 'admin' ? 'admin (manages pools, fields and invites)' : 'member'}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            {form.pools.length > 0 && (
+              <fieldset className="flex min-w-0 flex-col">
+                <legend className="mb-1.5 text-sm font-medium mouse:text-[13px]">Pool roles on joining (optional)</legend>
+                <div className="divide-y divide-border rounded-xl border border-border">
+                  {form.pools.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between gap-3 py-1.5 pr-1.5 pl-3">
+                      <span className="min-w-0 text-[15px] wrap-anywhere mouse:text-sm">{p.name}</span>
+                      <PoolRoleSelect
+                        label={`Role in ${p.name}`}
+                        none
+                        className="shrink-0 border-transparent shadow-none hover:border-border-strong mouse:h-8"
+                        value={poolRoles[p.id] ?? ''}
+                        onChange={(v) => setPoolRoles((cur) => ({ ...cur, [p.id]: v as PoolRoleChoice | '' }))}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
+        </div>
+        <div className={footerClass}>
+          {parsed.repeated > 0 && <span className="text-sm text-muted-foreground sm:mr-auto">Repeated emails are sent once.</span>}
           <Button type="submit" disabled={!online || busy || count === 0 || parsed.invalid.length > 0}>
             {count > 1 ? `Send ${count} invites` : 'Send invite'}
           </Button>
-          {parsed.repeated > 0 && <span className="text-sm text-muted-foreground">Repeated emails are sent once.</span>}
         </div>
       </form>
       {results && (
-        <section aria-label="Invite results" className="flex flex-col gap-2 border-t border-border pt-3">
-          <p role="status" className="text-sm font-medium">
-            {invited.length} invited{refused.length > 0 && `, ${refused.length} not invited`}.
-          </p>
-          {invited.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Each person was emailed their link. It works once, for that email only, and expires in 7 days. You can also copy a link below.
-            </p>
-          )}
+        <section aria-label="Invite results" className={cn(gutter, 'flex flex-col gap-3 border-t border-border py-4')}>
+          <div className="flex items-start gap-2.5">
+            <CircleCheck aria-hidden className={cn('mt-0.5 size-[18px] shrink-0', invited.length > 0 ? 'text-success' : 'text-subtle')} />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p role="status" className="text-[15px] font-semibold mouse:text-sm">
+                {invited.length} invited{refused.length > 0 && `, ${refused.length} not invited`}.
+              </p>
+              {invited.length > 0 && (
+                <p className="text-sm leading-relaxed text-muted-foreground mouse:text-[13px]">
+                  Each person was emailed their link. It works once, for that email only, and expires in 7 days. You can also copy a link below.
+                </p>
+              )}
+            </div>
+          </div>
           <ul className="flex flex-col gap-3">
             {results.map((r) => (
-              <li key={r.id} className="flex flex-col gap-1" aria-label={`Result for ${r.email}`}>
-                <span className="break-all text-sm font-medium">{r.email}</span>
-                {r.token ? (
-                  <InviteLinkBox email={r.email} token={r.token} />
-                ) : (
-                  <span className="text-sm text-red-700 dark:text-red-300">{inviteRefusalText(r.error ?? 'server')}</span>
-                )}
+              <li key={r.id} className="flex flex-col gap-1.5" aria-label={`Result for ${r.email}`}>
+                <span className="text-sm font-medium wrap-anywhere">{r.email}</span>
+                {r.token ? <InviteLinkBox email={r.email} token={r.token} /> : <ErrorText alert={false}>{inviteRefusalText(r.error ?? 'server')}</ErrorText>}
               </li>
             ))}
           </ul>
@@ -143,6 +156,6 @@ export function InviteFormPanel({
           </div>
         </section>
       )}
-    </section>
+    </Card>
   );
 }

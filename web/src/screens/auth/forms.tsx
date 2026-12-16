@@ -7,8 +7,8 @@ import { MIN_PASSWORD } from './messages';
 function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium mouse:text-[13px]">
         {label}
       </label>
       {children(id)}
@@ -23,7 +23,12 @@ function submit(action: () => void) {
   };
 }
 
-export const linkClass = 'rounded text-foreground/80 underline underline-offset-2 focus-visible:outline-2 disabled:opacity-50';
+export const linkClass =
+  'inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-sm font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-50 mouse:min-h-8';
+
+/** Sign-in boxes are a size up: one field, one button, nothing else on the page. */
+const inputClass = 'h-12 mouse:h-10';
+const formClass = 'flex flex-col gap-4';
 
 const SUBMIT: Record<AuthMethod, string> = {
   code: 'Email me a code',
@@ -55,13 +60,14 @@ export function StartForm({
   };
   const withPassword = method === 'password' || method === 'signup';
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit(send)}>
+    <form className={formClass} onSubmit={submit(send)}>
       <Field label="Email">
         {(id) => (
           <Input
             id={id}
             type="email"
             autoComplete="email"
+            className={inputClass}
             required
             autoFocus
             value={email}
@@ -75,6 +81,7 @@ export function StartForm({
             <Input
               id={id}
               type="password"
+              className={inputClass}
               required
               minLength={method === 'signup' ? MIN_PASSWORD : undefined}
               autoComplete={method === 'signup' ? 'new-password' : 'current-password'}
@@ -84,7 +91,7 @@ export function StartForm({
           )}
         </Field>
       )}
-      <Button type="submit" loading={busy}>
+      <Button type="submit" size="lg" className="mt-1 w-full" loading={busy}>
         {SUBMIT[method]}
       </Button>
     </form>
@@ -102,9 +109,9 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
     if (!reset && digits.length === 6) void controller.verifyCode(digits);
   }, [digits, reset, controller]);
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit(() => void controller.verifyCode(code, password))}>
-      <p className="text-sm text-muted-foreground">
-        Enter the 6-digit code from the email sent to <span className="font-medium">{step.email}</span>, or open the link
+    <form className={formClass} onSubmit={submit(() => void controller.verifyCode(code, password))}>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Enter the 6-digit code from the email sent to <span className="font-medium wrap-anywhere text-foreground">{step.email}</span>, or open the link
         in that email on this device.
       </p>
       <Field label="6-digit code">
@@ -117,7 +124,7 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
             required
             autoFocus
             maxLength={12}
-            className="text-center text-xl tracking-[0.4em] sm:text-xl"
+            className="h-14 px-2 text-center indent-[0.4em] text-[1.625rem] font-semibold tracking-[0.4em] tabular-nums mouse:h-14 mouse:px-2 mouse:text-[1.625rem]"
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
@@ -130,6 +137,7 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
               id={id}
               type="password"
               autoComplete="new-password"
+              className={inputClass}
               required
               minLength={MIN_PASSWORD}
               value={password}
@@ -138,10 +146,10 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
           )}
         </Field>
       )}
-      <Button type="submit" loading={busy}>
+      <Button type="submit" size="lg" className="mt-1 w-full" loading={busy}>
         {reset ? 'Set password and sign in' : 'Sign in'}
       </Button>
-      <div className="flex justify-between text-sm">
+      <div className="-mx-2 -mb-2 flex justify-between text-sm">
         <button type="button" className={linkClass} disabled={busy} onClick={() => void controller.resend()}>
           Send again
         </button>
@@ -156,13 +164,14 @@ export function CodeForm({ controller, step, busy }: { controller: SignInControl
 export function NewPasswordForm({ controller, busy }: { controller: SignInController; busy: boolean }) {
   const [password, setPassword] = useState('');
   return (
-    <form className="flex flex-col gap-3" onSubmit={submit(() => void controller.setPassword(password))}>
+    <form className={formClass} onSubmit={submit(() => void controller.setPassword(password))}>
       <Field label="New password">
         {(id) => (
           <Input
             id={id}
             type="password"
             autoComplete="new-password"
+            className={inputClass}
             required
             autoFocus
             minLength={MIN_PASSWORD}
@@ -171,7 +180,7 @@ export function NewPasswordForm({ controller, busy }: { controller: SignInContro
           />
         )}
       </Field>
-      <Button type="submit" loading={busy}>
+      <Button type="submit" size="lg" className="mt-1 w-full" loading={busy}>
         Save password
       </Button>
     </form>

@@ -3,13 +3,19 @@ import { Link } from 'react-router-dom';
 import { FIELD_TYPES, fieldTypeLabel, hasOptions, loadFields, parseOptionLabels, type FieldEntry, type FieldType } from '@/admin';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { inputClass, Textarea } from '@/components/ui/input';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import { useLocalQuery, useScope, useSession } from '@/shell';
-import { Check } from 'lucide-react';
+import { AtSign, CalendarDays, Check, ChevronRight, CircleDot, Flag, Hash, Link2, ListChecks, Phone, Plus, Tags, Type, type LucideIcon } from 'lucide-react';
 import type { GroupList } from '@/admin';
-import { Badge, Field, OfflineNote, chipClass, fieldClass, selectClass } from './parts';
+import { rowClass, rowLink, rowText, rowTitle, SectionHead, TableHead } from './layout';
+import { Badge, Field, OfflineNote, ReadOnlyNote, chipClass, selectClass } from './parts';
 import { useGroups } from './GroupsTab';
 import { useAdminAction, useOnline } from './useAdminAction';
+
+const COLS = 'lg:grid-cols-[2rem_minmax(0,1fr)_9.5rem_minmax(0,1.2fr)_minmax(0,0.8fr)_1rem]';
 
 /** Custom fields of the org (§4.1): org owners and admins define them, other members read them (§2.4). */
 export function FieldsTab() {
@@ -21,60 +27,101 @@ export function FieldsTab() {
   const { data } = useLocalQuery(query);
   const online = useOnline();
   const { data: groups } = useGroups();
-  if (!org || !data) return <LoadingState className="px-0">Loading fields…</LoadingState>;
+  if (!org || !data) return <LoadingState>Loading fields…</LoadingState>;
   const live = data.fields.filter((f) => !f.archived);
   const archived = data.fields.filter((f) => f.archived);
 
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {data.manage && !online && <OfflineNote>You are offline. Field changes need a connection.</OfflineNote>}
-      {!data.manage && <p className="text-sm text-muted-foreground">Org owners and admins manage fields. You can read them here.</p>}
+      {!data.manage && <ReadOnlyNote>Org owners and admins manage fields. You can read them here.</ReadOnlyNote>}
       {data.manage && <NewFieldForm orgId={org.id} groups={groups ?? null} online={online} />}
       {data.fields.length === 0 ? (
-        <BlankState
-          className="px-0"
-          blank={{
-            kind: 'empty',
-            title: 'No custom fields yet',
-            hint: data.manage ? 'Add fields for what your contacts need beyond name, phone, email and address.' : 'Contacts have the standard fields only.',
-          }}
-        />
+        <Card>
+          <BlankState
+            icon={ListChecks}
+            blank={{
+              kind: 'empty',
+              title: 'No custom fields yet',
+              hint: data.manage ? 'Add fields for what your contacts need beyond name, phone, email and address.' : 'Contacts have the standard fields only.',
+            }}
+          />
+        </Card>
       ) : (
         <>
-          {live.length > 0 && <FieldList label="Fields" fields={live} />}
+          {live.length > 0 && (
+            <Card className="overflow-hidden">
+              <FieldList label="Fields" fields={live} />
+            </Card>
+          )}
           {archived.length > 0 && (
-            <>
-              <h2 className="pt-2 text-sm font-semibold">Archived fields</h2>
-              <p className="text-sm text-muted-foreground">Hidden from forms and contact details; their values are kept.</p>
+            <Card className="overflow-hidden">
+              <SectionHead title="Archived fields" description="Hidden from forms and contact details; their values are kept." />
               <FieldList label="Archived fields" fields={archived} />
-            </>
+            </Card>
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 
+const TYPE_ICONS: Partial<Record<FieldType, LucideIcon>> = {
+  text: Type,
+  number: Hash,
+  date: CalendarDays,
+  select: CircleDot,
+  multi_select: Tags,
+  boolean: Flag,
+  phone: Phone,
+  email: AtSign,
+  url: Link2,
+};
+
 function FieldList({ label, fields }: { label: string; fields: FieldEntry[] }) {
   return (
-    <ul aria-label={label} className="divide-y divide-border rounded-xl border border-border bg-card">
-      {fields.map((f) => (
-        <li key={f.id}>
-          <Link to={f.id} className="flex flex-col p-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="break-words font-medium">{f.name}</span>
-              <Badge>{fieldTypeLabel(f.type)}</Badge>
-            </span>
-            {hasOptions(f.type) && (
-              <span className="break-words text-sm text-muted-foreground">
-                {f.options.filter((o) => !o.archived).map((o) => o.label).join(', ') || 'No options yet'}
-              </span>
-            )}
-            {f.groups.length > 0 && <span className="break-words text-xs text-muted-foreground">In {f.groups.join(', ')}</span>}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <TableHead cols={COLS}>
+        <span className="col-span-2">Field</span>
+        <span>Type</span>
+        <span>Options</span>
+        <span>Groups</span>
+      </TableHead>
+      <ul aria-label={label} className="divide-y divide-border">
+        {fields.map((f) => {
+          const Icon = TYPE_ICONS[f.type] ?? Type;
+          return (
+            <li key={f.id}>
+              <Link to={f.id} className={cn(rowClass, rowLink, 'grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 lg:gap-x-4', COLS)}>
+                <span aria-hidden className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground lg:size-8">
+                  <Icon className="size-4" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5 lg:contents">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 lg:contents">
+                    <span className={cn(rowTitle, 'lg:col-start-2')}>{f.name}</span>
+                    <span className="flex lg:col-start-3">
+                      <Badge>{fieldTypeLabel(f.type)}</Badge>
+                    </span>
+                  </span>
+                  {hasOptions(f.type) && (
+                    <span className={cn(rowText, 'lg:col-start-4')}>
+                      {f.options.filter((o) => !o.archived).map((o) => o.label).join(', ') || 'No options yet'}
+                    </span>
+                  )}
+                  {f.groups.length > 0 && (
+                    <span className={cn(rowText, 'max-lg:text-[13px] lg:col-start-5')}>
+                      <span className="lg:sr-only">In </span>
+                      {f.groups.join(', ')}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight aria-hidden className="size-4 text-subtle lg:col-start-6" />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -118,14 +165,14 @@ function NewFieldForm({ orgId, groups, online }: { orgId: string; groups: GroupL
       setOptionIds(new Map());
     }
   };
-  const live = (groups?.groups ?? []);
+  const live = groups?.groups ?? [];
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="New field" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+    <form onSubmit={(e) => void submit(e)} aria-label="New field" className="surface flex flex-col gap-3 p-3 md:p-4">
       <div className="flex flex-wrap gap-2">
         <input
           aria-label="New field name"
           placeholder="New field, e.g. School"
-          className={`${fieldClass} min-w-40 flex-1`}
+          className={cn(inputClass, 'w-auto flex-1 basis-full sm:basis-52')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -133,7 +180,7 @@ function NewFieldForm({ orgId, groups, online }: { orgId: string; groups: GroupL
         <select
           aria-label="Type"
           title="The type cannot be changed later."
-          className={`${selectClass} h-10`}
+          className={cn(selectClass, 'max-sm:flex-1')}
           value={type}
           onChange={(e) => setType(e.target.value as FieldType)}
         >
@@ -144,28 +191,21 @@ function NewFieldForm({ orgId, groups, online }: { orgId: string; groups: GroupL
           ))}
         </select>
         <Button type="submit" loading={busy} disabled={!online || !name.trim()}>
+          <Plus aria-hidden className="size-4" />
           Create
         </Button>
       </div>
-      {name.trim() && (
-        <p className="text-xs text-muted-foreground">The type cannot be changed later.</p>
-      )}
+      {name.trim() && <p className="text-[13px] text-muted-foreground">The type cannot be changed later.</p>}
       {name.trim() && hasOptions(type) && (
         <Field label="Options" hint="One per line. You can add, rename and archive options later.">
           {(fid, hintId) => (
-            <textarea
-              id={fid}
-              aria-describedby={hintId}
-              className={`${fieldClass} min-h-24`}
-              value={optionText}
-              onChange={(e) => setOptionText(e.target.value)}
-            />
+            <Textarea id={fid} aria-describedby={hintId} className="max-w-xl" value={optionText} onChange={(e) => setOptionText(e.target.value)} />
           )}
         </Field>
       )}
       {name.trim() && live.length > 0 && (
         <fieldset className="rise-in flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-medium">Show in groups</legend>
+          <legend className="mb-2 text-sm font-medium mouse:text-[13px]">Show in groups</legend>
           <GroupChips groups={live} value={inGroups} onChange={setInGroups} />
         </fieldset>
       )}

@@ -15,8 +15,8 @@ export function DayChips({ value, onChange, label }: { value: string; onChange: 
             aria-pressed={on}
             onClick={() => onChange(on ? '' : date)}
             className={cn(
-              'h-9 rounded-full border px-3 text-sm transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none',
-              on ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted',
+              'h-9 cursor-pointer rounded-full border px-3 text-sm font-medium transition active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none mouse:h-7 mouse:px-2.5 mouse:text-[13px]',
+              on ? 'border-primary bg-primary text-primary-foreground shadow-xs' : 'border-border-strong/80 bg-card text-foreground hover:bg-muted',
             )}
           >
             {q.label}

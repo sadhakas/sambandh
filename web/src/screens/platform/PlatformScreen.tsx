@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { PlatformOrg } from '@/platform';
+import { Building2, Globe, Plus, Search } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
+import { Page } from '@/components/Page';
+import { CountBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { adminErrorText } from '@/runtime';
 import { useSession, PageHeader } from '@/shell';
-import { Field, OfflineNote, fieldClass } from '../admin/parts';
+import { gutter, SectionHead } from '../admin/layout';
+import { Field, OfflineNote } from '../admin/parts';
 import { useOnline } from '../admin/useAdminAction';
 import { OrgCard } from './OrgCard';
 import { usePlatformAction } from './usePlatformAction';
@@ -44,62 +51,79 @@ export function PlatformScreen() {
   };
 
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-4 p-4 pb-6" aria-labelledby="platform-title">
-      <div>
-        <PageHeader titleId="platform-title" title="Platform" />
+    <section aria-labelledby="platform-title">
+      <PageHeader titleId="platform-title" title="Platform" />
+      <Page>
         <p className="text-sm text-muted-foreground">Create organisations, invite their creators and make org admins owners.</p>
-      </div>
-      {!state.globalAdmin ? (
-        <BlankState className="px-0" blank={{ kind: 'empty', title: 'Only the global admin can open this', hint: 'Organisation settings are under Organisation.' }} />
-      ) : (
-        <>
-          {!online && <OfflineNote>You are offline. The platform console needs a connection.</OfflineNote>}
-          <CreateOrgForm online={online} onCreated={(name) => (setSearch(name), setQuery(name), refresh())} />
-          <section aria-labelledby="org-list-title" className="flex flex-col gap-2">
-            <h2 id="org-list-title" className="text-base font-semibold">
-              Organisations
-            </h2>
-            <form role="search" onSubmit={submitSearch} className="flex gap-2">
-              <input
-                type="search"
-                aria-label="Search organisations"
-                placeholder="Search by name"
-                className={fieldClass}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <Button type="submit" variant="outline">
-                Search
-              </Button>
-            </form>
-            {list.kind === 'loading' ? (
-              <LoadingState className="px-0">Loading organisations…</LoadingState>
-            ) : list.kind === 'failed' ? (
-              <div className="flex flex-col items-start gap-2 text-sm">
-                <p>{list.text}</p>
-                <Button size="sm" variant="outline" onClick={refresh}>
-                  Try again
-                </Button>
+        {!state.globalAdmin ? (
+          <Card>
+            <BlankState
+              icon={Globe}
+              blank={{ kind: 'empty', title: 'Only the global admin can open this', hint: 'Organisation settings are under Organisation.' }}
+            />
+          </Card>
+        ) : (
+          <>
+            {!online && <OfflineNote>You are offline. The platform console needs a connection.</OfflineNote>}
+            <CreateOrgForm online={online} onCreated={(name) => (setSearch(name), setQuery(name), refresh())} />
+            <section aria-labelledby="org-list-title" className="flex flex-col gap-3 md:gap-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex flex-1 items-center gap-2">
+                  <h2 id="org-list-title" className="text-[15px] leading-6 font-semibold">
+                    Organisations
+                  </h2>
+                  {list.kind === 'ready' && <CountBadge aria-hidden>{list.items.length}</CountBadge>}
+                </div>
+                <form role="search" onSubmit={submitSearch} className="flex w-full gap-2 sm:w-88">
+                  <span className="relative min-w-0 flex-1">
+                    <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
+                    <input
+                      type="search"
+                      aria-label="Search organisations"
+                      placeholder="Search by name"
+                      className={cn(inputClass, 'pl-9')}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                    />
+                  </span>
+                  <Button type="submit" variant="outline">
+                    Search
+                  </Button>
+                </form>
               </div>
-            ) : list.items.length === 0 ? (
-              <BlankState
-                className="px-0"
-                blank={{
-                  kind: 'empty',
-                  title: query ? 'No organisation matches' : 'No organisations yet',
-                  hint: query ? 'Try another part of the name.' : 'Create one above, then invite its creator.',
-                }}
-              />
-            ) : (
-              <ul aria-label="Organisation list" className="flex flex-col gap-3">
-                {list.items.map((org) => (
-                  <OrgCard key={org.id} org={org} online={online} onChanged={refresh} />
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
+              {list.kind === 'loading' ? (
+                <Card>
+                  <LoadingState>Loading organisations…</LoadingState>
+                </Card>
+              ) : list.kind === 'failed' ? (
+                <Card className="flex flex-col items-start gap-3 px-4 py-4 text-sm md:px-5">
+                  <p className="text-danger-foreground">{list.text}</p>
+                  <Button size="sm" variant="outline" onClick={refresh}>
+                    Try again
+                  </Button>
+                </Card>
+              ) : list.items.length === 0 ? (
+                <Card>
+                  <BlankState
+                    icon={Building2}
+                    blank={{
+                      kind: 'empty',
+                      title: query ? 'No organisation matches' : 'No organisations yet',
+                      hint: query ? 'Try another part of the name.' : 'Create one above, then invite its creator.',
+                    }}
+                  />
+                </Card>
+              ) : (
+                <ul aria-label="Organisation list" className="grid gap-4 md:gap-6">
+                  {list.items.map((org) => (
+                    <OrgCard key={org.id} org={org} online={online} onChanged={refresh} />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </Page>
     </section>
   );
 }
@@ -122,17 +146,15 @@ function CreateOrgForm({ online, onCreated }: { online: boolean; onCreated: (nam
   };
 
   return (
-    <section aria-labelledby="create-org-title" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <h2 id="create-org-title" className="text-base font-semibold">
-        Create organisation
-      </h2>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 sm:flex-row sm:items-end" aria-label="Create organisation">
+    <Card aria-labelledby="create-org-title" className="overflow-hidden">
+      <SectionHead title="Create organisation" titleId="create-org-title" />
+      <form onSubmit={(e) => void submit(e)} className={cn(gutter, 'flex max-w-2xl flex-col gap-3 pb-4 sm:flex-row sm:items-end')} aria-label="Create organisation">
         <div className="flex-1">
           <Field label="Name">
             {(fid) => (
               <input
                 id={fid}
-                className={fieldClass}
+                className={inputClass}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -145,9 +167,10 @@ function CreateOrgForm({ online, onCreated }: { online: boolean; onCreated: (nam
           </Field>
         </div>
         <Button type="submit" disabled={busy || !online || !name.trim()}>
+          <Plus aria-hidden className="size-4" />
           Create
         </Button>
       </form>
-    </section>
+    </Card>
   );
 }

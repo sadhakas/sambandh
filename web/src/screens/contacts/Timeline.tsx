@@ -1,6 +1,10 @@
 import { useCallback, useId, useState, type FormEvent } from 'react';
-import { Clock, Pencil, Trash2 } from 'lucide-react';
+import { Clock, History, Pencil, Phone, StickyNote, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { fieldClass, selectClass } from '@/components/ui/input';
+import { Kbd } from '@/components/ui/kbd';
+import { WhatsAppIcon } from '@/components/WhatsAppIcon';
+import { cn } from '@/lib/utils';
 import {
   CALL_OUTCOMES,
   entryTimeText,
@@ -17,9 +21,7 @@ import { useAction, useDeferredAction } from '../useAction';
 import { usePendingKeys } from '../usePendingKeys';
 import { Section } from './Section';
 
-const fieldClass =
-  'w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
-const selectClass = 'h-9 min-w-0 max-w-full rounded-xl border border-border bg-card shadow-xs px-2 text-sm focus-visible:outline-2';
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
 
 const KINDS: { value: TimelineKind | ''; label: string }[] = [
   { value: '', label: 'All entries' },
@@ -37,19 +39,29 @@ function AddNote({ contactId }: { contactId: string }) {
     if (await run('add_note', (ctx) => addNote(ctx, contactId, { body }), 'Note added')) setBody('');
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="mb-4 flex flex-col gap-2">
+    <form
+      onSubmit={(e) => void submit(e)}
+      className="mb-5 rounded-xl border border-border-strong/80 bg-card shadow-xs transition-[border-color,box-shadow] focus-within:border-ring focus-within:shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-ring)_24%,transparent)]"
+    >
       <label htmlFor={id} className="sr-only">
         Note
       </label>
       <textarea
         id={id}
         rows={2}
-        className={fieldClass}
+        className="block max-h-60 min-h-[4.25rem] w-full resize-none [field-sizing:content] bg-transparent px-3 pt-2.5 text-base leading-relaxed outline-none focus-visible:shadow-none! mouse:min-h-[3.5rem] mouse:text-sm"
         placeholder="Write a note"
         value={body}
         onChange={(e) => setBody(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && body.trim()) e.currentTarget.form?.requestSubmit();
+        }}
       />
-      <div>
+      <div className="flex items-center justify-end gap-2.5 px-2 pb-2">
+        <span aria-hidden className="hidden items-center gap-1 text-xs text-subtle mouse:flex">
+          <Kbd>{MOD}</Kbd>
+          <Kbd>↵</Kbd>
+        </span>
         <Button type="submit" size="sm" loading={busy} disabled={!body.trim()}>
           Add note
         </Button>
@@ -73,8 +85,8 @@ function EditForm({ item, onDone }: { item: TimelineItem; onDone: () => void }) 
   return (
     <form onSubmit={(e) => void submit(e)} className="mt-2 flex flex-col gap-2">
       {item.kind === 'call' && (
-        <div>
-          <label htmlFor={`${id}-outcome`} className="mr-2 text-sm">
+        <div className="flex items-center">
+          <label htmlFor={`${id}-outcome`} className="mr-2 text-sm font-medium mouse:text-[13px]">
             Outcome
           </label>
           <select
@@ -125,14 +137,14 @@ function TimeForm({ item, onDone }: { item: TimelineItem; onDone: () => void }) 
   };
   return (
     <form onSubmit={(e) => void submit(e)} className="mt-2 flex flex-wrap items-end gap-2">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-sm">
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={id} className="text-sm font-medium mouse:text-[13px]">
           When it happened
         </label>
         <input
           id={id}
           type="datetime-local"
-          className={`${fieldClass} h-9 py-1`}
+          className={cn(fieldClass, 'w-auto')}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoFocus
@@ -156,8 +168,31 @@ function kindLabel(item: TimelineItem): string {
   return 'Update';
 }
 
+const quietSelect = 'h-9 text-sm mouse:h-7 mouse:text-[13px]';
+
 const entryAction =
-  'inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-95 focus-visible:outline-2 motion-reduce:transition-none';
+  'inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-hover hover:text-foreground active:scale-95 focus-visible:outline-2 motion-reduce:transition-none mouse:size-7';
+
+function EntryIcon({ item }: { item: TimelineItem }) {
+  if (item.kind === 'event')
+    return (
+      <span aria-hidden className="relative z-10 flex size-7 shrink-0 items-center justify-center">
+        <span className="size-2 rounded-full bg-border-strong ring-4 ring-card" />
+      </span>
+    );
+  const call = item.kind === 'call';
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full ring-4 ring-card',
+        call ? (item.channel === 'whatsapp' ? 'bg-success-soft' : 'bg-accent text-accent-foreground') : 'bg-warning-soft text-warning-foreground',
+      )}
+    >
+      {call ? item.channel === 'whatsapp' ? <WhatsAppIcon className="size-4" /> : <Phone className="size-3.5" /> : <StickyNote className="size-3.5" />}
+    </span>
+  );
+}
 
 function Entry({ item }: { item: TimelineItem }) {
   const [mode, setMode] = useState<Mode>('view');
@@ -174,44 +209,57 @@ function Entry({ item }: { item: TimelineItem }) {
     item.editedAt && 'edited',
     item.pending && 'not synced yet',
   ].filter(Boolean);
+  const event = item.kind === 'event';
   return (
-    <li className="border-b border-border py-3 last:border-b-0" data-kind={item.kind}>
-      <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-muted-foreground">
-        {item.kind !== 'event' && <span className="font-semibold text-foreground">{kindLabel(item)}</span>}
-        <span className="break-all">{item.author}</span>
-        <time dateTime={item.occurredAt}>{entryTimeText(item.occurredAt)}</time>
-        {marks.map((m) => (
-          <span key={String(m)} className="italic">
-            {m}
-          </span>
-        ))}
-      </div>
-      {item.kind === 'event' ? (
-        <p className="mt-0.5 text-sm text-foreground/80">{item.text}</p>
-      ) : (
-        mode !== 'edit' && item.body && <p className="mt-1 whitespace-pre-wrap break-words">{item.body}</p>
+    <li
+      className={cn(
+        'group relative flex gap-3 before:absolute before:top-7 before:bottom-0 before:left-[13px] before:w-px before:bg-border last:pb-0 last:before:hidden',
+        event ? 'pb-1.5' : 'pb-4',
       )}
-      {mode === 'edit' && <EditForm item={item} onDone={done} />}
-      {mode === 'time' && <TimeForm item={item} onDone={done} />}
-      {mode === 'view' && (item.canEdit || item.canDelete) && (
-        <div className="-ml-2 mt-0.5 flex gap-0.5">
-          {item.canEdit && (
-            <>
-              <button type="button" className={entryAction} aria-label="Edit" onClick={() => setMode('edit')}>
-                <Pencil aria-hidden className="size-3.5" />
-              </button>
-              <button type="button" className={entryAction} aria-label="Change time" onClick={() => setMode('time')}>
-                <Clock aria-hidden className="size-3.5" />
-              </button>
-            </>
-          )}
-          {item.canDelete && (
-            <button type="button" className={entryAction} aria-label="Delete" onClick={remove}>
-              <Trash2 aria-hidden className="size-3.5" />
-            </button>
+      data-kind={item.kind}
+    >
+      <EntryIcon item={item} />
+      <div className="min-w-0 flex-1 pt-0.5">
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[13px] leading-6 text-muted-foreground">
+            {!event && <span className="text-sm font-semibold text-foreground">{kindLabel(item)}</span>}
+            {event && <span className="text-foreground/80">{item.text}</span>}
+            <span className="break-all">{item.author}</span>
+            <time dateTime={item.occurredAt} className="tabular-nums">
+              {entryTimeText(item.occurredAt)}
+            </time>
+            {marks.map((m) => (
+              <span key={String(m)} className="italic">
+                {m}
+              </span>
+            ))}
+          </div>
+          {mode === 'view' && (item.canEdit || item.canDelete) && (
+            <div className="-my-0.5 -mr-1.5 flex shrink-0 transition-opacity focus-within:opacity-100 mouse:opacity-0 mouse:group-hover:opacity-100">
+              {item.canEdit && (
+                <>
+                  <button type="button" className={entryAction} aria-label="Edit" title="Edit" onClick={() => setMode('edit')}>
+                    <Pencil aria-hidden className="size-3.5" />
+                  </button>
+                  <button type="button" className={entryAction} aria-label="Change time" title="Change time" onClick={() => setMode('time')}>
+                    <Clock aria-hidden className="size-3.5" />
+                  </button>
+                </>
+              )}
+              {item.canDelete && (
+                <button type="button" className={entryAction} aria-label="Delete" title="Delete" onClick={remove}>
+                  <Trash2 aria-hidden className="size-3.5" />
+                </button>
+              )}
+            </div>
           )}
         </div>
-      )}
+        {!event && mode !== 'edit' && item.body && (
+          <p className="mt-0.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap mouse:text-sm">{item.body}</p>
+        )}
+        {mode === 'edit' && <EditForm item={item} onDone={done} />}
+        {mode === 'time' && <TimeForm item={item} onDone={done} />}
+      </div>
     </li>
   );
 }
@@ -232,36 +280,39 @@ export function Timeline({ contactId }: { contactId: string }) {
   if (!data) return null;
   const filtered = kind !== '' || authorId !== '';
   const items = data.items.filter((item) => !pending.has(`timeline:${item.id}`));
+  const filters = data.total > 0 && (
+    <div className="flex flex-wrap gap-1.5">
+      <label htmlFor={`${id}-kind`} className="sr-only">
+        Kind of entry
+      </label>
+      <select id={`${id}-kind`} className={cn(selectClass, quietSelect)} value={kind} onChange={(e) => setKind(e.target.value as TimelineKind | '')}>
+        {KINDS.map((k) => (
+          <option key={k.value} value={k.value}>
+            {k.label}
+          </option>
+        ))}
+      </select>
+      <label htmlFor={`${id}-author`} className="sr-only">
+        Author
+      </label>
+      <select id={`${id}-author`} className={cn(selectClass, quietSelect)} value={authorId} onChange={(e) => setAuthorId(e.target.value)}>
+        <option value="">Everyone</option>
+        {data.authors.map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
   return (
-    <Section title="Timeline">
+    <Section title="Timeline" action={filters}>
       {data.canAdd && <AddNote contactId={contactId} />}
-      {data.total > 0 && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          <label htmlFor={`${id}-kind`} className="sr-only">
-            Kind of entry
-          </label>
-          <select id={`${id}-kind`} className={selectClass} value={kind} onChange={(e) => setKind(e.target.value as TimelineKind | '')}>
-            {KINDS.map((k) => (
-              <option key={k.value} value={k.value}>
-                {k.label}
-              </option>
-            ))}
-          </select>
-          <label htmlFor={`${id}-author`} className="sr-only">
-            Author
-          </label>
-          <select id={`${id}-author`} className={selectClass} value={authorId} onChange={(e) => setAuthorId(e.target.value)}>
-            <option value="">Everyone</option>
-            {data.authors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{filtered ? 'No entries match these filters.' : 'Nothing on the timeline yet.'}</p>
+        <div className="flex flex-col items-center gap-1 py-6 text-center text-sm text-muted-foreground">
+          <History aria-hidden className="mb-1 size-5 text-subtle" />
+          <p>{filtered ? 'No entries match these filters.' : 'Nothing on the timeline yet.'}</p>
+        </div>
       ) : (
         <ol aria-label="Timeline entries">
           {items.map((item) => (

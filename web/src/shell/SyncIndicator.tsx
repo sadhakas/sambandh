@@ -1,5 +1,6 @@
-import { CloudOff, RefreshCw, TriangleAlert, Check } from 'lucide-react';
+import { Check, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import type { SessionState } from '@/runtime';
 import { useLocalQuery, useSession } from './context';
 
@@ -19,35 +20,62 @@ export function syncStatus(state: SessionState, pending: number): { shown: Shown
 }
 
 const ICONS = { offline: CloudOff, syncing: RefreshCw, error: TriangleAlert, never: RefreshCw, synced: Check };
-const TONES = {
-  offline: 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200',
-  syncing: 'bg-sky-100 dark:bg-sky-900/40 text-sky-900 dark:text-sky-200',
-  error: 'bg-red-100 dark:bg-red-900/40 text-red-900 dark:text-red-200',
-  never: 'bg-muted text-foreground/80',
-  synced: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
+const PILL = {
+  offline: 'bg-warning-soft text-warning-foreground',
+  syncing: 'bg-info-soft text-info-foreground',
+  error: 'bg-danger-soft text-danger-foreground',
+  never: 'bg-muted text-muted-foreground',
+  synced: 'bg-success-soft text-success-foreground',
+};
+const INK = {
+  offline: 'text-warning-foreground',
+  syncing: 'text-info-foreground',
+  error: 'text-danger-foreground',
+  never: 'text-muted-foreground',
+  synced: 'text-success',
 };
 
 export const countPending = (db: LocalDb) =>
   db.query<{ n: number }>('SELECT count(*) AS n FROM outbox').then((r) => r[0]?.n ?? 0);
 
-/** Online, offline and sync state with queued edits (§3.4, §8.1). */
-export function SyncIndicator() {
+/**
+ * Online, offline and sync state with queued edits (§3.4, §8.1): a pill where it stands alone, a
+ * quiet row at the foot of the side bar, and on a phone an icon that only speaks up when something is off.
+ */
+export function SyncIndicator({ variant = 'pill' }: { variant?: 'pill' | 'row' | 'icon' }) {
   const { state } = useSession();
   const { data: pending = 0 } = useLocalQuery(countPending);
   const { shown, text, detail } = syncStatus(state, pending);
   const Icon = ICONS[shown];
+  const quiet = shown === 'synced' || shown === 'syncing';
+  const icon = <Icon aria-hidden className={cn('size-3.5 shrink-0', shown === 'syncing' && 'animate-spin motion-reduce:animate-none')} />;
+  const common = { role: 'status', 'aria-live': 'polite', 'data-testid': 'sync-status', 'data-state': shown, title: detail } as const;
+  if (variant === 'row')
+    return (
+      <div {...common} className="flex h-8 items-center gap-2.5 px-2 text-[13px] text-muted-foreground">
+        <span className={cn('flex size-4 shrink-0 items-center justify-center', INK[shown])}>{icon}</span>
+        <span className="min-w-0 flex-1 truncate">{text}</span>
+        <span className="sr-only">{detail}</span>
+      </div>
+    );
+  if (variant === 'icon')
+    return (
+      <div
+        {...common}
+        className={cn(
+          'inline-flex h-7 shrink-0 items-center gap-1 rounded-full text-xs font-medium',
+          quiet ? cn('w-7 justify-center', INK[shown]) : cn('px-2', PILL[shown]),
+        )}
+      >
+        {icon}
+        <span className={quiet ? 'sr-only' : undefined}>{text}</span>
+        <span className="sr-only">{detail}</span>
+      </div>
+    );
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      data-testid="sync-status"
-      data-state={shown}
-      title={detail}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${TONES[shown]}`}
-    >
-      <Icon aria-hidden className={`size-3.5 ${shown === 'syncing' ? 'animate-spin' : ''}`} />
-      {/* All well needs no words on a phone: the tick says it. */}
-      <span className={shown === 'synced' || shown === 'syncing' ? 'hidden sm:inline' : undefined}>{text}</span>
+    <div {...common} className={cn('inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium', PILL[shown])}>
+      {icon}
+      <span>{text}</span>
       <span className="sr-only">{detail}</span>
     </div>
   );

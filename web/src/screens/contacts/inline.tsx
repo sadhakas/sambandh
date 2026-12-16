@@ -38,7 +38,7 @@ function useDraft(value: string) {
 }
 
 export const ghost =
-  'w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-base transition-colors hover:border-border focus:border-border focus:bg-card focus:shadow-xs focus-visible:outline-none sm:text-sm motion-reduce:transition-none';
+  'w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-base transition-colors hover:border-border-strong/80 hover:bg-card focus:bg-card motion-reduce:transition-none mouse:text-sm';
 
 /**
  * Text shown as text; a tap (or Enter) turns it into a box. Enter or leaving saves, Escape
@@ -82,7 +82,7 @@ export function InlineText({
       <input
         ref={input}
         aria-label={label}
-        className={cn(ghost, 'border-border bg-card shadow-xs', className)}
+        className={cn(ghost, '-mx-2 w-[calc(100%+1rem)] border-border-strong bg-card shadow-xs [text-align:inherit]', className)}
         value={text}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -101,8 +101,8 @@ export function InlineText({
       title={`Change ${label.toLowerCase()}`}
       data-testid={testId}
       className={cn(
-        '-mx-2 block max-w-full cursor-text rounded-lg border border-transparent px-2 text-left break-words transition-colors hover:border-border hover:bg-card focus-visible:outline-2 motion-reduce:transition-none',
-        !value && 'text-muted-foreground',
+        '-mx-2 inline-block max-w-[calc(100%+1rem)] cursor-text rounded-lg border border-transparent px-2 align-top [text-align:inherit] break-words transition-colors hover:border-border-strong/80 hover:bg-muted/50 focus-visible:outline-2 motion-reduce:transition-none',
+        !value && 'text-subtle',
         className,
       )}
       onClick={() => {
@@ -156,7 +156,7 @@ export function GhostInput({
       <textarea
         {...common}
         rows={Math.min(4, Math.max(1, d.text.split('\n').length))}
-        className={cn(ghost, 'resize-none py-1.5 placeholder:text-muted-foreground/70', className)}
+        className={cn(ghost, 'resize-none py-2 leading-snug mouse:py-1.5', className)}
         onChange={(e) => d.setText(e.target.value)}
       />
     );
@@ -166,7 +166,7 @@ export function GhostInput({
       type={type}
       inputMode={type === 'number' ? 'decimal' : undefined}
       step={type === 'number' ? 'any' : undefined}
-      className={cn(ghost, 'h-9 placeholder:text-muted-foreground/70', className)}
+      className={cn(ghost, 'h-10 mouse:h-8', className)}
       onChange={(e) => d.setText(e.target.value)}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Enter') e.currentTarget.blur();
@@ -180,10 +180,14 @@ export function GhostInput({
   );
 }
 
-const chipBase =
-  'inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] motion-reduce:transition-none';
-export const chipOn = 'border-primary bg-primary/10 text-foreground';
-export const chipOff = 'border-border bg-card text-foreground/80 hover:bg-muted';
+/** The track of a switch; goes right after its `peer sr-only` checkbox. */
+export const switchTrack =
+  'relative h-6 w-10 shrink-0 rounded-full bg-border-strong transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4 motion-reduce:after:transition-none mouse:h-[18px] mouse:w-[30px] mouse:after:size-3.5 mouse:peer-checked:after:translate-x-3';
+
+export const chipBase =
+  'inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-sm font-medium transition-colors focus-visible:outline-2 active:scale-[0.97] disabled:cursor-default disabled:opacity-50 motion-reduce:transition-none mouse:min-h-7 mouse:px-2.5 mouse:text-[13px]';
+export const chipOn = 'border-primary/40 bg-accent text-accent-foreground';
+export const chipOff = 'border-border-strong/80 bg-card text-muted-foreground hover:bg-muted/70 hover:text-foreground';
 
 /** A custom field's control (§4.1), saving as soon as a choice is made or the box is left. */
 export function InlineField({
@@ -198,7 +202,7 @@ export function InlineField({
   switch (field.type) {
     case 'boolean':
       return (
-        <label className="inline-flex h-9 cursor-pointer items-center px-2">
+        <label className="inline-flex h-10 cursor-pointer items-center px-2 mouse:h-8">
           <input
             type="checkbox"
             role="switch"
@@ -209,7 +213,7 @@ export function InlineField({
           />
           <span
             aria-hidden
-            className="relative h-6 w-10 rounded-full bg-border transition-colors peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4 motion-reduce:after:transition-none"
+            className={switchTrack}
           />
         </label>
       );
@@ -218,7 +222,7 @@ export function InlineField({
       return (
         <select
           aria-label={field.name}
-          className={cn(ghost, 'h-9 pr-8', !current && 'text-muted-foreground/70')}
+          className={cn(ghost, 'h-10 pr-8 mouse:h-8', !current && 'text-subtle')}
           value={current?.id ?? ''}
           onChange={(e) => onSave(e.target.value || null)}
         >
@@ -236,7 +240,7 @@ export function InlineField({
     case 'multi_select': {
       const ids = Array.isArray(value) ? value : [];
       return (
-        <div role="group" aria-label={field.name} className="flex flex-wrap gap-1.5 px-2 py-1">
+        <div role="group" aria-label={field.name} className="flex flex-wrap gap-1.5 px-2 py-1.5">
           {field.options
             .filter((o) => !o.archived || ids.includes(o.id))
             .map((o) => {
@@ -287,9 +291,9 @@ export function InlineField({
               target={field.type === 'url' ? '_blank' : undefined}
               rel="noreferrer noopener"
               aria-label={`Open ${field.name}`}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:size-7"
             >
-              <ExternalLink aria-hidden className="size-4" />
+              <ExternalLink aria-hidden className="size-4 mouse:size-3.5" />
             </a>
           )}
         </div>
@@ -313,25 +317,25 @@ export function InlineTags({ tags, onAdd, onRemove }: { tags: string[]; onAdd: (
     <div className="flex flex-wrap items-center gap-1.5 px-2 py-1">
       <ul className="contents" aria-label="Tags">
         {tags.map((t) => (
-          <li key={t} className="inline-flex h-8 items-center rounded-full border border-border bg-card pr-1 pl-3 text-sm">
+          <li key={t} className="inline-flex h-8 items-center rounded-full bg-muted pr-1 pl-3 text-sm font-medium mouse:h-6 mouse:pr-0.5 mouse:pl-2.5 mouse:text-[13px]">
             {t}
             <button
               type="button"
               aria-label={`Remove tag ${t}`}
-              className="ml-0.5 inline-flex size-6 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+              className="ml-0.5 inline-flex size-6 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-border hover:text-foreground focus-visible:outline-2 mouse:size-5"
               onClick={() => onRemove(t)}
             >
-              <X aria-hidden className="size-3.5" />
+              <X aria-hidden className="size-3.5 mouse:size-3" />
             </button>
           </li>
         ))}
       </ul>
-      <span className="relative inline-flex min-w-32 flex-1 items-center">
-        <Plus aria-hidden className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
+      <span className="relative inline-flex min-w-28 flex-1 items-center">
+        <Plus aria-hidden className="pointer-events-none absolute left-2 size-3.5 text-subtle" />
         <input
           aria-label="Add tag"
           placeholder="Add tag"
-          className={cn(ghost, 'h-8 pl-7 placeholder:text-muted-foreground/70')}
+          className={cn(ghost, 'h-9 pl-7 mouse:h-7')}
           value={text}
           onChange={(e) => (e.target.value.includes(',') ? commit(e.target.value) : setText(e.target.value))}
           onKeyDown={(e) => {
@@ -350,8 +354,8 @@ export function InlineTags({ tags, onAdd, onRemove }: { tags: string[]; onAdd: (
 /** One labelled row of the compact field grid. */
 export function FieldRow({ label, children, align = 'center' }: { label: string; children: ReactNode; align?: 'center' | 'start' }) {
   return (
-    <div className={cn('grid grid-cols-[minmax(6rem,min(34%,11rem))_1fr] gap-x-2', align === 'center' ? 'items-center' : 'items-start')}>
-      <span className={cn('truncate text-sm text-muted-foreground', align === 'start' && 'pt-2')}>{label}</span>
+    <div className={cn('grid grid-cols-[minmax(6rem,min(34%,10rem))_minmax(0,1fr)] gap-x-2', align === 'center' ? 'items-center' : 'items-start')}>
+      <span className={cn('truncate text-sm text-muted-foreground mouse:text-[13px]', align === 'start' && 'pt-2.5 mouse:pt-2')}>{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );

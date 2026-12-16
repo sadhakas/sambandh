@@ -21,4 +21,4 @@ export { useDownload } from './useDownload';
 export { LeaseBanner, leaseWarningText } from './LeaseBanner';
 export { useLeaseNow, useLeaseState } from './useLease';
 export { focusLost, pageTitle, useDocumentTitle } from './pageFocus';
-export { PageHeader } from './PageHeader';
+export { PageActions, PageHeader } from './PageHeader';

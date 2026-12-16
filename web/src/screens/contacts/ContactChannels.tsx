@@ -18,14 +18,15 @@ export function sourceText(s: MatchSource): string {
 }
 
 export function FromLabel({ from }: { from: MatchSource }) {
-  return <span className="block text-xs text-muted-foreground">from {sourceText(from)}</span>;
+  return <span className="block text-xs leading-snug text-muted-foreground">from {sourceText(from)}</span>;
 }
 
 const action =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-full transition hover:bg-muted active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none';
+  'inline-flex size-11 shrink-0 items-center justify-center rounded-full transition hover:bg-hover active:scale-95 focus-visible:outline-2 motion-reduce:transition-none mouse:size-8 mouse:rounded-lg';
 
 const valueButton =
-  '-mx-2 block max-w-full cursor-text rounded-lg border border-transparent px-2 py-0.5 text-left transition-colors hover:border-border hover:bg-card focus-visible:outline-2 motion-reduce:transition-none';
+  '-mx-2 block max-w-[calc(100%+1rem)] cursor-text rounded-lg border border-transparent px-2 py-0.5 text-left transition-colors hover:border-border-strong/80 hover:bg-muted/50 focus-visible:outline-2 motion-reduce:transition-none';
+const rowClass = 'flex min-h-12 items-center gap-0.5 py-1 text-[15px] mouse:min-h-10 mouse:text-sm';
 
 function PhoneRow({
   contactId,
@@ -54,12 +55,12 @@ function PhoneRow({
   const shown = formatPhone(value, country);
   const text = (
     <>
-      <span className="block tabular-nums">{shown}</span>
+      <span className="block font-medium tabular-nums">{shown}</span>
       {label && <span className="block text-xs text-muted-foreground">{label}</span>}
     </>
   );
   return (
-    <li className="flex items-center gap-1 py-0.5">
+    <li className={rowClass}>
       <span className="min-w-0 flex-1">
         {onEdit ? (
           <button type="button" className={valueButton} aria-label={`Edit phone ${shown}`} onClick={onEdit}>
@@ -78,7 +79,7 @@ function PhoneRow({
         onClick={() => session.startCall(contactId, shown)}
         className={`${action} text-primary`}
       >
-        <Phone aria-hidden className="size-[18px]" />
+        <Phone aria-hidden className="size-[19px] mouse:size-4" />
       </a>
       {whatsapp && (
         <>
@@ -105,12 +106,12 @@ function PhoneRow({
 function EmailRow({ value, label, from, onEdit }: { value: string; label?: string; from: MatchSource | null; onEdit?: () => void }) {
   const text = (
     <>
-      <span className="block break-all">{value}</span>
+      <span className="block font-medium break-all">{value}</span>
       {label && <span className="block text-xs text-muted-foreground">{label}</span>}
     </>
   );
   return (
-    <li className="flex items-center gap-1 py-0.5">
+    <li className={rowClass}>
       <span className="min-w-0 flex-1">
         {onEdit ? (
           <button type="button" className={valueButton} aria-label={`Edit email ${value}`} onClick={onEdit}>
@@ -122,7 +123,7 @@ function EmailRow({ value, label, from, onEdit }: { value: string; label?: strin
         {from && <FromLabel from={from} />}
       </span>
       <a href={`mailto:${value}`} aria-label={`Email ${value}`} className={`${action} text-primary`}>
-        <Mail aria-hidden className="size-[18px]" />
+        <Mail aria-hidden className="size-[19px] mouse:size-4" />
       </a>
     </li>
   );
@@ -138,7 +139,7 @@ function EditorButtons({ onCancel, onRemove }: { onCancel: () => void; onRemove?
         Cancel
       </Button>
       {onRemove && (
-        <Button type="button" size="sm" variant="ghost" className="ml-auto text-red-700 dark:text-red-300" onClick={onRemove}>
+        <Button type="button" size="sm" variant="ghost" className="ml-auto text-danger-foreground hover:bg-danger-soft" onClick={onRemove}>
           Remove
         </Button>
       )}
@@ -209,7 +210,7 @@ export function ContactChannels({
   const phoneEditor = editing?.kind === 'phone' && (
     <form
       key={editing.item.key}
-      className="rise-in rounded-xl border border-border bg-card p-2 shadow-xs"
+      className="rise-in my-1 rounded-xl border border-border bg-muted/40 p-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         void commit();
@@ -232,7 +233,7 @@ export function ContactChannels({
   const emailEditor = editing?.kind === 'email' && (
     <form
       key={editing.item.key}
-      className="rise-in flex flex-col rounded-xl border border-border bg-card p-2 shadow-xs"
+      className="rise-in my-1 flex flex-col rounded-xl border border-border bg-muted/40 p-2.5"
       onSubmit={(e) => {
         e.preventDefault();
         void commit();
@@ -259,7 +260,7 @@ export function ContactChannels({
     <button
       type="button"
       onClick={() => edit(kind)}
-      className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2"
+      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:h-7 mouse:text-[13px]"
     >
       <Plus aria-hidden className="size-3.5" />
       {kind === 'phone' ? 'Phone' : 'Email'}
@@ -269,10 +270,10 @@ export function ContactChannels({
   const noPhones = detail.phones.length + phonesElsewhere.length === 0;
   const noEmails = detail.emails.length + emailsElsewhere.length === 0;
   return (
-    <section aria-label="Phones and emails" className="flex flex-col gap-1">
+    <section aria-label="Phones and emails" className="flex flex-col">
       {noPhones && !can && <p className="text-sm text-muted-foreground">No phone numbers.</p>}
       {!noPhones && (
-        <ul aria-label="Phone numbers">
+        <ul aria-label="Phone numbers" className="divide-y divide-border/70">
           {detail.phones.map((p) =>
             editing?.kind === 'phone' && editing.item.id === p.id ? (
               <li key={p.id}>{phoneEditor}</li>
@@ -304,7 +305,7 @@ export function ContactChannels({
       )}
       {editing?.kind === 'phone' && editing.item.id === null && phoneEditor}
       {!noEmails && (
-        <ul aria-label="Emails">
+        <ul aria-label="Emails" className="divide-y divide-border/70 border-t border-border/70 first:border-t-0">
           {detail.emails.map((e) =>
             editing?.kind === 'email' && editing.item.id === e.id ? (
               <li key={e.id}>{emailEditor}</li>
@@ -319,7 +320,7 @@ export function ContactChannels({
       )}
       {editing?.kind === 'email' && editing.item.id === null && emailEditor}
       {can && !editing && (
-        <div className="-ml-2 flex gap-1">
+        <div className="-ml-2 flex gap-1 pt-1">
           {addButton('phone')}
           {addButton('email')}
         </div>

@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Check, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRuntime } from '@/shell';
+import { bodyClass, rowClass, rowHelpClass, SettingsRow, SettingsSection } from './parts';
 import { useInstallState } from './usePwa';
 
 const KEEPS_DATA =
@@ -12,40 +14,48 @@ export function InstallSection() {
   const state = useInstallState();
   const [dismissed, setDismissed] = useState(false);
   return (
-    <section aria-labelledby="install-title" className="flex flex-col gap-2">
-      <h2 id="install-title" className="text-base font-semibold">
-        Install the app
-      </h2>
-      {state === 'installed' && <p className="text-sm text-foreground/80">Sambandh is installed on this device.</p>}
+    <SettingsSection titleId="install-title" title="Install the app">
+      {state === 'installed' && (
+        <p className={`${rowClass} ${bodyClass} flex items-center gap-2.5`}>
+          <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-foreground">
+            <Check className="size-3.5" />
+          </span>
+          Sambandh is installed on this device.
+        </p>
+      )}
       {state === 'prompt' && (
-        <>
-          <p className="text-sm text-foreground/80">{KEEPS_DATA}</p>
-          <Button className="self-start" onClick={() => void install?.install().then((r) => setDismissed(r === 'dismissed'))}>
+        <SettingsRow help={KEEPS_DATA}>
+          <Button onClick={() => void install?.install().then((r) => setDismissed(r === 'dismissed'))}>
+            <Download aria-hidden className="size-4" />
             Install Sambandh
           </Button>
-        </>
+        </SettingsRow>
       )}
       {state === 'ios' && (
-        <>
-          <p className="text-sm text-foreground/80">{KEEPS_DATA} On iPhone and iPad it is also needed for notifications.</p>
-          <ol className="list-decimal pl-5 text-sm text-foreground/80">
-            <li>Open this page in Safari.</li>
-            <li>Tap the Share button.</li>
-            <li>Tap Add to Home Screen, then Add.</li>
-            <li>Open Sambandh from the Home Screen and sign in there.</li>
+        <div className={`${rowClass} flex flex-col gap-3`}>
+          <p className={bodyClass}>{KEEPS_DATA} On iPhone and iPad it is also needed for notifications.</p>
+          <ol className="flex flex-col gap-2 text-sm [counter-reset:step]">
+            {['Open this page in Safari.', 'Tap the Share button.', 'Tap Add to Home Screen, then Add.', 'Open Sambandh from the Home Screen and sign in there.'].map((step) => (
+              <li
+                key={step}
+                className="flex items-start gap-2.5 [counter-increment:step] before:flex before:size-5 before:shrink-0 before:items-center before:justify-center before:rounded-full before:bg-accent before:text-xs before:font-semibold before:text-accent-foreground before:content-[counter(step)]"
+              >
+                {step}
+              </li>
+            ))}
           </ol>
-        </>
+        </div>
       )}
       {state === 'manual' && (
-        <p className="text-sm text-foreground/80">
+        <p className={`${rowClass} ${bodyClass}`}>
           {KEEPS_DATA} Use your browser’s menu: Install app, or Add to Home screen.
         </p>
       )}
       {dismissed && state !== 'installed' && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className={`${rowClass} ${rowHelpClass}`}>
           Not installed. You can still install it from your browser’s menu.
         </p>
       )}
-    </section>
+    </SettingsSection>
   );
 }

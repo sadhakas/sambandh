@@ -82,8 +82,16 @@ function shiftDay(day: string, days: number): string {
 export interface DueTextOptions {
   now: Date;
   locale?: string;
-  /** This device's zone: a reminder in another zone names its zone. */
+  /** This device's zone: a reminder whose zone keeps another clock then names its zone. */
   deviceZone?: string;
+}
+
+/**
+ * Whether two zones read the same clock at an instant. One zone goes by several names
+ * (a browser may say Asia/Calcutta where another says Asia/Kolkata), so names alone do not tell.
+ */
+function sameClock(a: string, b: string, ms: number): boolean {
+  return a === b || offsetAt(ms, safeZone(a)) === offsetAt(ms, safeZone(b));
 }
 
 /** "Today", "Tomorrow, 09:30" or "Tue, 15 Jan 2030, 18:00 (Europe/London)", read in the reminder's own zone. */
@@ -110,6 +118,7 @@ export function dueText(r: Pick<DueSpec, 'dueDate' | 'dueTime' | 'timeZone'>, op
         minute: '2-digit',
       })
     : '';
-  const zone = opts.deviceZone && opts.deviceZone !== r.timeZone ? ` (${r.timeZone})` : '';
+  const elsewhere = opts.deviceZone && !sameClock(opts.deviceZone, r.timeZone, zonedInstant(r.dueDate, r.dueTime, r.timeZone));
+  const zone = elsewhere ? ` (${r.timeZone})` : '';
   return `${day}${time ? `, ${time}` : ''}${zone}`;
 }

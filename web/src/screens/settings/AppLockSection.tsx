@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
+import { Check, Fingerprint, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RELOCK_CHOICES, validPin, type PinResult } from '@/applock';
 import { useRuntime } from '@/shell';
-import { selectClass } from '../admin/parts';
+import { selectClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import {
   deviceKeyErrorText,
   deviceKeyName,
@@ -12,6 +14,7 @@ import {
   useAppLockState,
   useDeviceKeyAvailable,
 } from '../lock';
+import { alertClass, bodyClass, rowClass, rowHelpClass, rowTitleClass, SettingsSection, splitClass, StateDot } from './parts';
 
 type Mode = 'idle' | 'enable' | 'change' | 'disable';
 
@@ -83,29 +86,33 @@ export function AppLockSection() {
   };
 
   return (
-    <section aria-labelledby="applock-title" className="flex flex-col gap-2">
-      <h2 id="applock-title" className="text-base font-semibold">
-        App lock
-      </h2>
-      <p data-testid="applock-status" className="text-sm text-foreground">
-        {state.enabled ? ON_TEXT : kind === 'biometric' ? OFF_TEXT_APP : OFF_TEXT}
-      </p>
+    <SettingsSection titleId="applock-title" title="App lock">
+      <div className={`${rowClass} ${splitClass}`}>
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <StateDot tone={state.enabled ? 'on' : 'off'} />
+          <p data-testid="applock-status" className={`${bodyClass} min-w-0`}>
+            {state.enabled ? ON_TEXT : kind === 'biometric' ? OFF_TEXT_APP : OFF_TEXT}
+          </p>
+        </div>
+        {mode === 'idle' && !state.enabled && (
+          <Button className="self-start @lg:self-center" onClick={() => open('enable')}>
+            <LockKeyhole aria-hidden className="size-4" />
+            Set a PIN
+          </Button>
+        )}
+      </div>
       {done && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className={cn(rowClass, 'flex items-center gap-2 py-3 text-sm font-medium text-success-foreground')}>
+          <Check aria-hidden className="size-4 shrink-0" />
           {done}
         </p>
       )}
-      {mode === 'idle' && !state.enabled && (
-        <Button className="self-start" onClick={() => open('enable')}>
-          Set a PIN
-        </Button>
-      )}
       {mode === 'idle' && state.enabled && (
         <>
-          <label className="flex flex-col gap-1 text-sm font-medium">
+          <label className={cn(rowClass, rowTitleClass, 'flex flex-col gap-x-4 gap-y-2 py-3 @lg:flex-row @lg:items-center @lg:justify-between')}>
             Lock again
             <select
-              className={selectClass}
+              className={`${selectClass} w-full font-normal @lg:w-auto`}
               value={state.relockMs}
               onChange={(e) => appLock.setRelock(Number(e.target.value))}
             >
@@ -116,51 +123,58 @@ export function AppLockSection() {
               ))}
             </select>
           </label>
-          {state.deviceKey ? (
-            <Button
-              variant="outline"
-              className="self-start"
-              onClick={() => {
-                appLock.removeDeviceKey();
-                setDone('Only the PIN unlocks now.');
-              }}
-            >
-              Stop using {name}
-            </Button>
-          ) : deviceKeyAvailable ? (
-            <Button
-              variant="outline"
-              className="self-start"
-              disabled={busy}
-              onClick={() =>
-                run(() => appLock.addDeviceKey(), `${name.replace(/^./, (c) => c.toUpperCase())} also unlocks now.`)
-              }
-            >
-              Also unlock with {name}
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {kind === 'biometric'
-                ? 'This phone has no fingerprint or face set up for Sambandh; the PIN unlocks.'
-                : 'This browser offers no fingerprint, face or screen lock here; the PIN unlocks.'}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => appLock.lock()}>
-              Lock now
-            </Button>
-            <Button variant="outline" onClick={() => open('change')}>
-              Change PIN
-            </Button>
-            <Button variant="outline" onClick={() => open('disable')}>
-              Turn off app lock
-            </Button>
+          <div className={`${rowClass} flex flex-col gap-3`}>
+            {!state.deviceKey && !deviceKeyAvailable && (
+              <p className={rowHelpClass}>
+                {kind === 'biometric'
+                  ? 'This phone has no fingerprint or face set up for Sambandh; the PIN unlocks.'
+                  : 'This browser offers no fingerprint, face or screen lock here; the PIN unlocks.'}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {state.deviceKey ? (
+                <Button
+                  variant="outline"
+                  className="whitespace-normal"
+                  onClick={() => {
+                    appLock.removeDeviceKey();
+                    setDone('Only the PIN unlocks now.');
+                  }}
+                >
+                  <Fingerprint aria-hidden className="size-4" />
+                  Stop using {name}
+                </Button>
+              ) : (
+                deviceKeyAvailable && (
+                  <Button
+                    variant="outline"
+                    className="whitespace-normal"
+                    disabled={busy}
+                    onClick={() =>
+                      run(() => appLock.addDeviceKey(), `${name.replace(/^./, (c) => c.toUpperCase())} also unlocks now.`)
+                    }
+                  >
+                    <Fingerprint aria-hidden className="size-4" />
+                    Also unlock with {name}
+                  </Button>
+                )
+              )}
+              <Button variant="outline" onClick={() => appLock.lock()}>
+                Lock now
+              </Button>
+              <Button variant="outline" onClick={() => open('change')}>
+                Change PIN
+              </Button>
+              <Button variant="outline" onClick={() => open('disable')}>
+                Turn off app lock
+              </Button>
+            </div>
           </div>
         </>
       )}
       {mode !== 'idle' && (
         <form
-          className="flex max-w-xs flex-col gap-3"
+          className={`${rowClass} flex flex-col gap-4 sm:max-w-sm`}
           onSubmit={submit}
           aria-label={mode === 'enable' ? 'Set a PIN' : mode === 'change' ? 'Change PIN' : 'Turn off app lock'}
         >
@@ -188,7 +202,7 @@ export function AppLockSection() {
             </>
           )}
           {mode === 'enable' && (
-            <p className="text-sm text-muted-foreground">
+            <p className="rounded-lg bg-warning-soft px-3 py-2.5 text-sm leading-relaxed text-warning-foreground">
               If you forget it, the only way back in is to sign out of every account on this device, which removes their
               data here, including changes not yet sent.
             </p>
@@ -204,10 +218,10 @@ export function AppLockSection() {
         </form>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-800 dark:text-red-200">
+        <p role="alert" className={alertClass}>
           {error}
         </p>
       )}
-    </section>
+    </SettingsSection>
   );
 }

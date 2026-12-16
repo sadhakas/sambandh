@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { Compass } from 'lucide-react';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { AppDownload, AppDownloadStatus, UpdatePart } from '@/version';
 import { useApp, useRuntime } from './context';
 
 function FullScreen({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 p-6 text-center">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col items-center justify-center gap-3 p-6 text-center">
+      <img src="/icons/icon.svg" alt="" className="mb-2 size-12 rounded-[0.875rem] shadow-md" />
       <h1 className="text-xl font-semibold">{title}</h1>
       {children}
     </main>
@@ -69,7 +72,7 @@ export function AppUpdateAction({ app, className }: { app: AppDownload; classNam
       )}
       {app.status === 'failed' && app.url && (
         // An address outside the app: Capacitor hands it to the phone's browser.
-        <a className="text-sm underline" href={app.url}>
+        <a className="text-sm font-medium text-primary underline-offset-4 hover:underline" href={app.url}>
           Download Sambandh {app.version} in the browser
         </a>
       )}
@@ -141,9 +144,13 @@ export function FailedScreen() {
 
 export function NotFoundScreen() {
   return (
-    <div className="p-6">
-      <h1 className="text-lg font-semibold">Page not found</h1>
-      <Link to="/contacts" className="mt-2 inline-block text-sm underline">
+    <div className="mx-auto flex max-w-sm flex-col items-center gap-1 px-6 py-20 text-center">
+      <span aria-hidden className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground shadow-xs ring-1 ring-border">
+        <Compass className="size-5" />
+      </span>
+      <h1 className="text-[15px] font-semibold">Page not found</h1>
+      <p className="text-sm text-muted-foreground">This address does not lead anywhere in Sambandh.</p>
+      <Link to="/contacts" className={cn(buttonVariants({ variant: 'outline' }), 'mt-4')}>
         Go to contacts
       </Link>
     </div>
@@ -155,7 +162,7 @@ export function AppUpdateBanner({ app }: { app: AppDownload }) {
   const runtime = useRuntime();
   const status = appUpdateStatusText(app.status);
   return (
-    <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-sm text-sky-900 dark:text-sky-200">
+    <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-info/20 bg-info-soft px-3 py-1.5 text-sm font-medium text-info-foreground">
       <span>{status ?? `A new version of the app (${app.version}) is available`}</span>
       <Button
         size="sm"
@@ -172,7 +179,7 @@ export function AppUpdateBanner({ app }: { app: AppDownload }) {
 export function UpdateBanner() {
   const runtime = useRuntime();
   return (
-    <div role="status" className="flex items-center justify-center gap-3 bg-sky-50 dark:bg-sky-950/40 px-3 py-2 text-sm text-sky-900 dark:text-sky-200">
+    <div role="status" className="flex flex-wrap items-center justify-center gap-3 border-b border-info/20 bg-info-soft px-3 py-1.5 text-sm font-medium text-info-foreground">
       <span>Update available</span>
       <Button size="sm" variant="outline" onClick={() => void runtime.applyUpdate()}>
         Reload

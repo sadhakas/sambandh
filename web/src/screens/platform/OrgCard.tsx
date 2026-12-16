@@ -1,18 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { parseEmailList, type InviteStatus } from '@/admin';
+import { Building2, UserPlus } from 'lucide-react';
+import { parseEmailList } from '@/admin';
 import { canPromote, creatorInviteActions, type CreatorInvite, type PlatformAdmin, type PlatformOrg } from '@/platform';
 import { Button } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { InviteLinkBox } from '../admin/InviteLinkBox';
-import { Badge, ConfirmBar, Field, fieldClass, shortDate } from '../admin/parts';
+import { gutter, InviteStatusBadge, RoleBadge, rowClass, rowText, rowTitle, Who } from '../admin/layout';
+import { ConfirmBar, ErrorText, Field, shortDate } from '../admin/parts';
 import { usePlatformAction } from './usePlatformAction';
 
-const STATUS_STYLE: Record<InviteStatus, string> = {
-  pending: 'border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200',
-  accepted: 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200',
-  declined: 'border-border text-foreground/80',
-  expired: 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200',
-  revoked: 'border-border text-foreground/80',
-};
+const subhead = cn(gutter, 'border-y border-border bg-muted/40 py-2 text-xs font-medium text-muted-foreground');
 
 /** One org in the console: its owners and admins (promote), creator invites (resend, revoke) and a creator invite form. */
 export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: boolean; onChanged: () => void }) {
@@ -21,19 +19,24 @@ export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: 
   const [links, setLinks] = useState<Record<string, string>>({});
   const setLink = (inviteId: string, token: string) => setLinks((l) => ({ ...l, [inviteId]: token }));
   return (
-    <li aria-labelledby={titleId} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
-      <div>
-        <h3 id={titleId} className="break-words font-semibold">
-          {org.name}
-        </h3>
-        {org.createdAt && <p className="text-xs text-muted-foreground">Created {shortDate(org.createdAt)}</p>}
+    <li aria-labelledby={titleId} className="surface flex flex-col overflow-hidden">
+      <div className={cn(gutter, 'flex items-center gap-3 py-4')}>
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground ring-1 ring-border ring-inset">
+          <Building2 className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h3 id={titleId} className="text-base leading-6 font-semibold wrap-anywhere">
+            {org.name}
+          </h3>
+          {org.createdAt && <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">Created {shortDate(org.createdAt)}</p>}
+        </div>
       </div>
-      <div className="flex flex-col gap-1">
-        <h4 className="text-sm font-medium">Owners and admins</h4>
+      <div className="flex flex-col">
+        <h4 className={subhead}>Owners and admins</h4>
         {org.admins.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No one yet. The creator becomes owner on accepting the invite.</p>
+          <p className={cn(gutter, rowText, 'py-3')}>No one yet. The creator becomes owner on accepting the invite.</p>
         ) : (
-          <ul aria-label={`Owners and admins of ${org.name}`} className="divide-y divide-border rounded-xl border border-border bg-card">
+          <ul aria-label={`Owners and admins of ${org.name}`} className="divide-y divide-border">
             {org.admins.map((a) => (
               <AdminRow key={a.userId} org={org} admin={a} online={online} onChanged={onChanged} />
             ))}
@@ -41,9 +44,9 @@ export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: 
         )}
       </div>
       {org.creatorInvites.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h4 className="text-sm font-medium">Creator invites</h4>
-          <ul aria-label={`Creator invites of ${org.name}`} className="divide-y divide-border rounded-xl border border-border bg-card">
+        <div className="flex flex-col">
+          <h4 className={subhead}>Creator invites</h4>
+          <ul aria-label={`Creator invites of ${org.name}`} className="divide-y divide-border">
             {org.creatorInvites.map((i) => (
               <CreatorInviteRow
                 key={i.id}
@@ -78,25 +81,29 @@ function AdminRow({ org, admin, online, onChanged }: { org: PlatformOrg; admin: 
     if (r) onChanged();
   };
   return (
-    <li className="flex flex-col gap-1 p-2 text-sm" aria-label={admin.email}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-all">{admin.email || 'Unknown email'}</span>
-        <Badge>{admin.role}</Badge>
-        {canPromote(admin) && !confirming && (
-          <Button size="sm" variant="outline" className="ml-auto" disabled={!online || busy} onClick={() => setConfirming(true)}>
+    <li className={cn(rowClass, 'grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_5.5rem_8rem]')} aria-label={admin.email}>
+      <Who who={admin.email || 'Unknown email'} />
+      <span className="flex">
+        <RoleBadge role={admin.role} />
+      </span>
+      {canPromote(admin) && !confirming && (
+        <div className="col-span-full pl-12 sm:col-span-1 sm:col-start-3 sm:justify-self-end sm:pl-0">
+          <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => setConfirming(true)}>
             Make owner
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {confirming && (
-        <ConfirmBar
-          question={`Make ${admin.email} an owner of ${org.name}?`}
-          detail="Owners can manage everything in the organisation, including other owners."
-          confirm="Make owner"
-          busy={busy || !online}
-          onConfirm={() => void promote()}
-          onCancel={() => setConfirming(false)}
-        />
+        <div className="col-span-full sm:pl-12">
+          <ConfirmBar
+            question={`Make ${admin.email} an owner of ${org.name}?`}
+            detail="Owners can manage everything in the organisation, including other owners."
+            confirm="Make owner"
+            busy={busy || !online}
+            onConfirm={() => void promote()}
+            onCancel={() => setConfirming(false)}
+          />
+        </div>
       )}
     </li>
   );
@@ -135,27 +142,19 @@ function CreatorInviteRow({
   };
 
   return (
-    <li className="flex flex-col gap-1 p-2 text-sm" aria-label={`Creator invite for ${invite.email}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 break-all">{invite.email}</span>
-        <Badge className={STATUS_STYLE[invite.status]}>{invite.status}</Badge>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {invite.createdAt && `Invited ${shortDate(invite.createdAt)}`}
-        {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
-      </p>
-      {link && invite.status === 'pending' && <InviteLinkBox email={invite.email} token={link} />}
-      {confirming ? (
-        <ConfirmBar
-          question={`Revoke the invite for ${invite.email}?`}
-          detail="The link stops working. You can invite this email again later."
-          confirm="Revoke"
-          busy={busy}
-          onConfirm={() => void revoke()}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        (actions.resend || actions.revoke) && (
+    <li className={cn(gutter, 'flex flex-col gap-2 py-3')} aria-label={`Creator invite for ${invite.email}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={rowTitle}>{invite.email}</span>
+            <InviteStatusBadge status={invite.status} />
+          </div>
+          <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">
+            {invite.createdAt && `Invited ${shortDate(invite.createdAt)}`}
+            {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
+          </p>
+        </div>
+        {!confirming && (actions.resend || actions.revoke) && (
           <div className="flex flex-wrap gap-2">
             {actions.resend && (
               <Button size="sm" variant="outline" disabled={!online || busy} onClick={() => void resend()} aria-label={`Resend invite to ${invite.email}`}>
@@ -168,7 +167,19 @@ function CreatorInviteRow({
               </Button>
             )}
           </div>
-        )
+        )}
+      </div>
+      {link && invite.status === 'pending' && <InviteLinkBox email={invite.email} token={link} />}
+      {confirming && (
+        <ConfirmBar
+          question={`Revoke the invite for ${invite.email}?`}
+          detail="The link stops working. You can invite this email again later."
+          confirm="Revoke"
+          danger
+          busy={busy}
+          onConfirm={() => void revoke()}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </li>
   );
@@ -206,15 +217,15 @@ function CreatorInviteForm({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2 sm:flex-row sm:items-end" aria-label={`Invite creator of ${org.name}`}>
+    <div className={cn(gutter, 'flex flex-col gap-2 border-t border-border bg-muted/40 py-3')}>
+      <form onSubmit={(e) => void submit(e)} className="flex max-w-2xl flex-col gap-2 sm:flex-row sm:items-end" aria-label={`Invite creator of ${org.name}`}>
         <div className="flex-1">
           <Field label="Invite creator (becomes owner)">
             {(fid) => (
               <input
                 id={fid}
                 type="email"
-                className={fieldClass}
+                className={inputClass}
                 value={text}
                 onChange={(e) => {
                   setText(e.target.value);
@@ -228,10 +239,11 @@ function CreatorInviteForm({
           </Field>
         </div>
         <Button type="submit" disabled={busy || !online || !email}>
+          <UserPlus aria-hidden className="size-4" />
           Invite
         </Button>
       </form>
-      {problem && <p className="text-sm text-red-700 dark:text-red-300">{problem}</p>}
+      {problem && <ErrorText alert={false}>{problem}</ErrorText>}
     </div>
   );
 }

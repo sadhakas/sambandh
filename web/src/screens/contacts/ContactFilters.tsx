@@ -1,14 +1,19 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, ChevronDown, Eye, Flag, Layers, ListFilter, Search, Signal, Tag, UserCheck, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Flag, Layers, ListFilter, Search, Signal, SlidersHorizontal, Tag, UserCheck, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { inputClass } from '@/components/ui/input';
 import { Popover } from '@/components/Popover';
 import { EMPTY_FILTER, NO_LEVEL, activeFilterCount, toggled, type ContactFilter, type FieldChoice, type FilterChoices } from '@/contacts';
 import { cn } from '@/lib/utils';
 import type { ListView } from '@/runtime';
 
 const chipBase =
-  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] motion-reduce:transition-none';
-const chipIdle = 'border-dashed border-border bg-card px-3 text-foreground/80 hover:border-solid hover:bg-muted';
-const chipActive = 'border-primary/40 bg-accent pl-3 pr-1 text-accent-foreground';
+  'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border text-sm font-medium whitespace-nowrap transition-[background-color,color,border-color,scale] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring focus-visible:outline-2 active:scale-[0.97] motion-reduce:transition-none mouse:h-8 mouse:text-[13px]';
+const chipIdle = 'border-dashed border-border-strong px-3 text-muted-foreground hover:border-solid hover:bg-card hover:text-foreground mouse:px-2.5';
+const chipActive = 'border-primary/35 bg-accent pl-3 pr-1 text-accent-foreground mouse:pl-2.5';
+const menuItem =
+  'flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left text-[15px] hover:bg-hover focus-visible:bg-hover focus-visible:outline-none mouse:h-8 mouse:rounded-lg mouse:px-2 mouse:text-sm';
+const menuHead = 'px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground mouse:px-2';
 
 type Option = { value: string; label: string };
 
@@ -34,13 +39,13 @@ function OptionList({
   return (
     <>
       {options.length > 7 && (
-        <div className="relative border-b border-border p-2">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative border-b border-border">
+          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-subtle mouse:left-3" />
           <input
             type="search"
             aria-label="Search choices"
             placeholder={placeholder ?? 'Search'}
-            className="h-9 w-full rounded-lg bg-muted pr-2 pl-8 text-base focus-visible:outline-2 sm:text-sm"
+            className="h-12 w-full bg-transparent pr-3 pl-10 text-base outline-none focus-visible:shadow-none! mouse:h-9 mouse:pl-9 mouse:text-sm"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
@@ -49,7 +54,7 @@ function OptionList({
           />
         </div>
       )}
-      <div role="menu" aria-multiselectable={multi || undefined} className="overflow-y-auto p-1.5">
+      <div role="menu" className="overflow-y-auto overscroll-contain p-1.5">
         {shown.length === 0 && <p className="px-3 py-2 text-sm text-muted-foreground">Nothing matches.</p>}
         {shown.map((o) => {
           const on = selected.includes(o.value);
@@ -60,17 +65,17 @@ function OptionList({
               role={multi ? 'menuitemcheckbox' : 'menuitemradio'}
               aria-checked={on}
               onClick={() => onPick(o.value)}
-              className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none aria-checked:font-semibold"
+              className={cn(menuItem, 'aria-checked:font-medium')}
             >
               {multi && (
                 <span
                   aria-hidden
                   className={cn(
-                    'inline-flex size-4.5 shrink-0 items-center justify-center rounded-[5px] border transition-colors',
-                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/30',
+                    'inline-flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px] transition-colors mouse:size-4 mouse:rounded-[5px]',
+                    on ? 'border-primary bg-primary text-primary-foreground' : 'border-border-strong bg-card',
                   )}
                 >
-                  {on && <Check className="size-3.5" strokeWidth={3} />}
+                  {on && <Check className="size-3.5 mouse:size-3" strokeWidth={3} />}
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
@@ -120,7 +125,7 @@ function FilterChip({
           aria-expanded={open}
           aria-label={value !== null ? `${label}: ${spoken ?? value}. Change` : `Filter by ${label.toLowerCase()}`}
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex h-full items-center gap-1.5 rounded-full focus-visible:outline-none"
+          className="inline-flex h-full cursor-pointer items-center gap-1.5 rounded-full focus-visible:outline-none"
         >
           {icon}
           {value !== null ? (
@@ -139,7 +144,7 @@ function FilterChip({
             type="button"
             aria-label={`Clear ${label.toLowerCase()} filter`}
             onClick={onClear}
-            className="inline-flex size-7 items-center justify-center rounded-full hover:bg-primary/15 focus-visible:outline-2"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-primary/15 focus-visible:outline-2 mouse:size-6"
           >
             <X aria-hidden className="size-3.5" />
           </button>
@@ -179,7 +184,7 @@ function FieldPicker({
         type="button"
         aria-label="Choose another field"
         onClick={() => setFieldId(null)}
-        className="inline-flex size-8 items-center justify-center rounded-lg hover:bg-muted focus-visible:outline-2"
+        className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:size-7"
       >
         <ArrowLeft aria-hidden className="size-4" />
       </button>
@@ -195,7 +200,7 @@ function FieldPicker({
         onSet({ id: field.id, values: [] });
         close();
       }}
-      className="mx-1.5 mt-1.5 flex h-10 items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none aria-checked:font-semibold"
+      className={cn(menuItem, 'mx-1.5 mt-1.5 w-auto aria-checked:font-medium')}
     >
       <span className="flex-1">Has any value</span>
       {current?.id === field.id && chosen.length === 0 && <Check aria-hidden className="size-4 text-primary" />}
@@ -250,14 +255,14 @@ function FieldPicker({
           type={type}
           aria-label={`${field.name} value`}
           placeholder={type === 'search' ? 'Contains…' : undefined}
-          className="h-10 w-full rounded-lg border border-border bg-card px-3 text-base focus-visible:outline-2 sm:text-sm"
+          className={inputClass}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <div className="flex gap-2">
-          <button type="submit" className="h-9 flex-1 rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:brightness-110 focus-visible:outline-2">
+          <Button type="submit" className="flex-1">
             {text.trim() ? 'Apply' : 'Has any value'}
-          </button>
+          </Button>
         </div>
       </form>
     </>
@@ -308,13 +313,13 @@ export function ContactFilters({
   );
 
   return (
-    <div className="-mx-4 flex items-center gap-1.5 pr-4">
-    <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 pl-4 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] pr-6" role="toolbar" aria-label="Filters">
+    <div className="-mx-4 flex min-w-0 items-center gap-1.5 pr-4 md:mx-0 md:pr-0 lg:flex-1">
+    <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 pl-4 [mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)] pr-6 md:pl-0.5" role="toolbar" aria-label="Filters">
       <button
         type="button"
         aria-pressed={filter.mine}
         onClick={() => set({ mine: !filter.mine })}
-        className={cn(chipBase, filter.mine ? 'border-primary bg-primary px-3 text-primary-foreground shadow-sm shadow-primary/20' : chipIdle)}
+        className={cn(chipBase, filter.mine ? 'border-primary bg-primary px-3 text-primary-foreground shadow-xs mouse:px-2.5' : chipIdle)}
       >
         <UserCheck aria-hidden className="size-4" />
         Mine
@@ -338,7 +343,7 @@ export function ContactFilters({
           <Layers aria-hidden className={icon} />,
           choices.groups.map((g) => ({ value: g.id, label: g.name })),
           names(choices.groups, filter.group),
-          <p className="px-3 pt-2.5 text-xs text-muted-foreground">Contacts with a value in any field of these groups</p>,
+          <p className="px-4 pt-2.5 text-xs text-muted-foreground mouse:px-3.5">Contacts with a value in any field of these groups</p>,
         )}
       {choices.fields.length > 0 && (
         <FilterChip
@@ -355,7 +360,7 @@ export function ContactFilters({
         <button
           type="button"
           onClick={() => onChange({ ...EMPTY_FILTER, text: filter.text })}
-          className="fade-in inline-flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2"
+          className="fade-in inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-medium text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:h-8 mouse:px-2.5 mouse:text-[13px]"
         >
           Clear{count > 1 ? ` ${count}` : ''}
         </button>
@@ -387,19 +392,19 @@ export function ViewMenu({ view, fields, onChange }: { view: ListView; fields: F
       role="menuitemcheckbox"
       aria-checked={on}
       onClick={toggle}
-      className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+      className={cn(menuItem, 'h-auto min-h-11 py-1.5 mouse:h-auto mouse:min-h-8 mouse:py-1')}
     >
-      <span
-        aria-hidden
-        className={cn(
-          'relative h-5 w-8 shrink-0 rounded-full transition-colors motion-reduce:transition-none after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform motion-reduce:after:transition-none',
-          on ? 'bg-primary after:translate-x-3' : 'bg-border',
-        )}
-      />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{label}</span>
         {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       </span>
+      <span
+        aria-hidden
+        className={cn(
+          'relative h-6 w-10 shrink-0 rounded-full transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform motion-reduce:transition-none motion-reduce:after:transition-none mouse:h-[18px] mouse:w-[30px] mouse:after:size-3.5',
+          on ? 'bg-primary after:translate-x-4 mouse:after:translate-x-3' : 'bg-border-strong',
+        )}
+      />
     </button>
   );
   return (
@@ -410,17 +415,17 @@ export function ViewMenu({ view, fields, onChange }: { view: ListView; fields: F
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={cn(chipBase, 'border-border bg-card px-3 text-foreground/80 hover:bg-muted')}
+        className={cn(chipBase, 'border-border-strong/80 bg-card px-3 text-foreground shadow-xs hover:bg-muted/70 mouse:px-2.5')}
       >
-        <Eye aria-hidden className="size-4" />
+        <SlidersHorizontal aria-hidden className="size-4 text-muted-foreground" />
         View
       </button>
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} label="Shown on each contact" width={300}>
         <div role="menu" className="overflow-y-auto p-1.5">
-          <p className="px-3 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Shown on each contact</p>
+          <p className={cn(menuHead, 'max-sm:hidden')}>Shown on each contact</p>
           {VIEW_ITEMS.map((v) => item(v.key, v.label, view[v.key], () => onChange({ ...view, [v.key]: !view[v.key] })))}
           {fields.length > 0 && (
-            <p className="mt-1 border-t border-border px-3 pt-2.5 pb-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Fields</p>
+            <p className={cn(menuHead, 'mt-1.5 border-t border-border pt-2.5 mouse:-mx-1.5 mouse:px-3.5')}>Fields</p>
           )}
           {fields.map((f) => {
             const on = view.fields.includes(f.id);

@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MutableRefObject } from 'react';
 import { loadLevelList, moveInOrder, type LevelEntry, type LevelList } from '@/admin';
+import { ArrowDown, ArrowUp, Layers, Pencil, Plus, Trash2 } from 'lucide-react';
 import { BlankState, LoadingState } from '@/components/BlankState';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { inputClass } from '@/components/ui/input';
 import type { LocalDb } from '@/db/local';
+import { cn } from '@/lib/utils';
 import { useLocalQuery, useScope, useSession } from '@/shell';
-import { Field, OfflineNote, fieldClass, selectClass } from './parts';
+import { gutter, rowIcon, rowTitle } from './layout';
+import { Field, OfflineNote, ReadOnlyNote, selectClass } from './parts';
 import { RenameForm } from './RenameForm';
 import { useAdminAction, useOnline } from './useAdminAction';
 
 type Moved = MutableRefObject<{ id: string; delta: -1 | 1; from: number } | null>;
 
 const contactsText = (n: number) => (n === 1 ? '1 contact' : `${n} contacts`);
+/** On a phone the row's icon buttons sit on their own line, so these two have room to say what they do. */
+const phoneText = 'max-sm:w-auto max-sm:gap-1.5 max-sm:px-2.5 max-sm:text-sm max-sm:font-medium';
 
 /** The org's ordered levels (§6.6): org owners and admins add, rename, reorder and delete them. */
 export function LevelsTab() {
@@ -22,29 +29,31 @@ export function LevelsTab() {
   const { data } = useLocalQuery(query);
   const online = useOnline();
   const movedRef: Moved = useRef(null);
-  if (!org || !data) return <LoadingState className="px-0">Loading levels…</LoadingState>;
+  if (!org || !data) return <LoadingState>Loading levels…</LoadingState>;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex w-full max-w-2xl flex-col gap-4 md:gap-6">
       {data.manage && !online && <OfflineNote>You are offline. Level changes need a connection.</OfflineNote>}
-      {!data.manage && <p className="text-sm text-muted-foreground">Org owners and admins manage levels. You can read them here.</p>}
+      {!data.manage && <ReadOnlyNote>Org owners and admins manage levels. You can read them here.</ReadOnlyNote>}
       {data.manage && <NewLevelForm key={data.levels.length} orgId={org.id} online={online} />}
-      {data.levels.length === 0 ? (
-        <BlankState
-          className="px-0"
-          blank={{
-            kind: 'empty',
-            title: 'No levels yet',
-            hint: data.manage ? 'Levels are an ordered list, such as Lead, Met, Active. Each contact can have one.' : 'Contacts have no level to choose from.',
-          }}
-        />
-      ) : (
-        <ol aria-label="Levels" className="divide-y divide-border rounded-xl border border-border bg-card">
-          {data.levels.map((l, i) => (
-            <LevelRow key={l.id} level={l} index={i} data={data} orgId={org.id} online={online} movedRef={movedRef} />
-          ))}
-        </ol>
-      )}
+      <Card className="overflow-hidden">
+        {data.levels.length === 0 ? (
+          <BlankState
+            icon={Layers}
+            blank={{
+              kind: 'empty',
+              title: 'No levels yet',
+              hint: data.manage ? 'Levels are an ordered list, such as Lead, Met, Active. Each contact can have one.' : 'Contacts have no level to choose from.',
+            }}
+          />
+        ) : (
+          <ol aria-label="Levels" className="divide-y divide-border">
+            {data.levels.map((l, i) => (
+              <LevelRow key={l.id} level={l} index={i} data={data} orgId={org.id} online={online} movedRef={movedRef} />
+            ))}
+          </ol>
+        )}
+      </Card>
     </div>
   );
 }
@@ -59,13 +68,10 @@ function NewLevelForm({ orgId, online }: { orgId: string; online: boolean }) {
     await run('Adding the level', (api) => api.createLevel(id, orgId, name), `Level ${name.trim()} added.`);
   };
   return (
-    <form onSubmit={(e) => void submit(e)} aria-label="Add a level" className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card p-3">
-      <div className="min-w-0 flex-1 basis-48">
-        <Field label="New level">
-          {(fid) => <input id={fid} className={fieldClass} value={name} onChange={(e) => setName(e.target.value)} required />}
-        </Field>
-      </div>
+    <form onSubmit={(e) => void submit(e)} aria-label="Add a level" className="surface grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 p-3 md:p-4">
+      <Field label="New level">{(fid) => <input id={fid} className={inputClass} value={name} onChange={(e) => setName(e.target.value)} required />}</Field>
       <Button type="submit" disabled={!online || busy || !name.trim()}>
+        <Plus aria-hidden className="size-4" />
         Add level
       </Button>
     </form>
@@ -122,31 +128,51 @@ function LevelRow({
   const off = !online || busy;
 
   return (
-    <li className="flex flex-col gap-2 p-3" aria-label={level.name}>
+    <li className={cn(gutter, 'flex flex-col gap-2 py-2.5')} aria-label={level.name}>
       {mode === 'rename' ? (
         <RenameForm label={`New name for ${level.name}`} value={level.name} online={online} busy={busy} onSave={rename} onCancel={() => setMode('view')} />
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="flex min-w-0 flex-col">
-            <span className="break-words text-sm font-medium">
-              <span className="text-muted-foreground">{index + 1}. </span>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+          <span className="flex min-w-0 flex-1 flex-col leading-snug">
+            <span className={cn(rowTitle, 'flex items-baseline gap-2')}>
+              <span className="w-5 shrink-0 text-right font-normal text-muted-foreground tabular-nums">{index + 1}. </span>
               {level.name}
             </span>
-            <span className="text-xs text-muted-foreground">{contactsText(level.contacts)} on this device</span>
+            <span className="pl-7 text-[13px] text-muted-foreground tabular-nums mouse:text-xs">{contactsText(level.contacts)} on this device</span>
           </span>
           {data.manage && mode === 'view' && (
-            <div className="flex flex-wrap gap-2">
-              <Button ref={up} size="sm" variant="outline" disabled={off || first} onClick={() => void move(-1)} aria-label={`Move ${level.name} up`}>
-                Up
+            <div className="flex shrink-0 items-center gap-0.5 max-sm:-mr-2 max-sm:-mb-1.5 max-sm:pl-4">
+              <Button ref={up} size="icon" variant="ghost" className={rowIcon} disabled={off || first} onClick={() => void move(-1)} aria-label={`Move ${level.name} up`} title="Move up">
+                <ArrowUp aria-hidden className="size-4.5 mouse:size-4" />
               </Button>
-              <Button ref={down} size="sm" variant="outline" disabled={off || last} onClick={() => void move(1)} aria-label={`Move ${level.name} down`}>
-                Down
+              <Button
+                ref={down}
+                size="icon"
+                variant="ghost"
+                className={rowIcon}
+                disabled={off || last}
+                onClick={() => void move(1)}
+                aria-label={`Move ${level.name} down`}
+                title="Move down"
+              >
+                <ArrowDown aria-hidden className="size-4.5 mouse:size-4" />
               </Button>
-              <Button size="sm" variant="outline" disabled={off} onClick={() => setMode('rename')} aria-label={`Rename ${level.name}`}>
-                Rename
+              <span aria-hidden className="mx-1 h-5 w-px bg-border max-sm:invisible max-sm:flex-1" />
+              <Button size="icon" variant="ghost" className={cn(rowIcon, phoneText)} disabled={off} onClick={() => setMode('rename')} aria-label={`Rename ${level.name}`} title="Rename">
+                <Pencil aria-hidden className="size-4" />
+                <span className="sm:hidden">Rename</span>
               </Button>
-              <Button size="sm" variant="outline" disabled={off} onClick={() => setMode('delete')} aria-label={`Delete ${level.name}`}>
-                Delete
+              <Button
+                size="icon"
+                variant="ghost"
+                className={cn(rowIcon, phoneText, 'hover:bg-danger-soft hover:text-danger-foreground')}
+                disabled={off}
+                onClick={() => setMode('delete')}
+                aria-label={`Delete ${level.name}`}
+                title="Delete"
+              >
+                <Trash2 aria-hidden className="size-4" />
+                <span className="sm:hidden">Delete</span>
               </Button>
             </div>
           )}
@@ -179,18 +205,18 @@ function DeleteLevel({ level, data, online, onCancel }: { level: LevelEntry; dat
     <form
       onSubmit={(e) => void remove(e)}
       aria-label={`Delete ${level.name}?`}
-      className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-2 text-sm"
+      className="pop-in mb-1 flex flex-col gap-2 rounded-xl border border-border bg-muted/60 p-3 text-sm"
     >
-      <p className="font-medium">Delete {level.name}?</p>
+      <p className="font-semibold">Delete {level.name}?</p>
       {inUse ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-foreground/80">
+          <legend className="mb-1 leading-relaxed text-muted-foreground">
             {level.contacts > 0 ? `${contactsText(level.contacts)} on this device have this level.` : 'Contacts still have this level.'} What should
             they get instead?
           </legend>
           {others.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex min-h-9 items-center gap-2">
+              <label className="flex min-h-11 items-center gap-2.5 mouse:min-h-8">
                 <input type="radio" name={`delete-${level.id}`} checked={choice === 'move'} onChange={() => setChoice('move')} />
                 Move them to
               </label>
@@ -203,7 +229,7 @@ function DeleteLevel({ level, data, online, onCancel }: { level: LevelEntry; dat
               </select>
             </div>
           )}
-          <label className="flex min-h-9 items-center gap-2">
+          <label className="flex min-h-11 items-center gap-2.5 mouse:min-h-8">
             <input type="radio" name={`delete-${level.id}`} checked={choice === 'clear'} onChange={() => setChoice('clear')} />
             Leave them without a level
           </label>
@@ -211,8 +237,8 @@ function DeleteLevel({ level, data, online, onCancel }: { level: LevelEntry; dat
       ) : (
         <p className="text-muted-foreground">No contact on this device has this level.</p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={!online || busy || (inUse && choice === 'move' && !targetName)} autoFocus>
+      <div className="mt-1 flex flex-wrap gap-2">
+        <Button type="submit" size="sm" variant="danger" disabled={!online || busy || (inUse && choice === 'move' && !targetName)} autoFocus>
           {inUse && choice === 'move' && targetName ? `Delete and move to ${targetName}` : 'Delete level'}
         </Button>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onCancel}>

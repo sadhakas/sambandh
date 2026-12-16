@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { setContactArchived } from '@/mutations';
 import { ConfirmBar } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
@@ -16,7 +17,19 @@ export interface ArchiveChoices {
  * Archive and restore (§3.3) are local-first edits; purge is an online org-owner call whose
  * result arrives with the sync that follows it. The database decides all three.
  */
-export function ArchiveActions({ contactId, name, choices, onPurged }: { contactId: string; name: string; choices: ArchiveChoices; onPurged?: () => void }) {
+export function ArchiveActions({
+  contactId,
+  name,
+  choices,
+  onPurged,
+  className,
+}: {
+  contactId: string;
+  name: string;
+  choices: ArchiveChoices;
+  onPurged?: () => void;
+  className?: string;
+}) {
   const [confirming, setConfirming] = useState<'purge' | null>(null);
   const local = useAction();
   const purger = useAdminAction();
@@ -41,17 +54,20 @@ export function ArchiveActions({ contactId, name, choices, onPurged }: { contact
 
   if (confirming === 'purge')
     return (
-      <ConfirmBar
-        question={`Purge ${name} permanently?`}
-        detail="This erases the contact with its notes, calls, timeline and reminders for everyone. Only a record that a purge happened is kept. It cannot be undone."
-        confirm="Purge permanently"
-        busy={busy}
-        onConfirm={() => void purge()}
-        onCancel={() => setConfirming(null)}
-      />
+      <div className="w-full lg:col-span-full">
+        <ConfirmBar
+          question={`Purge ${name} permanently?`}
+          detail="This erases the contact with its notes, calls, timeline and reminders for everyone. Only a record that a purge happened is kept. It cannot be undone."
+          confirm="Purge permanently"
+          danger
+          busy={busy}
+          onConfirm={() => void purge()}
+          onCancel={() => setConfirming(null)}
+        />
+      </div>
     );
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={cn('flex flex-wrap gap-2', className)}>
       {choices.canArchive && (
         <Button size="sm" variant="outline" disabled={busy} onClick={() => void setArchived(true)}>
           Archive
@@ -65,8 +81,7 @@ export function ArchiveActions({ contactId, name, choices, onPurged }: { contact
       {choices.canPurge && (
         <Button
           size="sm"
-          variant="outline"
-          className="border-red-300 dark:border-red-800 text-red-800 dark:text-red-200 hover:bg-red-50"
+          variant="danger-outline"
           disabled={busy || !online}
           title={online ? undefined : 'Purging needs a connection'}
           onClick={() => setConfirming('purge')}

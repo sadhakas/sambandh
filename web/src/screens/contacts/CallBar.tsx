@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { Check, NotebookPen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { fieldClass, inputClass } from '@/components/ui/input';
 import { DayChips } from '@/components/DayChips';
 import { Sheet } from '@/components/Sheet';
 import { CALL_OUTCOMES, loadContactDetail } from '@/contacts';
@@ -11,9 +12,6 @@ import type { PendingCall } from '@/runtime';
 import { useLocalQuery, useRuntime, useSession } from '@/shell';
 import { useAction } from '../useAction';
 import { useFlushDeferredOnLeave } from '../usePendingKeys';
-
-const fieldClass =
-  'w-full rounded-xl border border-border bg-card shadow-xs px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-1 sm:text-sm';
 
 /** No dialer took over the screen (a desktop without a calling app): offer the outcome after this anyway. */
 const NO_DIALER_MS = 3000;
@@ -67,21 +65,21 @@ function OutcomeBar({ call }: { call: PendingCall }) {
     <>
       <section
         aria-label="Call logged"
-        className="toast fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-1.5rem)] max-w-md flex-col gap-2.5 rounded-2xl border border-border bg-card p-3 shadow-xl md:bottom-4"
+        className="toast fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex w-[calc(100%-1.5rem)] max-w-md flex-col gap-3 rounded-2xl bg-popover p-3.5 shadow-float ring-1 ring-border md:bottom-6 md:left-(--sidebar-w)"
       >
-        <div className="flex items-center gap-2">
-          <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-600 text-white">
-            <Check aria-hidden className="size-3.5" />
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-foreground">
+            <Check aria-hidden className="size-4" />
           </span>
           <p className="min-w-0 flex-1 truncate text-sm">
-            <span className="font-medium">{via} logged</span>
+            <span className="font-semibold">{via} logged</span>
             <span className="text-muted-foreground"> · {name}</span>
           </p>
           <button
             type="button"
             aria-label="Dismiss"
             onClick={() => session.endCall()}
-            className="inline-flex size-8 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2"
+            className="-mr-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-2 mouse:size-7"
           >
             <X aria-hidden className="size-4" />
           </button>
@@ -94,8 +92,8 @@ function OutcomeBar({ call }: { call: PendingCall }) {
               aria-pressed={outcome === o.value}
               onClick={() => choose(o.value)}
               className={cn(
-                'h-9 rounded-full border px-3 text-sm transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none',
-                outcome === o.value ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:bg-muted',
+                'h-10 cursor-pointer rounded-full border px-3.5 text-sm font-medium transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none mouse:h-8 mouse:px-3 mouse:text-[13px]',
+                outcome === o.value ? 'border-primary bg-primary text-primary-foreground shadow-button' : 'border-border-strong/80 bg-card shadow-xs hover:bg-muted/70',
               )}
             >
               {o.label}
@@ -104,7 +102,7 @@ function OutcomeBar({ call }: { call: PendingCall }) {
           <button
             type="button"
             onClick={() => setNoting(true)}
-            className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium text-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 mouse:h-8 mouse:text-[13px]"
           >
             <NotebookPen aria-hidden className="size-4" />
             Add note
@@ -134,7 +132,7 @@ function OutcomeBar({ call }: { call: PendingCall }) {
             <input
               id={`${id}-date`}
               type="date"
-              className={cn(fieldClass, 'h-10 w-auto self-start py-1')}
+              className={cn(inputClass, 'w-auto self-start')}
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
             />

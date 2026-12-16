@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { LoaderCircle } from 'lucide-react';
 import { takeReturn } from '@/auth';
 import { AuthFrame } from './AuthFrame';
 import { NewPasswordForm, linkClass } from './forms';
@@ -46,7 +47,8 @@ export function AuthCallbackScreen() {
       }
     >
       {!state.error && (
-        <p role="status" className="text-center text-sm text-muted-foreground">
+        <p role="status" className="flex items-center gap-2.5 text-sm text-muted-foreground">
+          <LoaderCircle aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
           Checking the link…
         </p>
       )}

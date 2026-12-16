@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Sheet } from '@/components/Sheet';
 import { OfflineNote } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
@@ -45,10 +46,11 @@ export function MoveContactsSheet({
                 type="button"
                 disabled={busy || !online}
                 onClick={() => void move(p)}
-                className="flex h-12 w-full items-center gap-3 rounded-lg px-2 text-left transition hover:bg-muted active:scale-[0.99] focus-visible:outline-2 disabled:opacity-50 motion-reduce:transition-none"
+                className="-mx-2 flex h-12 w-[calc(100%+1rem)] cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] transition hover:bg-hover active:scale-[0.99] focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50 motion-reduce:transition-none mouse:h-9 mouse:text-sm"
               >
-                <span aria-hidden className="size-3 rounded-full border border-border" style={{ backgroundColor: p.color || undefined }} />
+                <span aria-hidden className="size-2.5 rounded-full bg-border-strong" style={{ backgroundColor: p.color || undefined }} />
                 <span className="flex-1 truncate font-medium">{p.name}</span>
+                <ArrowRight aria-hidden className="size-4 text-subtle" />
               </button>
             </li>
           ))}

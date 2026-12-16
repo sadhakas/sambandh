@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
-import { fieldClass } from './parts';
+import { inputClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { ErrorText } from './parts';
 
 /** One labelled name box with Save, enabled once the name changed and is not blank. */
 export function RenameForm({
@@ -28,23 +30,19 @@ export function RenameForm({
     await onSave(name);
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-1">
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label={label} className={`${fieldClass} min-w-0 flex-1 basis-40`} value={name} onChange={(e) => setName(e.target.value)} required />
-        <Button type="submit" size="sm" disabled={!online || busy || !name.trim() || name.trim() === value || problem !== null}>
+        <input aria-label={label} className={cn(inputClass, 'w-auto flex-1 basis-40')} value={name} onChange={(e) => setName(e.target.value)} required />
+        <Button type="submit" disabled={!online || busy || !name.trim() || name.trim() === value || problem !== null}>
           Save
         </Button>
         {onCancel && (
-          <Button type="button" size="sm" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
         )}
       </div>
-      {problem && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-          {problem}
-        </p>
-      )}
+      {problem && <ErrorText>{problem}</ErrorText>}
     </form>
   );
 }

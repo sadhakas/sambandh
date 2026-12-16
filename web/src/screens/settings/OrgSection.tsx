@@ -5,6 +5,7 @@ import type { LocalDb } from '@/db/local';
 import { useLocalQuery, useScope, useSession } from '@/shell';
 import { Field, OfflineNote, selectClass } from '../admin/parts';
 import { useAdminAction, useOnline } from '../admin/useAdminAction';
+import { bodyClass, rowClass, rowHelpClass, SettingsSection } from './parts';
 
 const NONE = '';
 
@@ -37,40 +38,37 @@ function CountryForm({ profile }: { profile: OrgProfile }) {
     );
   };
   return (
-    <section aria-labelledby="org-title" className="flex flex-col gap-2">
-      <h2 id="org-title" className="text-base font-semibold">
-        {profile.name}
-      </h2>
-      <p data-testid="org-country" className="text-sm text-foreground/80">
+    <SettingsSection titleId="org-title" title={profile.name}>
+      <p data-testid="org-country" className={`${rowClass} ${bodyClass}`}>
         {current
           ? `Phone numbers without a country code are read as ${current} numbers when matching contacts.`
           : 'No default country: only numbers written with a country code (+…) match across contacts.'}
       </p>
       {profile.manage && (
-        <form onSubmit={(e) => void submit(e)} aria-label="Default country" className="flex flex-wrap items-end gap-2">
-          <Field label="Default country for phone numbers">
-            {(id) => (
-              <select id={id} className={selectClass} value={choice} disabled={!online || busy} onChange={(e) => setChoice(e.target.value)}>
-                <option value={NONE}>None</option>
-                {choices.map((c) => (
-                  <option key={c.iso} value={c.iso}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Button type="submit" disabled={!online || busy || choice === (profile.country ?? NONE)}>
-            Save country
-          </Button>
-        </form>
+        <div className={`${rowClass} flex flex-col gap-3`}>
+          <form onSubmit={(e) => void submit(e)} aria-label="Default country" className="flex flex-col gap-2.5 @lg:flex-row @lg:items-end">
+            <div className="min-w-0 flex-1">
+              <Field label="Default country for phone numbers">
+                {(id) => (
+                  <select id={id} className={`${selectClass} w-full`} value={choice} disabled={!online || busy} onChange={(e) => setChoice(e.target.value)}>
+                    <option value={NONE}>None</option>
+                    {choices.map((c) => (
+                      <option key={c.iso} value={c.iso}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            </div>
+            <Button type="submit" disabled={!online || busy || choice === (profile.country ?? NONE)}>
+              Save country
+            </Button>
+          </form>
+          {!online && <OfflineNote>Changing the country needs a connection.</OfflineNote>}
+          <p className={rowHelpClass}>Changing it re-reads every phone number of the org, on the server and then on each device as it syncs.</p>
+        </div>
       )}
-      {profile.manage && !online && <OfflineNote>Changing the country needs a connection.</OfflineNote>}
-      {profile.manage && (
-        <p className="text-sm text-muted-foreground">
-          Changing it re-reads every phone number of the org, on the server and then on each device as it syncs.
-        </p>
-      )}
-    </section>
+    </SettingsSection>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Account } from '@/auth';
 import {
@@ -10,6 +11,7 @@ import {
   type StorageStatus,
 } from '@/pwa';
 import { useApp, useLeaseState } from '@/shell';
+import { bodyClass, rowClass, rowHelpClass, SettingsSection, splitClass } from './parts';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, {
@@ -40,7 +42,7 @@ export function persistenceText(status: StorageStatus): string {
 }
 
 function AccountLease({ account }: { account: Account }) {
-  return <li>{leaseText(account.email, useLeaseState(account.id))}</li>;
+  return <li className="rounded-lg bg-muted/70 px-3 py-2 break-words">{leaseText(account.email, useLeaseState(account.id))}</li>;
 }
 
 /** Where the data lives in the PWA, how long it stays, and what the browser may do with it (§8.5, §0.2). */
@@ -60,46 +62,50 @@ export function DataSection({ storage = browserStorage() }: { storage?: StorageE
     });
 
   return (
-    <section aria-labelledby="data-title" className="flex flex-col gap-2">
-      <h2 id="data-title" className="text-base font-semibold">
-        Data on this device
-      </h2>
-      <p className="text-sm text-foreground/80">
-        Sambandh keeps a copy of your data in this browser so it works offline. The app does not encrypt it: anyone who
-        can use this browser profile can read it, and the app lock only closes the screens. Use a device and browser
-        profile that only you use, and sign out on shared devices.
-      </p>
-      <p className="text-sm text-foreground/80">
-        An account that does not sync for 14 days is removed from this device, including changes not yet sent, until it
-        syncs again.
-      </p>
-      <ul data-testid="lease-list" className="list-disc pl-5 text-sm text-foreground/80">
-        {accounts.map((a) => (
-          <AccountLease key={a.id} account={a} />
-        ))}
-      </ul>
+    <SettingsSection titleId="data-title" title="Data on this device">
+      <div className={`${rowClass} flex items-start gap-3`}>
+        <ShieldAlert aria-hidden className="mt-0.5 size-[18px] shrink-0 text-warning-foreground" />
+        <p className={bodyClass}>
+          Sambandh keeps a copy of your data in this browser so it works offline. The app does not encrypt it: anyone who
+          can use this browser profile can read it, and the app lock only closes the screens. Use a device and browser
+          profile that only you use, and sign out on shared devices.
+        </p>
+      </div>
+      <div className={`${rowClass} flex flex-col gap-3`}>
+        <p className={bodyClass}>
+          An account that does not sync for 14 days is removed from this device, including changes not yet sent, until it
+          syncs again.
+        </p>
+        <ul data-testid="lease-list" className="flex flex-col gap-1.5 text-sm leading-relaxed text-foreground/85 mouse:text-[13px]">
+          {accounts.map((a) => (
+            <AccountLease key={a.id} account={a} />
+          ))}
+        </ul>
+      </div>
       {status && (
-        <>
-          <p data-testid="storage-status" className="text-sm text-foreground/80">
-            {persistenceText(status)}
-            {status.usage !== null && ` In use: ${formatBytes(status.usage)}.`}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            On iPhone and iPad, Safari may also clear it after 7 days of using Safari without opening Sambandh, unless it
-            is installed to the Home Screen.
-          </p>
-          {status.canAsk && (
-            <Button variant="outline" className="self-start" onClick={ask}>
-              Ask the browser to keep the data
-            </Button>
-          )}
+        <div className={`${rowClass} flex flex-col gap-3`}>
+          <div className={splitClass}>
+            <p data-testid="storage-status" className={`${bodyClass} min-w-0 flex-1 tabular-nums`}>
+              {persistenceText(status)}
+              {status.usage !== null && ` In use: ${formatBytes(status.usage)}.`}
+            </p>
+            {status.canAsk && (
+              <Button variant="outline" className="self-start @lg:self-center" onClick={ask}>
+                Ask the browser to keep the data
+              </Button>
+            )}
+          </div>
           {asked === false && (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-foreground">
               The browser did not agree. Installing the app usually helps.
             </p>
           )}
-        </>
+          <p className={rowHelpClass}>
+            On iPhone and iPad, Safari may also clear it after 7 days of using Safari without opening Sambandh, unless it
+            is installed to the Home Screen.
+          </p>
+        </div>
       )}
-    </section>
+    </SettingsSection>
   );
 }

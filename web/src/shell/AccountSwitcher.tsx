@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Archive, Check, ChevronDown, LogOut, Settings, UserPlus } from 'lucide-react';
+import { Archive, Check, ChevronDown, ChevronsUpDown, LogOut, Settings, UserPlus } from 'lucide-react';
 import { Avatar } from '@/components/Avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { LocalDb } from '@/db/local';
 import { ThemeSegments } from '@/theme';
 import { useApp, useLocalQuery, useRuntime, useScope, useSession } from './context';
@@ -11,7 +13,9 @@ import { ScopeLists } from './ScopeLists';
 import { countPending } from './SyncIndicator';
 
 const itemClass =
-  'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-2';
+  'flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 mouse:h-8 mouse:gap-2.5 mouse:rounded-lg mouse:px-2 mouse:text-sm';
+const itemIcon = 'size-[18px] shrink-0 text-muted-foreground mouse:size-4';
+const rule = 'my-1.5 border-t border-border mouse:-mx-1.5';
 
 /** The name this account gave itself (§1.13), as sync delivered it; the email until there is one. */
 function useMyName(accountId: string): string | null {
@@ -33,11 +37,11 @@ function SignOutConfirm({ onCancel }: { onCancel: () => void }) {
   const { data: pending = 0 } = useLocalQuery(countPending);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="flex flex-col gap-2 p-2 text-sm">
-      <p>
-        Sign out {session.account.email} on this device? Its data is removed from this device.
+    <div className="flex flex-col gap-3 p-3 text-sm">
+      <p className="leading-relaxed">
+        Sign out <span className="font-medium">{session.account.email}</span> on this device? Its data is removed from this device.
         {pending > 0 && (
-          <strong className="mt-1 block text-red-800 dark:text-red-200">
+          <strong className="mt-2 block rounded-lg bg-danger-soft px-2.5 py-2 font-medium text-danger-foreground">
             {pending} {pending === 1 ? 'change has' : 'changes have'} not been sent yet and will be lost.
           </strong>
         )}
@@ -45,6 +49,7 @@ function SignOutConfirm({ onCancel }: { onCancel: () => void }) {
       <div className="flex gap-2">
         <Button
           size="sm"
+          variant="danger"
           disabled={busy}
           onClick={() => {
             setBusy(true);
@@ -66,7 +71,7 @@ function SignOutConfirm({ onCancel }: { onCancel: () => void }) {
  * with the role held there, the archive, settings and theme, other accounts and sign out. A
  * bottom sheet on a phone, a panel under the button on a wider screen.
  */
-export function AccountSwitcher() {
+export function AccountSwitcher({ variant }: { variant: 'sidebar' | 'header' }) {
   const runtime = useRuntime();
   const { accounts, active } = useApp();
   const { session } = useSession();
@@ -110,43 +115,71 @@ export function AccountSwitcher() {
     (e.shiftKey ? items[items.length - 1] : items[0])?.focus();
   };
 
+  const label = `Account: ${who}${current && org ? `. Pool: ${current}, ${org.name}` : ''}`;
+  const toggle = () => (open ? close(false) : setOpen(true));
+
   return (
     <>
-      <button
-        ref={button}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`Account: ${who}${current && org ? `. Pool: ${current}, ${org.name}` : ''}`}
-        onClick={() => (open ? close(false) : setOpen(true))}
-        className="flex h-10 max-w-64 min-w-0 items-center gap-2 rounded-full py-1 pr-2 pl-1 text-left transition-colors hover:bg-muted aria-expanded:bg-muted focus-visible:outline-2"
-      >
-        <Avatar name={who} className="size-8 text-xs" />
-        <span className="hidden min-w-0 flex-col leading-tight sm:flex">
-          <span className="truncate text-sm font-medium" data-testid="active-account">
-            {who}
+      {variant === 'sidebar' ? (
+        <button
+          ref={button}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={label}
+          onClick={toggle}
+          className="-mx-1 flex h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-1.5 text-left transition-colors hover:bg-hover focus-visible:outline-2 aria-expanded:bg-hover"
+        >
+          {org ? (
+            <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-button">
+              {org.name.trim().charAt(0).toUpperCase()}
+            </span>
+          ) : (
+            <Avatar name={who} className="size-7 text-[11px]" />
+          )}
+          <span className="flex min-w-0 flex-1 flex-col leading-tight">
+            <span className="truncate text-sm font-semibold">{org?.name ?? who}</span>
+            {current && (
+              <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground" data-testid="current-scope">
+                {pool?.color && <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: pool.color }} />}
+                <span className="truncate">{current}</span>
+              </span>
+            )}
           </span>
-          {current && org && (
-            <span className="truncate text-xs text-muted-foreground" data-testid="current-scope">
-              {current} · {org.name}
+          <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-subtle" />
+        </button>
+      ) : (
+        <button
+          ref={button}
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={label}
+          onClick={toggle}
+          className="flex h-9 max-w-40 min-w-0 cursor-pointer items-center gap-1.5 rounded-full bg-card py-1 pr-2 pl-1 text-left shadow-surface transition active:scale-[0.97] focus-visible:outline-2 motion-reduce:transition-none"
+        >
+          <Avatar name={who} className="size-7 text-[11px]" />
+          {current && (
+            <span className="min-w-0 truncate text-[13px] font-medium" data-testid="current-scope">
+              {current}
             </span>
           )}
-        </span>
-        <ChevronDown aria-hidden className={`size-3.5 shrink-0 text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
+          <ChevronDown aria-hidden className={cn('size-3.5 shrink-0 text-subtle transition-transform', open && 'rotate-180')} />
+        </button>
+      )}
       {open &&
         createPortal(
           <>
-            <div aria-hidden className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[2px] md:bg-black/5 md:backdrop-blur-none" onPointerDown={() => close(false)} />
+            <div aria-hidden className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[3px] md:bg-transparent md:backdrop-blur-none" onPointerDown={() => close(false)} />
             <div
               ref={panel}
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
               onKeyDown={trap}
-              className="account-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col overflow-y-auto rounded-t-3xl border-t border-border bg-card p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-2xl md:inset-x-auto md:top-14 md:right-3 md:bottom-auto md:max-h-[calc(100dvh-5rem)] md:w-80 md:rounded-2xl md:border"
+              className="account-panel fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-popover p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-modal md:inset-x-auto md:top-14 md:bottom-auto md:left-2 md:max-h-[calc(100dvh-4.5rem)] md:w-80 md:rounded-2xl md:p-1.5 md:shadow-float"
             >
-              <div aria-hidden className="mx-auto mt-1 mb-1 h-1.5 w-10 shrink-0 rounded-full bg-border md:hidden" />
+              <div aria-hidden className="mx-auto mt-0.5 mb-1 h-1 w-9 shrink-0 rounded-full bg-border-strong md:hidden" />
               <h2 id={titleId} className="sr-only">
                 Account
               </h2>
@@ -154,34 +187,36 @@ export function AccountSwitcher() {
                 <SignOutConfirm onCancel={() => setConfirming(false)} />
               ) : (
                 <>
-                  <div className="flex items-center gap-3 px-3 pt-2 pb-3">
-                    <Avatar name={who} className="size-11" />
-                    <div className="min-w-0 flex-1">
-                      {name && <p className="truncate font-semibold">{name}</p>}
-                      <p className="truncate text-sm text-muted-foreground">{active.email}</p>
+                  <div className="flex items-center gap-3 px-3 pt-2 pb-3 mouse:px-2 mouse:pt-1.5 mouse:pb-2.5">
+                    <Avatar name={who} className="size-10 text-sm" />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <p className="truncate text-[15px] font-semibold mouse:text-sm" data-testid="active-account">
+                        {who}
+                      </p>
+                      {name && <p className="truncate text-sm text-muted-foreground mouse:text-[13px]">{active.email}</p>}
                     </div>
-                    {role && <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">{role}</span>}
+                    {role && <Badge tone="primary">{role}</Badge>}
                   </div>
                   {loaded && org && (
-                    <div className="border-t border-border pt-2 pb-1">
+                    <div className="border-t border-border pt-1.5 mouse:-mx-1.5 mouse:px-1.5">
                       <ScopeLists onPool={() => close(true)} />
                     </div>
                   )}
-                  <div className="my-1 border-t border-border" />
+                  <div className={rule} />
                   {org && (
                     <Link to="/contacts/archive" className={itemClass} onClick={() => close(false)}>
-                      <Archive aria-hidden className="size-4" />
+                      <Archive aria-hidden className={itemIcon} />
                       Archive
                     </Link>
                   )}
                   <Link to="/settings" className={itemClass} onClick={() => close(false)}>
-                    <Settings aria-hidden className="size-4" />
+                    <Settings aria-hidden className={itemIcon} />
                     Settings
                   </Link>
-                  <div className="px-2 py-2">
-                    <ThemeSegments />
+                  <div className="px-3 py-2 mouse:px-2">
+                    <ThemeSegments stretch />
                   </div>
-                  <div className="my-1 border-t border-border" />
+                  <div className={rule} />
                   {accounts.length > 1 && (
                     <ul aria-label="Accounts">
                       {accounts.map((a) => (
@@ -192,19 +227,20 @@ export function AccountSwitcher() {
                             aria-current={a.id === active.id ? 'true' : undefined}
                             onClick={() => choose(a.id)}
                           >
-                            <Check aria-hidden className={`size-4 shrink-0 ${a.id === active.id ? '' : 'invisible'}`} />
-                            <span className="truncate">{a.email}</span>
+                            <Avatar name={a.email} className="size-6 text-[10px]" />
+                            <span className="min-w-0 flex-1 truncate">{a.email}</span>
+                            {a.id === active.id && <Check aria-hidden className="size-4 shrink-0 text-primary" />}
                           </button>
                         </li>
                       ))}
                     </ul>
                   )}
                   <Link to="/signin" className={itemClass} onClick={() => close(false)}>
-                    <UserPlus aria-hidden className="size-4" />
+                    <UserPlus aria-hidden className={itemIcon} />
                     Add account
                   </Link>
                   <button type="button" className={itemClass} onClick={() => setConfirming(true)}>
-                    <LogOut aria-hidden className="size-4" />
+                    <LogOut aria-hidden className={itemIcon} />
                     Sign out
                   </button>
                 </>

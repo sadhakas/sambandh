@@ -60,35 +60,35 @@ export function Sheet({
         if (e.target === dialog.current) onClose();
       }}
       className={cn(
-        'sheet fixed m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-border bg-card p-0 text-foreground shadow-2xl sm:m-auto sm:w-[min(30rem,calc(100vw-2rem))] sm:rounded-3xl',
+        'sheet fixed m-0 mt-auto max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-popover p-0 text-foreground shadow-modal sm:m-auto sm:max-h-[min(44rem,calc(100dvh-4rem))] sm:w-[min(30rem,calc(100vw-2rem))] sm:rounded-3xl',
         className,
       )}
     >
       {open && (
         <div className="flex flex-col pb-[env(safe-area-inset-bottom)]">
           <div
-            className="flex cursor-grab touch-none justify-center pt-2 pb-1 sm:hidden"
+            className="flex cursor-grab touch-none justify-center pt-2.5 pb-1 sm:hidden"
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <span aria-hidden className="h-1.5 w-10 rounded-full bg-border" />
+            <span aria-hidden className="h-1 w-9 rounded-full bg-border-strong" />
           </div>
-          <div className="flex items-center gap-2 px-4 pt-1 pb-2 sm:pt-4">
-            <h2 id={`${id}-title`} className="flex-1 text-lg font-semibold tracking-tight">
+          <div className="sticky top-0 z-10 flex items-center gap-2 bg-popover px-4 pt-1 pb-2 sm:px-5 sm:pt-4">
+            <h2 id={`${id}-title`} className="min-w-0 flex-1 truncate text-[17px] font-semibold">
               {title}
             </h2>
             <button
               type="button"
               aria-label="Close"
               onClick={onClose}
-              className="inline-flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition hover:text-foreground active:scale-95 focus-visible:outline-2"
+              className="-mr-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition hover:bg-hover hover:text-foreground active:scale-95 focus-visible:outline-2 mouse:size-8"
             >
               <X aria-hidden className="size-4" />
             </button>
           </div>
-          <div className="px-4 pb-4">{children}</div>
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
         </div>
       )}
     </dialog>
