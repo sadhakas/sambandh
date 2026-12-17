@@ -55,7 +55,7 @@ function PhoneRow({
   const shown = formatPhone(value, country);
   const text = (
     <>
-      <span className="block font-medium tabular-nums">{shown}</span>
+      <span className="block font-medium figures">{shown}</span>
       {label && <span className="block text-xs text-muted-foreground">{label}</span>}
     </>
   );

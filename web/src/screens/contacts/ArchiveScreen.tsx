@@ -37,7 +37,7 @@ function ArchivedRow({ contact }: { contact: ArchivedContact }) {
         </div>
       </div>
       <span className="hidden truncate text-sm text-muted-foreground lg:block mouse:text-[13px]">{pools}</span>
-      <span className="hidden truncate text-sm text-muted-foreground tabular-nums lg:block mouse:text-[13px]">{when}</span>
+      <span className="hidden truncate text-sm text-muted-foreground figures lg:block mouse:text-[13px]">{when}</span>
       <div className="flex min-w-0 pl-[3.25rem] lg:contents">
         <ArchiveActions
           className="lg:justify-end"
@@ -56,7 +56,7 @@ function PoolRow({ pool }: { pool: ArchivedPoolSummary }) {
       <Link to={`/contacts/archive/pools/${pool.id}`} className={rowLink}>
         <span aria-hidden className="size-2.5 shrink-0 rounded-full ring-1 ring-black/5" style={{ backgroundColor: pool.color }} />
         <span className={nameClass}>{pool.name}</span>
-        <span className="shrink-0 text-sm text-muted-foreground tabular-nums mouse:text-[13px]">
+        <span className="shrink-0 text-sm text-muted-foreground figures mouse:text-[13px]">
           {pool.contacts} {pool.contacts === 1 ? 'contact' : 'contacts'}
         </span>
         <ChevronRight aria-hidden className="size-4 shrink-0 text-subtle" />
@@ -92,7 +92,7 @@ export function ArchiveScreen() {
               title="Archived contacts"
               description={data.isOwner && 'As an owner you can purge an archived contact for good, for example on an erasure request.'}
               action={
-                <span role="status" data-testid="archived-count" className="text-sm text-muted-foreground tabular-nums mouse:text-[13px]">
+                <span role="status" data-testid="archived-count" className="text-sm text-muted-foreground figures mouse:text-[13px]">
                   {data.contacts.length} {data.contacts.length === 1 ? 'contact' : 'contacts'}
                 </span>
               }

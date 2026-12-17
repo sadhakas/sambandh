@@ -24,7 +24,7 @@ export function adminTabs(org: OrgEntry | null): AdminTabs {
 
 const tab =
   'relative inline-flex h-11 shrink-0 items-center px-0.5 text-[15px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 mouse:h-10 mouse:text-sm';
-const tabOn = 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary';
+const tabOn = 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-signal';
 const tabOff = 'text-muted-foreground hover:text-foreground';
 /** The page column the tabs and the screens under them share. */
 const column = 'mx-auto w-full max-w-4xl px-4 md:px-8';

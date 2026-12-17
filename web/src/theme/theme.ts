@@ -24,7 +24,7 @@ export function applyTheme(choice: ThemeChoice): void {
   const root = document.documentElement;
   root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#0c0e12' : '#f5f6f8');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#0c0f1c' : '#f5f6f9');
 }
 
 export function setTheme(choice: ThemeChoice): void {

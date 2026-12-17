@@ -61,7 +61,7 @@ export function ImportSteps({ steps, current }: { steps: readonly string[]; curr
             <span
               aria-hidden
               className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors',
+                'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold figures transition-colors',
                 done ? 'bg-primary text-primary-foreground' : now ? 'bg-accent text-accent-foreground ring-1 ring-primary/40' : 'bg-muted text-muted-foreground',
               )}
             >
@@ -139,7 +139,7 @@ export function PreviewPanel({ preview, wording: w, children }: { preview: Impor
       <CardHeader titleId={titleId} title="Preview" />
       <div className={cn(padClass, 'flex flex-col gap-4 pb-4')}>
         <p role="status" data-testid="import-counts" className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="mr-1 font-medium tabular-nums">
+          <span className="mr-1 font-medium figures">
             {plural(preview.rows.length, w.noun)}
             <Quiet>: </Quiet>
           </span>
@@ -175,9 +175,9 @@ export function PreviewPanel({ preview, wording: w, children }: { preview: Impor
             <tbody className="divide-y divide-border">
               {preview.rows.slice(0, 5).map((r) => (
                 <tr key={r.row}>
-                  <td className={cn(cellClass, 'text-muted-foreground tabular-nums')}>{r.row}</td>
+                  <td className={cn(cellClass, 'text-muted-foreground figures')}>{r.row}</td>
                   <td className={cn(cellClass, 'font-medium whitespace-nowrap')}>{r.values.fullName}</td>
-                  <td className={cn(cellClass, 'whitespace-nowrap tabular-nums')}>{r.values.phones.join(', ')}</td>
+                  <td className={cn(cellClass, 'whitespace-nowrap figures')}>{r.values.phones.join(', ')}</td>
                   <td className={cn(cellClass, 'text-muted-foreground')}>{r.values.emails.join(', ')}</td>
                 </tr>
               ))}
@@ -214,7 +214,7 @@ function RowList({ title, total, tone, children }: { title: string; total: numbe
     <div className="overflow-hidden rounded-xl border border-border">
       <h3 id={id} className="flex items-center gap-2 bg-muted/50 px-3.5 py-2 text-sm font-semibold mouse:text-[13px]">
         {title}{' '}
-        <Badge tone={tone} className="tabular-nums">
+        <Badge tone={tone} className="figures">
           <Quiet>(</Quiet>
           {total}
           <Quiet>)</Quiet>
@@ -267,7 +267,7 @@ export function ImportSummary({
               Imported into {poolName}
               <Quiet>: </Quiet>
             </span>
-            <Badge tone="success" className="tabular-nums">
+            <Badge tone="success" className="figures">
               {plural(report.created, 'contact')}
             </Badge>
             <Quiet>.</Quiet>
@@ -278,7 +278,7 @@ export function ImportSummary({
               <Quiet>: </Quiet>
             </span>
             <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-              <Badge tone={report.skipped > 0 ? 'info' : 'neutral'} className="tabular-nums">
+              <Badge tone={report.skipped > 0 ? 'info' : 'neutral'} className="figures">
                 {report.skipped}
               </Badge>
               {report.addedToPool > 0 && <span className="text-muted-foreground">{` (${report.addedToPool} of them added to ${poolName})`}</span>}
@@ -291,7 +291,7 @@ export function ImportSummary({
                 Refused by the server
                 <Quiet>: </Quiet>
               </span>
-              <Badge tone="danger" className="tabular-nums">
+              <Badge tone="danger" className="figures">
                 {plural(report.invalid, w.noun)}
               </Badge>
               <Quiet>.</Quiet>
@@ -303,7 +303,7 @@ export function ImportSummary({
                 Left out with problems
                 <Quiet>: </Quiet>
               </span>
-              <Badge tone="warning" className="tabular-nums">
+              <Badge tone="warning" className="figures">
                 {plural(preview.withProblems, w.noun)}
               </Badge>
               <Quiet>.</Quiet>

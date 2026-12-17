@@ -33,7 +33,7 @@ export function SettingsScreen() {
       <DataSection />
       <SettingsSection titleId="about-title" title="About">
         <SettingsRow
-          title={<span className="tabular-nums">Version {config.appVersion()}</span>}
+          title={<span className="figures">Version {config.appVersion()}</span>}
           help={
             updateAvailable
               ? 'A new version is ready. Reloading keeps your data and unsent changes on this device.'

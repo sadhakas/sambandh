@@ -64,7 +64,7 @@ export function Layout() {
         id="main"
         ref={main}
         tabIndex={-1}
-        className={cn('rise-in flex-1 outline-none', tabs && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]')}
+        className={cn('flex-1 outline-none', tabs && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]')}
         key={pathname.split('/')[1]}
       >
         <HeaderSlot value={slot}>

@@ -173,11 +173,12 @@ const quietSelect = 'h-9 text-sm mouse:h-7 mouse:text-[13px]';
 const entryAction =
   'inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition hover:bg-hover hover:text-foreground active:scale-95 focus-visible:outline-2 motion-reduce:transition-none mouse:size-7';
 
+/** The timeline is one turmeric thread; what people did are knots on it, what the system noted are beads. */
 function EntryIcon({ item }: { item: TimelineItem }) {
   if (item.kind === 'event')
     return (
       <span aria-hidden className="relative z-10 flex size-7 shrink-0 items-center justify-center">
-        <span className="size-2 rounded-full bg-border-strong ring-4 ring-card" />
+        <span className="size-[9px] rounded-full border-2 border-signal bg-card ring-4 ring-card" />
       </span>
     );
   const call = item.kind === 'call';
@@ -186,7 +187,7 @@ function EntryIcon({ item }: { item: TimelineItem }) {
       aria-hidden
       className={cn(
         'relative z-10 flex size-7 shrink-0 items-center justify-center rounded-full ring-4 ring-card',
-        call ? (item.channel === 'whatsapp' ? 'bg-success-soft' : 'bg-accent text-accent-foreground') : 'bg-warning-soft text-warning-foreground',
+        call ? (item.channel === 'whatsapp' ? 'bg-success-soft' : 'bg-primary text-primary-foreground') : 'bg-accent text-accent-foreground',
       )}
     >
       {call ? item.channel === 'whatsapp' ? <WhatsAppIcon className="size-4" /> : <Phone className="size-3.5" /> : <StickyNote className="size-3.5" />}
@@ -213,7 +214,7 @@ function Entry({ item }: { item: TimelineItem }) {
   return (
     <li
       className={cn(
-        'group relative flex gap-3 before:absolute before:top-7 before:bottom-0 before:left-[13px] before:w-px before:bg-border last:pb-0 last:before:hidden',
+        'group relative flex gap-3 before:absolute before:top-7 before:bottom-0 before:left-[13px] before:w-0.5 before:-translate-x-1/2 before:rounded-full before:bg-signal/75 last:pb-0 last:before:hidden',
         event ? 'pb-1.5' : 'pb-4',
       )}
       data-kind={item.kind}
@@ -225,7 +226,7 @@ function Entry({ item }: { item: TimelineItem }) {
             {!event && <span className="text-sm font-semibold text-foreground">{kindLabel(item)}</span>}
             {event && <span className="text-foreground/80">{item.text}</span>}
             <span className="break-all">{item.author}</span>
-            <time dateTime={item.occurredAt} className="tabular-nums">
+            <time dateTime={item.occurredAt} className="figures">
               {entryTimeText(item.occurredAt)}
             </time>
             {marks.map((m) => (

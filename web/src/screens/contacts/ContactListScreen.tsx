@@ -197,7 +197,7 @@ export function ContactListScreen() {
     <section className="flex flex-col pb-28 md:px-8 md:pt-5 md:pb-24" aria-labelledby="contacts-title">
       <PageHeader titleId="contacts-title" title="Contacts">
         {n !== undefined && (
-          <span data-testid="contact-count" role="status" className="mt-0.5 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+          <span data-testid="contact-count" role="status" className="mt-0.5 text-sm whitespace-nowrap text-muted-foreground figures">
             {n}
             <span className="sr-only"> {n === 1 ? 'contact' : 'contacts'}</span>
           </span>
@@ -318,7 +318,7 @@ export function ContactListScreen() {
           <Button variant="ghost" size="icon-sm" aria-label="Done selecting" onClick={stopSelecting}>
             <X aria-hidden className="size-4" />
           </Button>
-          <span data-testid="selected-count" role="status" className="mr-auto font-medium whitespace-nowrap tabular-nums">
+          <span data-testid="selected-count" role="status" className="mr-auto font-medium whitespace-nowrap figures">
             {selected.size} selected
           </span>
           <Button

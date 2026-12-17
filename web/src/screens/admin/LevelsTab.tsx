@@ -135,10 +135,10 @@ function LevelRow({
         <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
           <span className="flex min-w-0 flex-1 flex-col leading-snug">
             <span className={cn(rowTitle, 'flex items-baseline gap-2')}>
-              <span className="w-5 shrink-0 text-right font-normal text-muted-foreground tabular-nums">{index + 1}. </span>
+              <span className="w-5 shrink-0 text-right font-normal text-muted-foreground figures">{index + 1}. </span>
               {level.name}
             </span>
-            <span className="pl-7 text-[13px] text-muted-foreground tabular-nums mouse:text-xs">{contactsText(level.contacts)} on this device</span>
+            <span className="pl-7 text-[13px] text-muted-foreground figures mouse:text-xs">{contactsText(level.contacts)} on this device</span>
           </span>
           {data.manage && mode === 'view' && (
             <div className="flex shrink-0 items-center gap-0.5 max-sm:-mr-2 max-sm:-mb-1.5 max-sm:pl-4">

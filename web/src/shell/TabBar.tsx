@@ -17,12 +17,13 @@ export function TabBar({ items }: { items: NavItem[] }) {
               to={to}
               className={({ isActive }) =>
                 cn(
-                  'group flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium tracking-normal transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
-                  isActive ? 'text-primary' : 'text-muted-foreground',
+                  'group relative flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium tracking-normal transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
+                  'before:absolute before:top-0 before:h-[3px] before:w-8 before:rounded-b-full before:bg-signal before:opacity-0 before:transition-opacity aria-[current=page]:before:opacity-100',
+                  isActive ? 'text-foreground' : 'text-muted-foreground',
                 )
               }
             >
-              <span className="relative flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 group-aria-[current=page]:bg-accent">
+              <span className="relative flex h-7 w-14 items-center justify-center rounded-full">
                 <Icon aria-hidden className="size-[21px] transition-transform group-active:scale-90" />
                 {to === '/reminders' && overdue > 0 && (
                   <span className="absolute top-0 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-card">

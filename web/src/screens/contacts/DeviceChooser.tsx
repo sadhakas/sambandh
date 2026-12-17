@@ -111,7 +111,7 @@ function ChooseList({ list, onCancel, onDone }: { list: DeviceContact[]; onCance
                   <input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium mouse:text-sm">{c.name || 'No name'}</span>
-                    {deviceContactLine(c) && <span className="block truncate text-sm text-muted-foreground tabular-nums mouse:text-[13px]">{deviceContactLine(c)}</span>}
+                    {deviceContactLine(c) && <span className="block truncate text-sm text-muted-foreground figures mouse:text-[13px]">{deviceContactLine(c)}</span>}
                   </span>
                 </label>
               </li>

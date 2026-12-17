@@ -1,7 +1,7 @@
 /** The web app manifest (§0.2: installable on Android and iOS). */
 import type { ManifestOptions } from 'vite-plugin-pwa';
 
-export const THEME_COLOR = '#0f766e';
+export const THEME_COLOR = '#171d4b';
 
 export const manifest: Partial<ManifestOptions> = {
   id: '/',

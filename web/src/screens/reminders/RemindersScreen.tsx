@@ -125,7 +125,7 @@ export function RemindersScreen() {
                     <Fragment key={g.items[0]!.id}>
                       <li className="flex items-baseline gap-2 border-t border-border px-4 pt-3.5 pb-1 first:border-t-0 md:px-5 [&+li]:before:hidden">
                         <h2 className={cn('text-[13px] font-semibold tracking-normal', view === 'overdue' && 'text-danger-foreground')}>{g.day}</h2>
-                        <span aria-hidden className="text-[13px] text-subtle tabular-nums">
+                        <span aria-hidden className="text-[13px] text-subtle figures">
                           {g.items.length}
                         </span>
                       </li>

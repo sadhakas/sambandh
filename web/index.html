@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f6f8" />
+    <meta name="theme-color" content="#f5f6f9" />
     <script>
       try {
         var t = localStorage.getItem('sambandh.theme');
         var d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         if (d) document.documentElement.classList.add('dark');
         document.documentElement.style.colorScheme = d ? 'dark' : 'light';
-        document.querySelector('meta[name="theme-color"]').content = d ? '#0c0e12' : '#f5f6f8';
+        document.querySelector('meta[name="theme-color"]').content = d ? '#0c0f1c' : '#f5f6f9';
       } catch (e) {}
     </script>
     <meta name="description" content="Contacts, notes and reminders for your organisation, offline first." />

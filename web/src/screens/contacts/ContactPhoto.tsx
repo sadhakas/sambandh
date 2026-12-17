@@ -23,7 +23,7 @@ export function ContactPhoto({ name, path, className }: { name: string; path: st
   return (
     <div
       className={cn(
-        'flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full text-xl font-semibold ring-1 ring-black/5 ring-inset dark:ring-white/10',
+        'flex size-16 shrink-0 items-center justify-center overflow-hidden wide rounded-full text-xl font-semibold',
         url ? 'bg-muted' : avatarTone(name),
         className,
       )}

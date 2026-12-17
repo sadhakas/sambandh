@@ -85,7 +85,7 @@ export function DataSection({ storage = browserStorage() }: { storage?: StorageE
       {status && (
         <div className={`${rowClass} flex flex-col gap-3`}>
           <div className={splitClass}>
-            <p data-testid="storage-status" className={`${bodyClass} min-w-0 flex-1 tabular-nums`}>
+            <p data-testid="storage-status" className={`${bodyClass} min-w-0 flex-1 figures`}>
               {persistenceText(status)}
               {status.usage !== null && ` In use: ${formatBytes(status.usage)}.`}
             </p>

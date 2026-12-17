@@ -56,7 +56,7 @@ export function PoolsTab() {
                         {p.archived && <Badge>archived</Badge>}
                       </span>
                       {p.description && <span className={cn(rowText, 'lg:col-start-3')}>{p.description}</span>}
-                      <span className="text-[13px] text-muted-foreground tabular-nums lg:col-start-4 lg:text-right">
+                      <span className="text-[13px] text-muted-foreground figures lg:col-start-4 lg:text-right">
                         {p.members === 1 ? '1 member' : `${p.members} members`}
                       </span>
                     </span>

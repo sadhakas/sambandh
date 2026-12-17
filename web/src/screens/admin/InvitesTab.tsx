@@ -142,7 +142,7 @@ function InviteRow({ invite, form, online, onChanged }: { invite: InviteEntry; f
         {invite.poolRoles.length > 0 && (
           <p className={rowText}>Pools: {invite.poolRoles.map((g) => `${form.poolName(g.poolId)} (${g.role})`).join(', ')}</p>
         )}
-        <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">
+        <p className="text-[13px] text-muted-foreground figures mouse:text-xs">
           {invite.invitedBy ? `Invited by ${form.name(invite.invitedBy)}` : 'Invited'}
           {invite.createdAt && ` on ${shortDate(invite.createdAt)}`}
           {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}

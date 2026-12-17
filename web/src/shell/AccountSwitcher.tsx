@@ -131,7 +131,7 @@ export function AccountSwitcher({ variant }: { variant: 'sidebar' | 'header' }) 
           className="-mx-1 flex h-11 min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-1.5 text-left transition-colors hover:bg-hover focus-visible:outline-2 aria-expanded:bg-hover"
         >
           {org ? (
-            <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-primary-foreground shadow-button">
+            <span aria-hidden className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-signal text-sm font-semibold text-signal-foreground">
               {org.name.trim().charAt(0).toUpperCase()}
             </span>
           ) : (

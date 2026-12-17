@@ -139,7 +139,7 @@ export function JoinPanel({ token, path }: { token: string; path: string }) {
         <Button type="submit" size="lg" className="h-auto min-h-12 w-full py-2 whitespace-normal mouse:h-auto mouse:min-h-10" loading={busy}>
           Join {invite.orgName}
         </Button>
-        <p className="text-center text-[13px] text-muted-foreground">We will email a 6-digit code to confirm it is you.</p>
+        <p className="text-[13px] text-muted-foreground">We will email a 6-digit code to confirm it is you.</p>
       </form>
     </AuthFrame>
   );

@@ -1,38 +1,45 @@
 import type { ReactNode } from 'react';
 import { CircleAlert, Info } from 'lucide-react';
+import { Lattice, Mark } from '@/components/Mark';
 import type { AuthViewState } from './controller';
 
 const TAGLINE = 'Contacts, notes and reminders for your organisation, offline first.';
-const TAGLINE_CLASS = 'leading-snug text-balance text-muted-foreground';
 
 /**
- * The page a person sees before they are in: the mark and name over a soft glow, one panel for the
- * task, quiet links under it. Centred with room on a desk; on a phone it starts high so the
- * keyboard never covers the field being typed in.
+ * The page a person sees before they are in. The indigo cloth carries the name: a band across the
+ * top of a phone (short, so the keyboard never covers the field being typed in), the left half of
+ * a desk. The task itself sits on the plain page beside it, with nothing around it.
  */
 export function BrandFrame({ children, footer, labelledBy }: { children: ReactNode; footer?: ReactNode; labelledBy?: string }) {
   return (
-    <main
-      aria-labelledby={labelledBy}
-      className="relative isolate flex min-h-dvh flex-col items-center px-4 pt-[max(2.5rem,calc(env(safe-area-inset-top)+9dvh))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-10 sm:pb-6"
-    >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(60%_55%_at_50%_0%,color-mix(in_oklch,var(--color-primary)_16%,transparent),transparent)] dark:bg-[radial-gradient(60%_55%_at_50%_0%,color-mix(in_oklch,var(--color-primary)_13%,transparent),transparent)]"
-      />
-      <div className="flex w-full max-w-[26rem] flex-col gap-6 sm:my-auto">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <img src="/icons/icon.svg" alt="" className="size-12 rounded-[0.875rem] shadow-md ring-1 ring-black/5" />
-          <div className="flex flex-col gap-1">
-            <p className="text-lg leading-none font-semibold tracking-tight">Sambandh</p>
-            <p className={`${TAGLINE_CLASS} text-[13px] sm:hidden`}>{TAGLINE}</p>
-          </div>
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      <div className="cloth relative isolate flex shrink-0 flex-col overflow-hidden px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-5 sm:px-8 lg:w-[44%] lg:max-w-2xl lg:justify-between lg:p-12">
+        <Lattice
+          at={[5, 2]}
+          className="pointer-events-none absolute inset-0 -z-10 fill-none stroke-white/[0.09] [mask-image:linear-gradient(to_right,transparent,black_55%)] lg:hidden"
+        />
+        <Lattice
+          at={[5, 7]}
+          className="pointer-events-none absolute inset-0 -z-10 fill-none stroke-white/[0.09] [mask-image:linear-gradient(to_bottom,transparent_8%,black_45%,black_70%,transparent)] max-lg:hidden"
+        />
+        <div className="flex items-center gap-2.5">
+          <Mark className="h-6 w-auto lg:h-7" />
+          <p className="wide text-lg leading-none font-semibold lg:text-xl">Sambandh</p>
         </div>
-        <div className="surface rise-in flex flex-col gap-5 p-5 sm:p-8">{children}</div>
-        {footer && <div className="flex flex-col items-center gap-1 text-sm">{footer}</div>}
+        <p className="mt-6 max-w-[22rem] text-[15px] leading-snug text-balance text-muted-foreground lg:mt-0 lg:max-w-[30rem] lg:text-[2.125rem] lg:leading-[1.14] lg:font-medium lg:text-foreground lg:[font-stretch:112%]">
+          {TAGLINE}
+        </p>
       </div>
-      <p className={`${TAGLINE_CLASS} mt-10 hidden text-xs sm:block`}>{TAGLINE}</p>
-    </main>
+      <main
+        aria-labelledby={labelledBy}
+        className="flex flex-1 flex-col px-5 pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 lg:justify-center lg:px-16 lg:pt-6"
+      >
+        <div className="mx-auto flex w-full max-w-[24rem] flex-col gap-6 lg:mx-0">
+          <div className="flex flex-col gap-5">{children}</div>
+          {footer && <div className="-mx-2 flex flex-col items-start gap-0.5 text-sm">{footer}</div>}
+        </div>
+      </main>
+    </div>
   );
 }
 
@@ -52,7 +59,7 @@ export function AuthFrame({
 }) {
   return (
     <BrandFrame footer={footer}>
-      <h1 className="text-[1.375rem] leading-7 font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-[1.625rem] leading-8 font-semibold lg:text-[2rem] lg:leading-10">{title}</h1>
       {state.notice && (
         <p role="status" data-testid="auth-notice" className={noticeClass}>
           <Info aria-hidden className="mt-0.5 size-4 shrink-0" />

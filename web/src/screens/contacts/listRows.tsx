@@ -354,7 +354,7 @@ export function TableRow({ row, ctx, columns }: { row: ContactListRow; ctx: RowC
         <span className="truncate">{row.full_name}</span>
       </Link>
       {view.about && <span className={quiet}>{row.about}</span>}
-      {view.about && <span className={cn(quiet, 'tabular-nums')}>{row.phone && formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
+      {view.about && <span className={cn(quiet, 'figures')}>{row.phone && formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
       {view.level && <span className="flex min-w-0">{row.level_name && <Badge className="max-w-full truncate">{row.level_name}</Badge>}</span>}
       {view.assignee && (
         <span className="flex min-w-0 items-center gap-1.5">
@@ -403,7 +403,7 @@ export function TableRow({ row, ctx, columns }: { row: ContactListRow; ctx: RowC
       })}
       {view.lastNote && <span className={quiet}>{row.last_note}</span>}
       {view.lastContacted && (
-        <span className={cn(quiet, 'text-right tabular-nums')}>{row.last_contacted && lastContactedText(row.last_contacted, now)}</span>
+        <span className={cn(quiet, 'text-right figures')}>{row.last_contacted && lastContactedText(row.last_contacted, now)}</span>
       )}
       <span className="relative z-10 -mr-1.5 flex items-center justify-end">
         <Actions row={row} />
@@ -442,12 +442,12 @@ export function SelectRow({ row, selected, table, onToggle }: { row: ContactList
       {table ? (
         <>
           <span className="min-w-0 shrink truncate font-medium">{row.full_name}</span>
-          {row.phone && <span className="truncate text-muted-foreground tabular-nums">{formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
+          {row.phone && <span className="truncate text-muted-foreground figures">{formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
         </>
       ) : (
         <span className="min-w-0 flex-1">
           <span className="block truncate text-base font-medium">{row.full_name}</span>
-          {row.phone && <span className="block truncate text-sm text-muted-foreground tabular-nums">{formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
+          {row.phone && <span className="block truncate text-sm text-muted-foreground figures">{formatPhone(row.phone_normalised ?? row.phone, null)}</span>}
         </span>
       )}
     </button>

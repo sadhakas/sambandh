@@ -34,7 +34,7 @@ function FieldValue({ field }: { field: DetailField }) {
       );
     case 'phone':
       return (
-        <a href={telHref(value, null)} className="text-primary tabular-nums underline-offset-4 hover:underline">
+        <a href={telHref(value, null)} className="text-primary figures underline-offset-4 hover:underline">
           {value}
         </a>
       );

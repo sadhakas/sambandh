@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createBrowserRuntime } from './runtime/browser';
-import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/anek-latin/wdth.css';
 import './index.css';
 
 const root = document.getElementById('root');

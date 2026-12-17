@@ -9,49 +9,56 @@
 }
 
 :root {
-  --background: oklch(0.974 0.004 250);
-  --foreground: oklch(0.24 0.028 262);
+  /* Dyed thread: khadi for the page, neel (indigo) for ink and structure, haldi (turmeric) for the one signal. */
+  --background: oklch(0.973 0.005 282);
+  --foreground: oklch(0.235 0.05 276);
   --card: oklch(1 0 0);
   --popover: oklch(1 0 0);
-  --primary: oklch(0.505 0.088 184);
-  --primary-hover: oklch(0.455 0.082 184);
-  --primary-foreground: oklch(0.99 0.004 186);
-  --muted: oklch(0.958 0.005 250);
-  --muted-foreground: oklch(0.49 0.022 258);
-  --subtle: oklch(0.545 0.018 258);
-  --border: oklch(0.918 0.007 250);
-  --border-strong: oklch(0.865 0.01 250);
-  --hover: oklch(0.24 0.028 262 / 0.05);
-  --accent: oklch(0.956 0.028 184);
-  --accent-foreground: oklch(0.37 0.07 186);
-  --ring: oklch(0.6 0.1 184);
-  --overlay: oklch(0.22 0.03 262 / 0.42);
-  --inverse: oklch(0.25 0.025 262);
-  --inverse-foreground: oklch(0.97 0.004 250);
+  --primary: oklch(0.37 0.125 273);
+  --primary-hover: oklch(0.31 0.115 273);
+  --primary-foreground: oklch(0.985 0.006 282);
+  --muted: oklch(0.955 0.008 282);
+  --muted-foreground: oklch(0.47 0.035 276);
+  --subtle: oklch(0.54 0.03 276);
+  --border: oklch(0.915 0.01 282);
+  --border-strong: oklch(0.86 0.016 282);
+  --hover: oklch(0.235 0.05 276 / 0.055);
+  --accent: oklch(0.948 0.028 278);
+  --accent-foreground: oklch(0.37 0.125 273);
+  --ring: oklch(0.55 0.16 273);
+  --overlay: oklch(0.2 0.06 274 / 0.46);
+  --inverse: oklch(0.25 0.06 274);
+  --inverse-foreground: oklch(0.97 0.006 282);
+  --signal: oklch(0.83 0.165 84);
+  --signal-foreground: oklch(0.27 0.055 72);
 
-  --danger: oklch(0.56 0.2 25);
+  --danger: oklch(0.55 0.19 24);
   --danger-soft: oklch(0.962 0.022 20);
-  --danger-foreground: oklch(0.46 0.17 26);
-  --warning: oklch(0.74 0.15 72);
-  --warning-soft: oklch(0.967 0.04 88);
-  --warning-foreground: oklch(0.45 0.1 62);
-  --success: oklch(0.6 0.14 155);
-  --success-soft: oklch(0.962 0.034 158);
-  --success-foreground: oklch(0.42 0.1 156);
-  --info: oklch(0.58 0.15 250);
-  --info-soft: oklch(0.962 0.022 250);
-  --info-foreground: oklch(0.45 0.14 255);
+  --danger-foreground: oklch(0.45 0.165 25);
+  --warning: oklch(0.72 0.16 58);
+  --warning-soft: oklch(0.965 0.038 72);
+  --warning-foreground: oklch(0.45 0.11 52);
+  --success: oklch(0.58 0.13 150);
+  --success-soft: oklch(0.962 0.032 152);
+  --success-foreground: oklch(0.41 0.095 152);
+  --info: oklch(0.55 0.16 268);
+  --info-soft: oklch(0.958 0.024 272);
+  --info-foreground: oklch(0.42 0.14 270);
 
-  --elev-xs: 0 1px 2px oklch(0.24 0.03 262 / 0.05);
-  --elev-sm: 0 1px 2px oklch(0.24 0.03 262 / 0.06), 0 1px 3px oklch(0.24 0.03 262 / 0.05);
-  --elev-md: 0 2px 4px -1px oklch(0.24 0.03 262 / 0.06), 0 4px 10px -2px oklch(0.24 0.03 262 / 0.08);
-  --elev-lg: 0 4px 8px -2px oklch(0.24 0.03 262 / 0.06), 0 12px 24px -6px oklch(0.24 0.03 262 / 0.12);
-  --elev-xl: 0 8px 16px -6px oklch(0.24 0.03 262 / 0.08), 0 24px 48px -12px oklch(0.24 0.03 262 / 0.18);
-  --elev-surface: 0 0 0 1px oklch(0.24 0.03 262 / 0.07), 0 1px 2px oklch(0.24 0.03 262 / 0.04), 0 2px 6px -2px oklch(0.24 0.03 262 / 0.05);
-  --elev-float: 0 0 0 1px oklch(0.24 0.03 262 / 0.08), 0 4px 10px -2px oklch(0.24 0.03 262 / 0.08), 0 16px 36px -8px oklch(0.24 0.03 262 / 0.18);
-  --elev-modal: 0 0 0 1px oklch(0.24 0.03 262 / 0.08), 0 12px 24px -8px oklch(0.24 0.03 262 / 0.14), 0 32px 72px -16px oklch(0.24 0.03 262 / 0.28);
-  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 0 0 1px var(--primary-hover), 0 1px 2px oklch(0.24 0.03 262 / 0.16);
-  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 0 0 1px oklch(0.5 0.19 25), 0 1px 2px oklch(0.24 0.03 262 / 0.16);
+  /* The side bar and the sign-in panel: indigo cloth, the same in both themes. */
+  --cloth: oklch(0.255 0.085 273);
+  --cloth-line: oklch(1 0 0 / 0.1);
+
+  --elev-xs: 0 1px 2px oklch(0.24 0.06 275 / 0.05);
+  --elev-sm: 0 1px 2px oklch(0.24 0.06 275 / 0.06), 0 1px 3px oklch(0.24 0.06 275 / 0.05);
+  --elev-md: 0 2px 4px -1px oklch(0.24 0.06 275 / 0.06), 0 4px 10px -2px oklch(0.24 0.06 275 / 0.08);
+  --elev-lg: 0 4px 8px -2px oklch(0.24 0.06 275 / 0.06), 0 12px 24px -6px oklch(0.24 0.06 275 / 0.12);
+  --elev-xl: 0 8px 16px -6px oklch(0.24 0.06 275 / 0.08), 0 24px 48px -12px oklch(0.24 0.06 275 / 0.18);
+  --elev-surface: 0 0 0 1px oklch(0.24 0.06 275 / 0.085), 0 1px 2px oklch(0.24 0.06 275 / 0.04);
+  --elev-float: 0 0 0 1px oklch(0.24 0.06 275 / 0.09), 0 4px 10px -2px oklch(0.24 0.06 275 / 0.08), 0 16px 36px -8px oklch(0.24 0.06 275 / 0.2);
+  --elev-modal: 0 0 0 1px oklch(0.24 0.06 275 / 0.09), 0 12px 24px -8px oklch(0.24 0.06 275 / 0.14), 0 32px 72px -16px oklch(0.24 0.06 275 / 0.3);
+  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.14), 0 0 0 1px var(--primary-hover), 0 1px 2px oklch(0.24 0.06 275 / 0.2);
+  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.16), 0 0 0 1px oklch(0.49 0.18 24), 0 1px 2px oklch(0.24 0.06 275 / 0.16);
 
   --radius-control: 0.75rem;
   --radius-surface: 1rem;
@@ -69,53 +76,82 @@
 }
 
 .dark {
-  --background: oklch(0.158 0.008 255);
-  --foreground: oklch(0.955 0.005 250);
-  --card: oklch(0.198 0.01 255);
-  --popover: oklch(0.228 0.012 255);
-  --primary: oklch(0.76 0.11 180);
-  --primary-hover: oklch(0.81 0.105 180);
-  --primary-foreground: oklch(0.2 0.03 190);
-  --muted: oklch(0.25 0.012 255);
-  --muted-foreground: oklch(0.72 0.015 252);
-  --subtle: oklch(0.635 0.015 252);
-  --border: oklch(0.275 0.012 255);
-  --border-strong: oklch(0.35 0.014 255);
-  --hover: oklch(1 0 0 / 0.06);
-  --accent: oklch(0.3 0.05 184);
-  --accent-foreground: oklch(0.88 0.08 182);
-  --ring: oklch(0.7 0.11 180);
-  --overlay: oklch(0.05 0 0 / 0.62);
-  --inverse: oklch(0.93 0.005 250);
-  --inverse-foreground: oklch(0.2 0.01 255);
+  --background: oklch(0.172 0.028 276);
+  --foreground: oklch(0.955 0.008 282);
+  --card: oklch(0.212 0.034 276);
+  --popover: oklch(0.242 0.038 276);
+  --primary: oklch(0.8 0.095 278);
+  --primary-hover: oklch(0.85 0.085 278);
+  --primary-foreground: oklch(0.21 0.07 274);
+  --muted: oklch(0.262 0.036 276);
+  --muted-foreground: oklch(0.74 0.03 280);
+  --subtle: oklch(0.65 0.032 280);
+  --border: oklch(0.285 0.036 276);
+  --border-strong: oklch(0.36 0.042 276);
+  --hover: oklch(1 0 0 / 0.065);
+  --accent: oklch(0.31 0.075 275);
+  --accent-foreground: oklch(0.88 0.065 280);
+  --ring: oklch(0.72 0.12 278);
+  --overlay: oklch(0.08 0.02 276 / 0.66);
+  --inverse: oklch(0.93 0.01 282);
+  --inverse-foreground: oklch(0.21 0.04 276);
+  --signal: oklch(0.85 0.16 86);
+  --signal-foreground: oklch(0.25 0.05 72);
 
-  --danger: oklch(0.68 0.18 25);
-  --danger-soft: oklch(0.29 0.065 22);
-  --danger-foreground: oklch(0.86 0.085 22);
-  --warning: oklch(0.8 0.14 80);
-  --warning-soft: oklch(0.31 0.055 78);
-  --warning-foreground: oklch(0.88 0.1 85);
-  --success: oklch(0.74 0.14 155);
-  --success-soft: oklch(0.29 0.055 158);
-  --success-foreground: oklch(0.87 0.1 156);
-  --info: oklch(0.72 0.13 248);
-  --info-soft: oklch(0.29 0.06 255);
-  --info-foreground: oklch(0.86 0.075 248);
+  --danger: oklch(0.68 0.18 24);
+  --danger-soft: oklch(0.3 0.07 20);
+  --danger-foreground: oklch(0.87 0.085 22);
+  --warning: oklch(0.79 0.15 62);
+  --warning-soft: oklch(0.32 0.06 60);
+  --warning-foreground: oklch(0.89 0.1 72);
+  --success: oklch(0.74 0.14 152);
+  --success-soft: oklch(0.3 0.055 155);
+  --success-foreground: oklch(0.87 0.1 153);
+  --info: oklch(0.74 0.12 268);
+  --info-soft: oklch(0.31 0.075 272);
+  --info-foreground: oklch(0.87 0.07 272);
 
-  --elev-xs: 0 1px 2px oklch(0 0 0 / 0.3);
-  --elev-sm: 0 1px 2px oklch(0 0 0 / 0.36), 0 1px 3px oklch(0 0 0 / 0.26);
-  --elev-md: 0 2px 4px -1px oklch(0 0 0 / 0.4), 0 4px 10px -2px oklch(0 0 0 / 0.36);
-  --elev-lg: 0 4px 8px -2px oklch(0 0 0 / 0.4), 0 12px 24px -6px oklch(0 0 0 / 0.46);
-  --elev-xl: 0 8px 16px -6px oklch(0 0 0 / 0.44), 0 24px 48px -12px oklch(0 0 0 / 0.56);
-  --elev-surface: 0 0 0 1px oklch(1 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.3);
-  --elev-float: 0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 10px -2px oklch(0 0 0 / 0.4), 0 16px 36px -8px oklch(0 0 0 / 0.56);
-  --elev-modal: 0 0 0 1px oklch(1 0 0 / 0.1), 0 12px 24px -8px oklch(0 0 0 / 0.5), 0 32px 72px -16px oklch(0 0 0 / 0.7);
-  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.24), 0 0 0 1px oklch(0.68 0.11 180), 0 1px 2px oklch(0 0 0 / 0.4);
-  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 0 0 1px oklch(0.6 0.18 25), 0 1px 2px oklch(0 0 0 / 0.4);
+  --cloth: oklch(0.2 0.05 275);
+  --cloth-line: oklch(1 0 0 / 0.08);
+
+  --elev-xs: 0 1px 2px oklch(0.08 0.02 276 / 0.3);
+  --elev-sm: 0 1px 2px oklch(0.08 0.02 276 / 0.36), 0 1px 3px oklch(0.08 0.02 276 / 0.26);
+  --elev-md: 0 2px 4px -1px oklch(0.08 0.02 276 / 0.4), 0 4px 10px -2px oklch(0.08 0.02 276 / 0.36);
+  --elev-lg: 0 4px 8px -2px oklch(0.08 0.02 276 / 0.4), 0 12px 24px -6px oklch(0.08 0.02 276 / 0.46);
+  --elev-xl: 0 8px 16px -6px oklch(0.08 0.02 276 / 0.44), 0 24px 48px -12px oklch(0.08 0.02 276 / 0.56);
+  --elev-surface: 0 0 0 1px oklch(1 0 0 / 0.075), 0 1px 2px oklch(0.08 0.02 276 / 0.3);
+  --elev-float: 0 0 0 1px oklch(1 0 0 / 0.1), 0 4px 10px -2px oklch(0.08 0.02 276 / 0.4), 0 16px 36px -8px oklch(0.08 0.02 276 / 0.56);
+  --elev-modal: 0 0 0 1px oklch(1 0 0 / 0.1), 0 12px 24px -8px oklch(0.08 0.02 276 / 0.5), 0 32px 72px -16px oklch(0.08 0.02 276 / 0.7);
+  --elev-button: inset 0 1px 0 oklch(1 0 0 / 0.28), 0 0 0 1px oklch(0.72 0.1 278), 0 1px 2px oklch(0.08 0.02 276 / 0.4);
+  --elev-danger: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 0 0 1px oklch(0.6 0.18 24), 0 1px 2px oklch(0.08 0.02 276 / 0.4);
+}
+
+/* Anything drawn on the cloth reads the same tokens, re-dyed for a dark indigo ground. */
+.cloth {
+  --foreground: oklch(0.965 0.008 282);
+  --muted-foreground: oklch(0.8 0.035 280);
+  --subtle: oklch(0.7 0.045 280);
+  --card: oklch(1 0 0 / 0.1);
+  --border: var(--cloth-line);
+  --border-strong: oklch(1 0 0 / 0.18);
+  --hover: oklch(1 0 0 / 0.07);
+  --primary: var(--signal);
+  --primary-foreground: var(--signal-foreground);
+  --ring: oklch(0.8 0.1 280);
+  --success: oklch(0.8 0.13 152);
+  --info-foreground: oklch(0.87 0.07 272);
+  --warning-foreground: oklch(0.89 0.1 72);
+  --danger-foreground: oklch(0.87 0.085 22);
+  --danger-soft: oklch(0.62 0.19 24);
+  --elev-surface: 0 0 0 1px oklch(1 0 0 / 0.06);
+  --elev-xs: none;
+  --elev-button: none;
+  background: var(--cloth);
+  color: var(--foreground);
 }
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-sans: 'Anek Latin Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.05);
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -140,6 +176,9 @@
   --color-overlay: var(--overlay);
   --color-inverse: var(--inverse);
   --color-inverse-foreground: var(--inverse-foreground);
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --color-cloth: var(--cloth);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-foreground: var(--danger-foreground);
@@ -180,8 +219,7 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: 'cv11', 'ss01', 'calt';
-    letter-spacing: -0.008em;
+    font-stretch: 100%;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
   }
@@ -196,10 +234,12 @@
     color: var(--color-subtle);
     opacity: 1;
   }
+  /* One family, three widths: titles and names run wide, text sits at its drawn width, figures close up. */
   h1,
   h2,
   h3 {
-    letter-spacing: -0.017em;
+    font-stretch: 112%;
+    letter-spacing: -0.006em;
   }
 
   /* Tick boxes drawn by us: a soft square for choosing, `.round` for ticking a task off. */
@@ -502,6 +542,34 @@ input {
   background: var(--color-card);
   border-radius: var(--radius-surface);
   box-shadow: var(--elev-surface);
+}
+
+/* Initials on a dye: one recipe, eight hues, lighter cloth by day and deeper by night. */
+.dye-neel { --dye: 272; }
+.dye-manjistha { --dye: 18; }
+.dye-haldi { --dye: 82; }
+.dye-mehndi { --dye: 148; }
+.dye-lac { --dye: 345; }
+.dye-teal { --dye: 205; }
+.dye-kesar { --dye: 52; }
+.dye-jamun { --dye: 310; }
+[class*='dye-'] {
+  background: oklch(0.925 0.05 var(--dye));
+  color: oklch(0.39 0.11 var(--dye));
+}
+.dark [class*='dye-'] {
+  background: oklch(0.34 0.07 var(--dye));
+  color: oklch(0.9 0.07 var(--dye));
+}
+
+/* Widths of the one typeface. `figures` is for phone numbers, dates and counts: narrow, and in columns. */
+@utility wide {
+  font-stretch: 112%;
+}
+@utility figures {
+  font-stretch: 90%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 @utility no-scrollbar {

@@ -71,7 +71,7 @@ export function PhoneInputRow({
       <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <select
           aria-label={`Country for phone ${n}`}
-          className={cn(selectClass, 'w-[5.75rem] shrink-0 tabular-nums mouse:w-[5.25rem]')}
+          className={cn(selectClass, 'w-[5.75rem] shrink-0 figures mouse:w-[5.25rem]')}
           value={entry.country ?? ''}
           onChange={(e) => apply({ ...entry, country: e.target.value || null })}
         >
@@ -89,7 +89,7 @@ export function PhoneInputRow({
           autoComplete="off"
           aria-label={`Phone ${n}`}
           placeholder="Phone"
-          className="min-w-0 flex-1 tabular-nums sm:flex-[3]"
+          className="min-w-0 flex-1 figures sm:flex-[3]"
           value={entry.national}
           onChange={(e) => apply({ ...entry, national: e.target.value })}
           onBlur={(e) => settle(e.target.value)}

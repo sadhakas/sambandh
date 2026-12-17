@@ -35,8 +35,8 @@ export default defineConfig({
       manifest,
       includeAssets: ['icons/apple-touch-icon.png'],
       injectManifest: {
-        // Inter's Latin files go offline with the app; other scripts load when a name needs them.
-        globPatterns: ['**/*.{js,css,html,wasm}', '**/inter-latin-*.woff2'],
+        // The typeface's Latin file goes offline with the app; other scripts load when a name needs them.
+        globPatterns: ['**/*.{js,css,html,wasm}', '**/anek-latin-latin-wdth-*.woff2'],
         // The SQLite build is the largest file and the app cannot open offline without it.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },

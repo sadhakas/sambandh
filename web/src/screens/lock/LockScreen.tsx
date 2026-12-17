@@ -64,11 +64,11 @@ export function LockScreen() {
         )
       }
     >
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex flex-col items-start gap-4">
         <span aria-hidden className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <LockKeyhole className="size-5" />
         </span>
-        <h1 id="lock-title" className="text-[1.375rem] leading-7 font-semibold tracking-tight">
+        <h1 id="lock-title" className="text-[1.625rem] leading-8 font-semibold lg:text-[2rem] lg:leading-10">
           Sambandh is locked
         </h1>
       </div>
@@ -84,7 +84,7 @@ export function LockScreen() {
           Use {deviceKeyName(appLock.deviceUnlock.kind)}
         </Button>
       )}
-      <div role="alert" className="text-center text-sm leading-relaxed font-medium text-danger-foreground empty:-mt-5">
+      <div role="alert" className="text-sm leading-relaxed font-medium text-danger-foreground empty:-mt-5">
         {error && <p>{error}</p>}
         {waiting && state.waitUntil !== null && <p>{waitText(state.waitUntil, now)}</p>}
       </div>

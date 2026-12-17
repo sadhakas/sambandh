@@ -71,7 +71,7 @@ function people(item: ReminderItem): string[] {
 
 function DueChip({ tone, icon: Icon, children }: { tone: BadgeTone; icon: LucideIcon; children: string }) {
   return (
-    <Badge tone={tone} className="h-6 tabular-nums mouse:h-5">
+    <Badge tone={tone} className="h-6 figures mouse:h-5">
       <Icon aria-hidden className="size-3" />
       {children}
     </Badge>

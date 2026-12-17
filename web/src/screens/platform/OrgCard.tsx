@@ -28,7 +28,7 @@ export function OrgCard({ org, online, onChanged }: { org: PlatformOrg; online: 
           <h3 id={titleId} className="text-base leading-6 font-semibold wrap-anywhere">
             {org.name}
           </h3>
-          {org.createdAt && <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">Created {shortDate(org.createdAt)}</p>}
+          {org.createdAt && <p className="text-[13px] text-muted-foreground figures mouse:text-xs">Created {shortDate(org.createdAt)}</p>}
         </div>
       </div>
       <div className="flex flex-col">
@@ -149,7 +149,7 @@ function CreatorInviteRow({
             <span className={rowTitle}>{invite.email}</span>
             <InviteStatusBadge status={invite.status} />
           </div>
-          <p className="text-[13px] text-muted-foreground tabular-nums mouse:text-xs">
+          <p className="text-[13px] text-muted-foreground figures mouse:text-xs">
             {invite.createdAt && `Invited ${shortDate(invite.createdAt)}`}
             {invite.status === 'pending' && invite.expiresAt && ` · expires ${shortDate(invite.expiresAt)}`}
           </p>
