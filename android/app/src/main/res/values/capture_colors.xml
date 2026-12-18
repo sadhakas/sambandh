@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget is indigo cloth in both modes, like the side bar and the launcher icon. -->
+    <color name="capture_cloth">#171D4B</color>
+    <color name="capture_cloth_line">#24FFFFFF</color>
+    <color name="capture_cloth_field">#14FFFFFF</color>
+    <color name="capture_cloth_text">#F9FAFE</color>
+    <color name="capture_cloth_muted">#B9BEE6</color>
+
+    <!-- The sheet follows the app's light and dark tokens. -->
+    <color name="capture_scrim">#75141A47</color>
+    <color name="capture_card">#FFFFFF</color>
+    <color name="capture_text">#181B35</color>
+    <color name="capture_muted">#55596F</color>
+    <color name="capture_hint">#6A6E81</color>
+    <color name="capture_field">#EFF0F6</color>
+    <color name="capture_border">#CFD0DC</color>
+    <color name="capture_primary">#2C3680</color>
+    <color name="capture_on_primary">#F9FAFE</color>
+    <color name="capture_ring">#5566CD</color>
+    <color name="capture_danger">#9C1A20</color>
+    <color name="capture_pressed">#14181B35</color>
+</resources>

@@ -20,7 +20,7 @@ Current state: **backend is done** (Supabase, T01–T29, all green). Current wor
 - Sandbox is `loop/Dockerfile.c4` (x86-64 under emulation): JDK 21 at `JAVA_HOME`, Android SDK 36 at `ANDROID_HOME`, Gradle cache at `/home/node/.gradle`. No emulator, no device, no Google Play.
 - Done means: the debug APK builds (`npm run android:debug`), `npm run check` is green, native plugin code is covered by unit tests against a fake plugin interface. Record each behaviour that needs a real phone in `docs/ANDROID-DEVICE-CHECKS.md`; never claim device behaviour as verified.
 - App id is `app.sambandh` and must not change. No secrets in the repo: no keystore, no `google-services.json`, no service-account JSON, no signing keys (read from CI secrets or the environment). The build must work without them.
-- Web code stays platform-neutral behind interfaces (`LocalDb`, push, contacts, notifications, biometrics); the PWA must keep working unchanged.
+- Web code stays platform-neutral behind interfaces (`LocalDb`, push, contacts, notifications, biometrics, quick capture); the PWA must keep working unchanged.
 
 ## Backend facts the client must respect
 - `sync_pull(org, cursor, limit, protocol)` is per org and paged (loop on `has_more`); `sync_push(batch)` applies mutations in order with per-mutation reject reasons. `sync_pull_marks` is a separate per-user stream. Details: `docs/PROGRESS-BACKEND.md` (T18–T20, T27).

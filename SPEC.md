@@ -21,6 +21,7 @@ iOS is supported through the installed PWA only.
 | Push notifications (6.5) | Web Push | Web Push, only when installed to Home Screen | FCM |
 | Reminders firing while offline | No (late until sync) | No | Yes (local scheduling in addition to push) |
 | Post-call prompt (6.3) | Yes (app regains focus) | Best-effort | Yes (app resume) |
+| Quick capture from the home screen (4.5) | No | No | Yes (home screen widget) |
 | Local data encryption at rest | Browser storage, not app-encrypted | Same | Encrypted SQLite |
 | App lock (8.5) | PIN, WebAuthn where supported | PIN, WebAuthn where supported | PIN and biometric |
 
@@ -90,6 +91,7 @@ iOS is supported through the installed PWA only.
 * 4.3 Entry form: group chips toggle which groups' fields show (union, no duplicates). Standard fields always show. A search box covers all custom fields. Chips remember the last selection (per user, per device); a Reset button clears them.
 * 4.4 Booleans are toggles/flags; multi-selects are tags.
 * 4.5 Detail view shows every non-empty field regardless of chips.
+* 4.5 Quick capture (Android app): a home screen widget that takes a name, a phone number and an about line without opening the app. A capture is kept on the phone, encrypted, for the account that was active, and becomes a contact the next time the app is opened: in the pool the app shows, with the same rules as the entry form (a number another contact has is not added; the entry form is offered instead).
 
 ## 5. Import
 

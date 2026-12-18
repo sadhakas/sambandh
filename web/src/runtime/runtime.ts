@@ -1,5 +1,6 @@
 import type { AppLock } from '@/applock';
 import type { Account, AccountManager } from '@/auth';
+import type { QuickCaptures } from '@/capture';
 import type { KvStore } from '@/auth/kv';
 import { LeaseGuard, type AccountLease } from '@/lease';
 import type { ReminderNotifications } from '@/notify';
@@ -46,6 +47,8 @@ export interface AppRuntimeOptions {
   notifications?: ReminderNotifications;
   /** Optional device-wide app lock (§8.5). */
   appLock?: AppLock;
+  /** The home screen widget's captures (§0.2); absent in the PWA. */
+  captures?: QuickCaptures;
 }
 
 /**
@@ -95,6 +98,10 @@ export class AppRuntime {
 
   get appLock(): AppLock | undefined {
     return this.opts.appLock;
+  }
+
+  get captures(): QuickCaptures | undefined {
+    return this.opts.captures;
   }
 
   /** The foreground signal this build uses; screens that wait for a return watch it too (§6.3). */
@@ -195,6 +202,7 @@ export class AppRuntime {
     // The lock guards the accounts on the device; with none left there is nothing to guard.
     if (manager.accounts().length === 0) this.opts.appLock?.clear();
     const active = manager.active();
+    this.opts.captures?.setAccounts(active?.id ?? null, manager.accounts().map((a) => a.id));
     const previous = this.current.session;
     if (previous?.accountId === active?.id) {
       this.set({ accounts: manager.accounts(), active });
@@ -226,6 +234,7 @@ export class AppRuntime {
       notices: this.notices,
       store: this.opts.store,
       notifications: this.opts.notifications,
+      captures: this.opts.captures,
     });
   }
 

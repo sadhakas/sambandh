@@ -3,6 +3,7 @@ import { AppLock, appDeviceUnlock } from '@/applock';
 import { appBackButton } from '@/back';
 import { supabasePlatform } from '@/platform';
 import { AccountManager, authClientFactory, browserKv } from '@/auth';
+import { QuickCaptures, appQuickCapture } from '@/capture';
 import { PHOTO_BUCKET, supabasePhotos } from '@/contacts';
 import { appLocalDbDriver } from '@/db/local/select';
 import { AccountLease } from '@/lease';
@@ -62,6 +63,10 @@ export function createBrowserRuntime(): AppRuntime {
     : undefined;
   const foreground = appForeground();
   const appLock = new AppLock({ store, unlock: appDeviceUnlock(), erase: () => runtime.signOutAll() });
+  const capturePlugin = appQuickCapture();
+  const captures: QuickCaptures | undefined = capturePlugin
+    ? new QuickCaptures({ plugin: capturePlugin, notices: { push: (n) => runtime.notices.push(n) }, open: openPath })
+    : undefined;
   const runtime: AppRuntime = new AppRuntime({
     store,
     appLock,
@@ -76,6 +81,7 @@ export function createBrowserRuntime(): AppRuntime {
     install: new InstallPrompt(platform, window),
     push,
     notifications,
+    captures,
     sync: (id, db, onSynced) => {
       const client = manager.client(id);
       const sync = accountSync(client, db, { clientVersion: appVersion, nativeVersion, network, gate, onSynced });

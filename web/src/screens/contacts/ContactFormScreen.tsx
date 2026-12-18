@@ -402,6 +402,10 @@ export function ContactNewScreen() {
   const query = useCallback((db: LocalDb) => (orgId ? loadFormSchema(db, orgId) : Promise.resolve(null)), [orgId]);
   const { data: schema } = useLocalQuery(query);
   const poolId = schema?.pools.some((p) => p.id === pool?.id) ? pool!.id : schema?.pools[0]?.id ?? null;
+  // A quick capture sent here by its "Review" notice fills the form once.
+  const { captures } = useRuntime();
+  const [capture] = useState(() => captures?.handoff ?? null);
+  useEffect(() => captures?.clearHandoff(), [captures]);
 
   return (
     <Frame title="New contact">
@@ -412,7 +416,16 @@ export function ContactNewScreen() {
       ) : schema.pools.length === 0 ? (
         <Message>{`You cannot add contacts in ${org.name}: that needs the editor role in one of its pools.`}</Message>
       ) : (
-        <ContactForm key={schema.orgId} schema={schema} initial={{ ...emptyDraft(poolId), phones: [newChannel()] }} />
+        <ContactForm
+          key={schema.orgId}
+          schema={schema}
+          initial={{
+            ...emptyDraft(poolId),
+            fullName: capture?.name ?? '',
+            about: capture?.about ?? '',
+            phones: [{ ...newChannel(), value: capture?.phone ?? '' }],
+          }}
+        />
       )}
     </Frame>
   );

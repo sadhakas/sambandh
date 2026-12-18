@@ -7,6 +7,7 @@ import type { AccountLease } from '@/lease';
 import type { PlatformApi } from '@/platform';
 import { editableContact, logCall, MutationError, type MutationContext } from '@/mutations';
 import type { MatchMarks } from '@/matching';
+import type { QuickCaptures } from '@/capture';
 import type { ReminderNotifications } from '@/notify';
 import { SyncError, type LiveState, type LiveSync, type PullEngine, type PullEvent, type PushEngine, type PushEvent } from '@/sync';
 import { discardedText, orgRemovedText, rejectedSummary, rejectedText } from './messages';
@@ -76,6 +77,8 @@ export interface AccountSessionOptions {
   store: KvStore;
   /** The phone's reminder alarms (§0.2); absent in the PWA, which has none. */
   notifications?: ReminderNotifications;
+  /** What the home screen widget took down (§0.2); absent in the PWA, which has no widget. */
+  captures?: QuickCaptures;
 }
 
 const IDLE: LiveState = {
@@ -338,6 +341,13 @@ export class AccountSession {
   /** The app came to the foreground. */
   resume(): void {
     this.sync?.live.resume();
+    this.drainCaptures();
+  }
+
+  /** Captures saved from the home screen become contacts as soon as the db is open. */
+  private drainCaptures(): void {
+    const ctx = this.mutationContext();
+    if (ctx) void this.opts.captures?.drain({ accountId: this.accountId, ctx, scope: this.current.selection });
   }
 
   select(selection: Selection): void {
@@ -442,6 +452,7 @@ export class AccountSession {
     await this.loadOrgNames();
     this.set({ status: 'ready', live: sync.live.state, version: this.current.version + 1 });
     void this.logPendingCall();
+    this.drainCaptures();
     void this.opts.notifications?.refresh(db, this.accountId);
     sync.live.start();
   }

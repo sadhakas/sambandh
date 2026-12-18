@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_title">Quick capture</string>
+    <string name="capture_widget_description">Take down a name, a phone number and a line about someone, straight from the home screen.</string>
+    <string name="capture_widget_sign_in">Open Sambandh to use quick capture</string>
+    <plurals name="capture_widget_waiting">
+        <item quantity="one">%d waiting · open Sambandh to add it</item>
+        <item quantity="other">%d waiting · open Sambandh to add them</item>
+    </plurals>
+    <string name="capture_name">Name</string>
+    <string name="capture_phone">Phone</string>
+    <string name="capture_about">About</string>
+    <string name="capture_name_hint">Full name</string>
+    <string name="capture_phone_hint">Phone number</string>
+    <string name="capture_about_hint">About: who they are, in a line</string>
+    <string name="capture_save">Save</string>
+    <string name="capture_another">Save and add another</string>
+    <string name="capture_cancel">Cancel</string>
+    <string name="capture_footnote">Added to your contacts the next time you open Sambandh.</string>
+    <string name="capture_saved">%1$s saved</string>
+    <string name="capture_error_name">Enter a name.</string>
+    <string name="capture_error_signed_out">Open Sambandh and sign in first.</string>
+    <string name="capture_error_full">Too many captures are waiting. Open Sambandh to add them, then try again.</string>
+    <string name="capture_error_save">This could not be saved on the phone. Try again.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="capture_scrim">#99060814</color>
+    <color name="capture_card">#141728</color>
+    <color name="capture_text">#EFF0F6</color>
+    <color name="capture_muted">#A7A9BE</color>
+    <color name="capture_hint">#8B8DA3</color>
+    <color name="capture_field">#202336</color>
+    <color name="capture_border">#373B53</color>
+    <color name="capture_primary">#AFB8FB</color>
+    <color name="capture_on_primary">#0F1338</color>
+    <color name="capture_ring">#939CEF</color>
+    <color name="capture_danger">#FFBFBB</color>
+    <color name="capture_pressed">#1FEFF0F6</color>
+</resources>

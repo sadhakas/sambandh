@@ -36,6 +36,30 @@
 
         </activity>
 
+        <!-- Quick capture: the home screen widget and the small sheet it opens. Neither starts the
+             web app; the sheet is reached only through the widget's own pending intents. -->
+        <activity
+            android:name=".capture.QuickCaptureActivity"
+            android:label="@string/capture_title"
+            android:theme="@style/AppTheme.QuickCapture"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustResize" />
+
+        <receiver
+            android:name=".capture.QuickCaptureWidget"
+            android:label="@string/capture_title"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_capture_widget" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
